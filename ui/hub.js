@@ -1,4 +1,4 @@
-import {installs} from "./installs.js";
+import { installs } from "./installs.js";
 const api = "https://api.beamwrt.cc/site/";
 // Only the site API is retried. Its writes replace the same record by ID.
 const call = async (path, data, retry = true) => {
@@ -53,7 +53,7 @@ export function start() {
   });
 }
 export function dashboard(shadow, { device, icon, t, names, lang }) {
-  installs(shadow,{t,lang,icon});
+  installs(shadow, { t, lang, icon });
   const el = document.createElement("section");
   el.className = "block launch";
   el.innerHTML = `<div class="launch-title"><h2>${t("Моя сеть", "My network", "我的网络")}</h2><a href="#community">${names.community} ↗</a></div>
@@ -140,71 +140,203 @@ export async function notifications(root, { t, lang, device }) {
   holder.append(box);
   const btn = box.querySelector("button"),
     msg = box.querySelector("small");
-  const fail = () => {
-    msg.textContent = t(
-      "Не удалось обновить подписку, проверьте интернет и разрешения браузера",
-      "Check network and browser permissions.",
-      "请检查网络和浏览器权限。",
-    );
+  const enable = t("Уведомлять о релизах", "Notify me", "订阅通知");
+  const retry = t("Повторить", "Retry", "重试");
+  const blocked = t(
+    "Уведомления заблокированы, откройте настройки сайта возле адресной строки и разрешите уведомления для beamwrt.cc",
+    "Allow notifications for beamwrt.cc in site settings next to the address bar.",
+    "请在地址栏旁的网站设置中允许 beamwrt.cc 的通知。",
+  );
+  const wait = async (promise, ms = 12000) => {
+    let timer;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Error("timeout")), ms);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
   };
-  btn.textContent = t("Уведомления", "Notifications", "通知");
+  const stop = (text) => {
+    btn.hidden = true;
+    msg.textContent = text;
+  };
+  if (!["beamwrt.cc", "localhost", "127.0.0.1"].includes(location.hostname)) {
+    stop(
+      t(
+        "Подписка доступна на основном сайте",
+        "Enable notifications on the main site",
+        "请在主站订阅",
+      ),
+    );
+    const a = document.createElement("a");
+    a.href = "https://beamwrt.cc/?lang=" + lang + "#releases";
+    a.textContent = "beamwrt.cc ↗";
+    box.append(a);
+    return;
+  }
   if (
     !("serviceWorker" in navigator) ||
     !("PushManager" in window) ||
     !("Notification" in window)
   ) {
-    btn.hidden = true;
-    msg.textContent = t(
-      "В этом браузере используйте RSS.",
-      "Use RSS in this browser.",
-      "请在此浏览器中使用 RSS。",
+    return stop(
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+        ? t(
+            "Добавьте сайт на экран Домой через меню Поделиться, откройте его с новой иконки и включите уведомления",
+            "Add this site to your Home Screen from Share, then open it from the new icon.",
+            "请通过分享菜单添加到主屏幕，再从图标打开并启用通知。",
+          )
+        : t(
+            "Браузер не поддерживает уведомления, используйте RSS выше",
+            "Push is unavailable, use RSS above.",
+            "此浏览器不支持推送，请使用上方 RSS。",
+          ),
     );
-    return;
   }
-  try {
-    const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    function sync() {
-      btn.textContent = sub
+  let reg, sub;
+  const sync = () => {
+    btn.disabled = false;
+    btn.textContent = !reg
+      ? retry
+      : sub
         ? t("Отключить уведомления", "Unsubscribe", "取消订阅")
-        : t("Уведомлять о релизах", "Notify me", "订阅通知");
-      btn.disabled = false;
+        : enable;
+  };
+  async function prepare() {
+    btn.disabled = true;
+    btn.textContent = t("Подготовка…", "Preparing…", "准备中…");
+    msg.textContent = t(
+      "Проверяем подписку в браузере",
+      "Checking your browser subscription",
+      "正在检查订阅",
+    );
+    try {
+      const registration = await wait(navigator.serviceWorker.ready);
+      sub = await wait(registration.pushManager.getSubscription());
+      reg = registration;
+      msg.textContent =
+        Notification.permission === "denied"
+          ? blocked
+          : sub
+            ? t("Уведомления включены", "Notifications enabled", "已启用通知")
+            : "";
+    } catch {
+      msg.textContent = t(
+        "Браузер не подготовил уведомления, проверьте соединение и повторите, если не поможет, обновите страницу",
+        "Notifications are not ready. Check your connection and retry or reload.",
+        "通知尚未就绪，请检查网络并重试或刷新。",
+      );
+    } finally {
+      sync();
     }
-    sync();
-    btn.onclick = async () => {
-      btn.disabled = true;
-      msg.textContent = "";
-      try {
-        if (sub) {
-          await call("remove", { sub });
-          await sub.unsubscribe();
-          sub = null;
-        } else {
-          if ((await Notification.requestPermission()) !== "granted")
-            throw Error();
-          const { key } = await call("key");
-          if (!key) throw Error();
-          const next = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: key,
-          });
-          try {
-            await call("subscribe", { sub: next, lang });
-            sub = next;
-          } catch (e) {
-            await next.unsubscribe();
-            throw e;
+  }
+  btn.onclick = async () => {
+    if (btn.disabled) return;
+    if (!reg) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      return prepare();
+    }
+    if (!sub && Notification.permission === "denied") {
+      msg.textContent = blocked;
+      return;
+    }
+    btn.disabled = true;
+    try {
+      if (sub) {
+        btn.textContent = t("Отключаем…", "Unsubscribing…", "正在取消…");
+        msg.textContent = "";
+        await call("remove", { sub });
+        await wait(sub.unsubscribe());
+        sub = null;
+        msg.textContent = t(
+          "Уведомления отключены",
+          "Notifications disabled",
+          "已关闭通知",
+        );
+      } else {
+        if (Notification.permission !== "granted") {
+          btn.textContent = t(
+            "Ждём разрешения…",
+            "Waiting for permission…",
+            "等待授权…",
+          );
+          msg.textContent = t(
+            "Разрешите уведомления в запросе браузера, он может быть свёрнут возле адресной строки",
+            "Allow notifications in your browser prompt. Check the address bar if it is hidden.",
+            "请在浏览器提示中允许通知，提示可能位于地址栏。",
+          );
+          const state = await wait(Notification.requestPermission(), 45000);
+          if (state !== "granted") {
+            msg.textContent =
+              state === "denied"
+                ? blocked
+                : t(
+                    "Разрешение не получено, подписка не оформлена",
+                    "Permission not granted, no subscription created.",
+                    "未获得权限，尚未订阅。",
+                  );
+            return;
           }
         }
-      } catch {
-        fail();
-      } finally {
-        sync();
+        btn.textContent = t("Подключаем…", "Subscribing…", "正在订阅…");
+        msg.textContent = t(
+          "Регистрируем подписку в браузере и на сайте",
+          "Registering with your browser and Beam WRT",
+          "正在注册订阅",
+        );
+        const { key } = await call("key");
+        if (!key) throw Error();
+        const next = await wait(
+          reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: key,
+          }),
+          20000,
+        );
+        try {
+          await call("subscribe", { sub: next, lang });
+          sub = next;
+          msg.textContent = t(
+            "Готово, уведомление придёт при выходе следующего стабильного релиза",
+            "Subscribed. You will be notified about the next stable release.",
+            "订阅成功，下个稳定版发布时将收到通知。",
+          );
+        } catch (e) {
+          await wait(next.unsubscribe());
+          throw e;
+        }
       }
-    };
-  } catch {
-    fail();
-  }
+    } catch (e) {
+      msg.textContent =
+        Notification.permission === "denied"
+          ? blocked
+          : e.message === "timeout"
+            ? t(
+                "Браузер не ответил вовремя, проверьте разрешение и повторите",
+                "Browser timed out. Check permissions and retry.",
+                "浏览器响应超时，请检查权限后重试。",
+              )
+            : t(
+                "Не удалось обновить подписку, проверьте подключение и повторите",
+                "Could not update subscription, check your connection and retry.",
+                "无法更新订阅，请检查连接后重试。",
+              );
+    } finally {
+      sync();
+    }
+  };
+  await prepare();
+  if (!reg)
+    navigator.serviceWorker.ready
+      .then(() => {
+        if (box.isConnected && !reg && !btn.disabled) prepare();
+      })
+      .catch(() => {});
 }
 export async function render(root, { route, t, device, signal, lang, args }) {
   const repo = "https://github.com/" + device.repo;
@@ -279,7 +411,12 @@ export async function render(root, { route, t, device, signal, lang, args }) {
     }
     return;
   }
-  return (await import("./community.js")).community(root,{ t, lang, args, signal });
+  return (await import("./community.js")).community(root, {
+    t,
+    lang,
+    args,
+    signal,
+  });
 }
 export function offlineInfo(root, t) {
   const box = document.createElement("div");
@@ -317,8 +454,8 @@ export function offlineInfo(root, t) {
       message(
         Boolean(
           r &&
-          (await caches.match("./ui/academy.js")) &&
-          (await caches.match("./index.html")),
+            (await caches.match("./ui/academy.js")) &&
+            (await caches.match("./index.html")),
         ),
       ),
     )

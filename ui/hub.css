@@ -222,3 +222,17 @@ header #menu {
     margin-left: 0;
   }
 }
+.push-box [role="status"]:not(:empty) {
+  flex: 1 1 245px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--blue);
+  background: color-mix(in srgb, var(--blue) 7%, transparent);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.push-box button[hidden] {
+  display: none;
+}
+.push-box button:disabled {
+  cursor: progress;
+}
