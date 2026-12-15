@@ -91,10 +91,10 @@ export async function community(
      "",
    )}</nav><button data-act="reload">↻ ${t("Обновить", "Refresh", "刷新")}</button></div>
  <div class="fr-line"><p>${manage && poll ? t("Результаты и архив опросов", "Poll results and archive", "投票结果和存档") : heading}</p><button class="btn primary" data-act="new" hidden>＋ ${create}</button></div>
+ <div data-join class="fr-line" hidden><span>${t("Чтобы писать и голосовать, войдите в профиль", "Sign in to post and vote", "请登录后发帖和投票")}</span><button class="btn" type="button">${t("Войти", "Sign in", "登录")}</button></div>
  <div data-compose></div>
  ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}${manage ? `<select name="visibility" aria-label="${t("Видимость", "Visibility", "可见性")}"><option value="">${t("Все темы", "All topics", "全部主题")}</option><option value="hidden">${t("Только скрытые", "Hidden only", "仅隐藏")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
  <p role="status"></p><div data-list></div>
- <p class="fr-meta" ${manage ? "hidden" : ""}>${t("Для гостей сайт запоминает случайный код браузера, после входа сообщения и голоса сохраняются в профиле", "No account needed, a random browser ID identifies your votes and posts", "无需注册，随机浏览器标识用于投票和发帖")}</p>
  </section>`;
   const $ = (q) => root.querySelector(q),
     list = $("[data-list]"),
@@ -148,11 +148,11 @@ export async function community(
  ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
- ${key && !row.hidden && !threadData.hidden ? media(row, reply ? row.id : 0, t, threadData.status === "closed", esc) : ""}
+ ${key && !row.hidden && !threadData.hidden ? media(row, reply ? row.id : 0, t, !handle || threadData.status === "closed", esc) : ""}
  <div class="fr-line">
- ${!reply && idea && manage ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
+ ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>` : ""}
- ${key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
+ ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
  ${admin && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${options(row.status)}</select>` : ""}
  ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
  </div></article>`;
@@ -169,7 +169,7 @@ export async function community(
        "vote",
        `<span>${vote?.mine ? "✓ " : ""}${esc(p.id === 1 ? labels[v] : v)}</span><b>${n}</b>`,
        p.id,
-       `data-option="${i}" aria-pressed="${!!vote?.mine}" style="--share:${total ? (100 * n) / total : 0}%" ${p.closed || manage ? "disabled" : ""}`,
+       `data-option="${i}" aria-pressed="${!!vote?.mine}" style="--share:${total ? (100 * n) / total : 0}%" ${p.closed || manage || !handle ? "disabled" : ""}`,
      );
    })
    .join("")}</div></article>`;
@@ -205,6 +205,8 @@ export async function community(
     if (!res.ok) throw Error(String(res.status));
     return res.json();
   }
+  const join = $("[data-join]");
+  join.querySelector("button").onclick = () => document.querySelector("#account")?.click();
   let rows = [];
   // Keep only the public first page's titles, never post content or identity.
   const recentKey = "beam:recent:" + kind;
@@ -313,7 +315,9 @@ export async function community(
         return;
       }
 
-      $('[data-act="new"]').hidden = !!key || (poll && !admin);
+      $('[data-act="new"]').hidden = !handle || !!key || (poll && !admin);
+      join.hidden = !!handle || manage;
+      if (!handle) compose.replaceChildren();
       const previous = $('[data-editor="reply"]');
       const draft = previous?.querySelector("textarea")?.value;
       let html = "";
@@ -339,7 +343,7 @@ export async function community(
           card(thread) +
           `<h3>${t("Ответы", "Replies", "回复")}</h3>` +
           rows.map((r) => card(r, true)).join("");
-        if (thread.status !== "closed" && !thread.hidden) html += editor(true);
+        if (handle && thread.status !== "closed" && !thread.hidden) html += editor(true);
       } else html = rows.map((r) => card(r)).join("");
       list.innerHTML =
         (html ||
@@ -649,6 +653,8 @@ export async function community(
     const key = (isAdmin ? "owner/" : "member/") + (username || "");
     if (rendered === key) return;
     rendered = key;
+    const activityBox = $(".bb-history");
+    if (activityBox) activityBox.hidden = !username && !isAdmin;
     memberBox.replaceChildren();
     owner.replaceChildren();
     if (!profile && !username && !isAdmin) {
@@ -744,17 +750,12 @@ export async function community(
           admin = data.admin;
           showLogin(admin, data.handle);
         }
+        if (!data.handle && !data.admin) return;
         history.querySelector("small").textContent =
           "@" +
           data.author +
           " · " +
-          (data.handle || admin
-            ? t("История профиля", "Profile history", "个人历史记录")
-            : t(
-                "История этого браузера, только открытые для всех сообщения",
-                "This browser, public messages only",
-                "仅此浏览器的公开消息",
-              ));
+          t("История профиля", "Profile history", "个人历史记录");
         box.innerHTML =
           data.rows
             .map(
