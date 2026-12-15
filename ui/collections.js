@@ -19,7 +19,7 @@ export function collections(t) {
     [
       "activity",
       t("Диагностика сети", "Network tests", "网络测试"),
-      "iperf3 tcpdump mtr",
+      "iperf3 tcpdump mtr-json",
     ],
     [
       "shield-check",
