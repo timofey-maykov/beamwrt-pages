@@ -1,5 +1,6 @@
+import { media, reactions } from "./media.js";
 import { passwordPanel } from "./password.js";
-import {post} from "./member.js";
+import { post } from "./member.js";
 import { socialPanel, methods } from "./social.js";
 import { memberPanel } from "./member.js";
 import { attach } from "./editor.js";
@@ -43,7 +44,13 @@ export async function community(
   const draftKey = "beam-draft:" + kind + ":" + key + ":" + manage;
   let people = [];
   const mount = (form) =>
-    attach(form, { t, icon }, draftKey + ":" + (handle || "guest"), people);
+    attach(
+      form,
+      { t, icon },
+      draftKey + ":" + (handle || "guest"),
+      people,
+      !!handle,
+    );
   let threadData;
   const heading = poll
     ? t(
@@ -145,6 +152,7 @@ export async function community(
  ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
+ ${key && !row.hidden && !threadData.hidden ? media(row, reply ? row.id : 0, t, threadData.status === "closed", esc) : ""}
  <div class="fr-line">
  ${!reply && idea && manage ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>` : ""}
@@ -240,7 +248,8 @@ export async function community(
       }
 
       $('[data-act="new"]').hidden = !!key || (poll && !admin);
-      const draft = $('[data-editor="reply"] textarea')?.value;
+      const previous = $('[data-editor="reply"]');
+      const draft = previous?.querySelector("textarea")?.value;
       let html = "";
       if (poll) html = rows.map(ballot).join("");
       else if (key) {
@@ -276,7 +285,18 @@ export async function community(
         $('[data-editor="reply"] textarea')
       )
         $('[data-editor="reply"] textarea').value = draft;
-      mount(list.querySelector("[data-editor=reply]"));
+      const next = list.querySelector("[data-editor=reply]");
+      if (
+        next &&
+        previous &&
+        previous.dataset.author === (handle || "") &&
+        payload?.action !== "reply"
+      ) {
+        next.replaceWith(previous);
+      } else if (next) {
+        next.dataset.author = handle || "";
+        mount(next);
+      }
       if (!payload && /^\d+$/.test(args[3])) {
         const target = list.querySelector('[data-post="' + args[3] + '"]');
         target?.classList.add("bb-target");
@@ -290,19 +310,31 @@ export async function community(
             "Saved, refresh list",
             "已保存，请刷新",
           )
-        : e.message === "429"
+        : e.message === "507"
           ? t(
-              "Слишком часто, подождите минуту",
-              "Please wait a minute",
-              "请等待一分钟",
+              "Лимит вложений исчерпан, уберите файлы или попробуйте позже",
+              "File quota reached, remove files or retry later",
+              "文件配额已满",
             )
-          : e.message === "404"
-            ? t("Тема недоступна", "Topic unavailable", "主题不可用")
-            : t(
-                "Не удалось выполнить запрос, проверьте данные и обновите страницу",
-                "Request failed, check your input and refresh",
-                "请求失败，请检查输入并刷新",
-              );
+          : e.message === "400" && payload?.files
+            ? t(
+                "Проверьте формат и содержимое файлов",
+                "Check file format and content",
+                "检查文件格式和内容",
+              )
+            : e.message === "429"
+              ? t(
+                  "Слишком часто, подождите минуту",
+                  "Please wait a minute",
+                  "请等待一分钟",
+                )
+              : e.message === "404"
+                ? t("Тема недоступна", "Topic unavailable", "主题不可用")
+                : t(
+                    "Не удалось выполнить запрос, проверьте данные и обновите страницу",
+                    "Request failed, check your input and refresh",
+                    "请求失败，请检查输入并刷新",
+                  );
     } finally {
       busy = false;
     }
@@ -352,6 +384,8 @@ export async function community(
         )
       )
         return;
+      const files = form.forumEditor?.media.files;
+      if (files?.length) d.files = files;
       execute({ ...d, action, kind, key });
     },
     { signal },
@@ -379,6 +413,34 @@ export async function community(
       if (!b || busy) return;
       const { act, value, reply, option } = b.dataset,
         n = +b.dataset.key;
+      if (act === "react") {
+        const group = b.closest(".bb-react");
+        if (group.getAttribute("aria-busy") === "true") return;
+        group.setAttribute("aria-busy", "true");
+        api({
+          action: "react",
+          key,
+          rid: n,
+          emoji:
+            b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.emoji,
+        })
+          .then((result) => {
+            group.innerHTML = reactions(result, n, t, false);
+            note.textContent = "";
+          })
+          .catch((e) => {
+            note.textContent =
+              e.message === "429"
+                ? t("Подождите минуту", "Wait a minute", "请稍后再试")
+                : t(
+                    "Не удалось сохранить реакцию",
+                    "Reaction failed",
+                    "操作失败",
+                  );
+          })
+          .finally(() => group.removeAttribute("aria-busy"));
+        return;
+      }
       if (act === "new") {
         if (!compose.firstChild) {
           compose.innerHTML = editor();
@@ -530,18 +592,19 @@ export async function community(
     } else {
       if (!isAdmin && username) memberPanel(memberBox, t, username);
       socialPanel(memberBox, t, username, isAdmin, info);
-      if(profile && (username || isAdmin)){
-        const routers=document.createElement('a');
-        routers.className='btn';
-        routers.href='#routers';
-        routers.textContent=t('Мои роутеры','My routers','我的路由器');
+      if (profile && (username || isAdmin)) {
+        const routers = document.createElement("a");
+        routers.className = "btn";
+        routers.href = "#routers";
+        routers.textContent = t("Мои роутеры", "My routers", "我的路由器");
         memberBox.append(routers);
       }
-      if(profile && username && !isAdmin && username!=="itnitro") {
-        const box=document.createElement("div");
+      if (profile && username && !isAdmin && username !== "itnitro") {
+        const box = document.createElement("div");
         memberBox.append(box);
-        Promise.resolve(info || methods()).then(state=>{
-          if(box.isConnected && state?.handle===username)passwordPanel(box,t,post,true,state.password);
+        Promise.resolve(info || methods()).then((state) => {
+          if (box.isConnected && state?.handle === username)
+            passwordPanel(box, t, post, true, state.password);
         });
       }
     }

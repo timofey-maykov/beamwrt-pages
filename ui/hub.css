@@ -732,3 +732,23 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .password-box small{color:var(--muted);line-height:1.45}
 #signin .pw-active>:not(.password-box),#signin:has(.login-methods input) .password-box{display:none}
 #signin .password-box+.login-methods{margin-top:12px}
+
+/* Composer and thread attachments */
+.bb-access { display:grid; gap:8px; padding:12px 14px; border-top:1px solid var(--line); min-width:0; white-space:normal }
+.bb-access small { font-size:12px; line-height:1.45; overflow-wrap:anywhere }
+.bb-access [role=status]:empty,.bb-files:empty,.bb-react:empty,.bb-access [hidden] {display:none!important}
+.bb-actions,.bb-react,.bb-emojis {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bb-actions a {font-size:13px}
+.bb-react button,.bb-emojis button,.bb-actions button,.bb-file button {background:transparent;color:inherit;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-height:38px;padding:6px 10px;font:inherit}
+.bb-actions button {font-size:13px;font-weight:650}
+.bb-emojis {max-width:440px;background:color-mix(in srgb,var(--blue) 5%,transparent);border-radius:14px;padding:6px}
+.bb-emojis button {border:0;font-size:21px;padding:4px;min-width:40px}
+.bb-react button {border-radius:999px;min-width:41px;font-size:15px}
+.bb-react[aria-busy=true] {opacity:.6}
+.bb-react button[aria-pressed=true],.bb-actions button[aria-expanded=true],.bb-emojis button:hover,.bb-react button:hover {background:color-mix(in srgb,var(--blue) 13%,transparent);border-color:var(--blue)}
+.bb-files {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));white-space:normal!important}
+.bb-files .bb-file {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;border-radius:14px;border:1px solid var(--line);padding:10px;font-size:13px;overflow-wrap:anywhere;max-width:100%;text-decoration:none}
+.bb-files a.bb-file:hover {border-color:var(--blue)}
+.bb-file img {width:100%;height:auto;max-height:250px;object-fit:contain;grid-column:1/-1;border-radius:8px;background:rgba(128,128,128,.08)}
+.bb-file button {font-size:20px;line-height:1}
+@media(max-width:520px){.bb-react{gap:4px}.bb-react button{padding:5px;min-width:36px}.bb-access{padding:10px}}

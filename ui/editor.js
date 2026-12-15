@@ -1,5 +1,12 @@
+import { accessories } from "./media.js";
 import { format, serialize, webURL } from "./bb.js";
-export function attach(form, { t, icon }, draftKey, people = []) {
+export function attach(
+  form,
+  { t, icon },
+  draftKey,
+  people = [],
+  allowed = false,
+) {
   if (
     !form ||
     form.dataset.editor === "publish" ||
@@ -193,6 +200,18 @@ export function attach(form, { t, icon }, draftKey, people = []) {
     box.scrollIntoView({ block: "center" });
   }
   show("visual");
+  const media = accessories(box, t, allowed, (text) => {
+    if (mode === "preview") show("visual");
+    if (mode === "source") {
+      src.setRangeText(text, src.selectionStart, src.selectionEnd, "end");
+      src.focus();
+    } else {
+      restore();
+      document.execCommand("insertText", false, text);
+      remember();
+    }
+    sync();
+  });
   function remember() {
     const s = getSelection();
     if (
@@ -407,6 +426,11 @@ export function attach(form, { t, icon }, draftKey, people = []) {
     }
   };
   form.addEventListener("submit", (e) => {
+    if (media.busy) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const content = src.value.trim();
     const check = document.createElement("div");
     if (content.length <= max) check.innerHTML = format(content, spoiler, true);
@@ -437,7 +461,9 @@ export function attach(form, { t, icon }, draftKey, people = []) {
   });
   form.forumEditor = {
     mention,
+    media,
     clear() {
+      media.clear();
       try {
         sessionStorage.removeItem(draftKey + "-title");
       } catch {}
