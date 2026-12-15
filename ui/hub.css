@@ -728,3 +728,11 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .commons [data-list] article:has(.poll){padding:14px}
 .commons [data-list] .fr-card[data-post]{gap:10px}
 }
+.password-box{display:grid;gap:6px;margin:10px 0;min-width:0}
+.password-box button{background:none;border:0;color:inherit;font:inherit;font-weight:550;border-radius:12px;min-height:42px;width:100%;cursor:pointer}
+.password-box button.pw-main,#signin .password-box button.pw-main{background:#2451da;color:white;min-height:46px}
+.password-box input{display:block;padding:12px;width:100%;min-width:0;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit}
+.password-box label,.password-box small{display:block;margin-top:8px;text-align:left}
+.password-box small{color:var(--muted);line-height:1.45}
+#signin .pw-active>:not(.password-box),#signin:has(.pw-active) .maintainer,#signin:has(.login-methods input) .password-box{display:none}
+#signin .password-box+.login-methods{margin-top:12px}

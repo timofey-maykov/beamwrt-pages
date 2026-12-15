@@ -1,3 +1,5 @@
+import { passwordPanel } from "./password.js";
+import {post} from "./member.js";
 import { memberPanel } from "./member.js";
 import { socialPanel } from "./social.js";
 import { panel } from "./owner.js";
@@ -50,7 +52,7 @@ export function signIn(t) {
     );
   const register = box.querySelector("[data-register]");
   register.textContent = t(
-    "Создать профиль без соцсетей",
+    "Создать профиль с ключом",
     "Register with a passkey",
     "使用通行密钥注册",
   );
@@ -76,5 +78,7 @@ export function signIn(t) {
     }
   };
   d.addEventListener("close", () => d.remove(), { once: true });
+  passwordPanel(box,t,post);
+  box.prepend(box.querySelector(".password-box"));
   d.showModal();
 }

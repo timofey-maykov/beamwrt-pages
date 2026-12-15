@@ -1,3 +1,5 @@
+import { passwordPanel } from "./password.js";
+import {post} from "./member.js";
 import { socialPanel, methods } from "./social.js";
 import { memberPanel } from "./member.js";
 import { attach } from "./editor.js";
@@ -528,6 +530,13 @@ export async function community(
     } else {
       if (!isAdmin && username) memberPanel(memberBox, t, username);
       socialPanel(memberBox, t, username, isAdmin, info);
+      if(profile && username && !isAdmin && username!=="itnitro") {
+        const box=document.createElement("div");
+        memberBox.append(box);
+        Promise.resolve(info || methods()).then(state=>{
+          if(box.isConnected && state?.handle===username)passwordPanel(box,t,post,true,state.password);
+        });
+      }
     }
     if (profile) {
       const title = username

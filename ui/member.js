@@ -1,5 +1,5 @@
 const endpoint = "https://api.beamwrt.cc/site/member";
-async function post(payload) {
+export async function post(payload) {
   const r = await fetch(endpoint, {
     method: "POST",
     credentials: "include",
