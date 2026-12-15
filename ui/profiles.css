@@ -101,3 +101,72 @@ a.pf-note {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+.local-library {
+  overflow-wrap: anywhere;
+  margin: 1rem auto 2rem;
+  width: 100%;
+}
+main:not(.wrap) > .local-library {
+  padding: 0 1rem;
+}
+.local-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.local-grid .panel {
+  margin: 0;
+  min-width: 0;
+}
+.local-grid [data-active="true"] {
+  border-color: var(--blue);
+}
+.local-grid h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 0.5rem;
+}
+.local-grid h3 svg {
+  flex: none;
+}
+.local-grid small {
+  display: block;
+  color: var(--blue);
+  margin-bottom: 0.6rem;
+}
+.local-actions,
+.local-current {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  margin: 1rem 0;
+}
+.local-current {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  justify-content: space-between;
+}
+.local-library a:not(.btn) {
+  color: var(--blue);
+  text-align: left;
+}
+.local-library input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  margin: 0.5rem 0;
+}
+.local-library [hidden] {
+  display: none;
+}
+.local-current a,
+.local-current span {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

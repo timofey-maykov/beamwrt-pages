@@ -1,0 +1,350 @@
+import { panel, token } from "./owner.js";
+const esc = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+export async function community(root, { t, lang, signal, args }) {
+  const tabs = {
+    idea: t("Идеи", "Ideas", "建议"),
+    talk: t("Обсуждения", "Discussions", "讨论"),
+    polls: t("Опросы", "Polls", "投票"),
+  };
+  const statuses = {
+    open: t("На обсуждении", "Open", "讨论中"),
+    doing: t("В работе", "In progress", "进行中"),
+    done: t("Готово", "Done", "已完成"),
+    closed: t("Закрыто", "Closed", "已关闭"),
+  };
+  const labels = {
+    devices: t("Новые модели", "More devices", "更多设备"),
+    builder: t("Своя сборка", "Custom firmware", "自定义固件"),
+    monitor: t("Мониторинг", "Monitoring", "监控"),
+    mesh: "Mesh Wi-Fi",
+    vpn: "VPN",
+    mobile: t("Мобильный интерфейс", "Mobile UI", "移动界面"),
+  };
+  const kind = Object.hasOwn(tabs, args[0]) ? args[0] : "idea",
+    key = Number(args[1]) || 0,
+    poll = kind === "polls",
+    idea = kind === "idea",
+    path = "#community/" + kind;
+  const heading = poll
+    ? t(
+        "Выберите один вариант, голос можно поменять",
+        "Pick one option, you can change your vote",
+        "单选，可改票",
+      )
+    : idea
+      ? t(
+          "Предложите улучшение или поддержите идеи других пользователей",
+          "Suggest an improvement or support other ideas",
+          "提出建议或支持他人的想法",
+        )
+      : t(
+          "Задайте вопрос или поделитесь своим опытом",
+          "Ask a question or share your setup",
+          "提出问题或分享经验",
+        );
+  const create = poll
+    ? t("Новый опрос", "New poll", "新投票")
+    : idea
+      ? t("Предложить идею", "Suggest an idea", "提出建议")
+      : t("Начать обсуждение", "Start discussion", "发起讨论");
+  let id,
+    offset = 0,
+    busy = false,
+    admin = false;
+  try {
+    id = localStorage.getItem("beam-voter") || crypto.randomUUID();
+    localStorage.setItem("beam-voter", id);
+  } catch {
+    id = crypto.randomUUID();
+  }
+  root.innerHTML = `<section class="forum">
+ <div class="fr-line"><nav>${Object.entries(tabs)
+   .map(
+     ([k, v]) =>
+       `<a href="#community/${k}" ${k === kind ? 'aria-current="page"' : ""}>${v}</a>`,
+   )
+   .join(
+     "",
+   )}</nav><button data-act="reload">↻ ${t("Обновить", "Refresh", "刷新")}</button></div>
+ <div class="fr-line"><p>${heading}</p><button class="btn primary" data-act="new" hidden>＋ ${create}</button></div>
+ <div data-compose></div>
+ ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
+ <p role="status"></p><div data-list></div>
+ <p class="fr-meta">${t("Без регистрации, сайт запоминает случайный код браузера для голосов и подписи сообщений", "No account needed, a random browser ID identifies your votes and posts", "无需注册，随机浏览器标识用于投票和发帖")}</p>
+ <div data-owner></div></section>`;
+  const $ = (q) => root.querySelector(q),
+    list = $("[data-list]"),
+    note = $("[role=status]"),
+    filter = $("[data-filter]"),
+    compose = $("[data-compose]");
+  const owner = $("[data-owner]");
+  panel(owner, t, () => execute());
+  function options(current) {
+    return Object.entries(statuses)
+      .filter(([k]) => idea || ["open", "closed"].includes(k))
+      .map(
+        ([k, v]) =>
+          `<option value="${k}" ${current === k ? "selected" : ""}>${v}</option>`,
+      )
+      .join("");
+  }
+  const button = (action, label, n = "", extra = "") =>
+    `<button type="button" data-act="${action}" data-key="${n}" ${extra}>${label}</button>`;
+  const privacy = t(
+    "Сообщение видно всем, не публикуйте пароли и личные данные",
+    "Posts are public, keep passwords and personal data private",
+    "内容公开，请勿发布密码或个人信息",
+  );
+  function editor(reply = false) {
+    const title = t("Заголовок", "Title", "标题"),
+      body = t("Сообщение", "Message", "正文");
+    return `<form class="fr-card" data-editor="${reply ? "reply" : poll ? "publish" : "new"}"><strong>${reply ? t("Ваш ответ", "Your reply", "回复") : create}</strong>
+ ${reply ? "" : `<label>${poll ? t("Вопрос", "Question", "问题") : title}<input required name="title" minlength="5" maxlength="100"></label>`}
+ <label>${poll ? t("От 2 до 8 вариантов, каждый с новой строки", "2 to 8 options, one per line", "每行一个选项，共 2 至 8 项") : body}<textarea required name="body" rows="4" minlength="${reply ? 1 : poll ? 3 : 5}" maxlength="2000"></textarea></label>
+ <small>${poll ? t("Предыдущий опрос закроется, результаты сохранятся", "Previous poll will close and keep its results", "上一次投票将结束，保留结果") : privacy}</small>
+ <div class="fr-line"><button class="btn primary">${t("Опубликовать", "Publish", "发布")}</button>${reply ? "" : button("cancel", t("Отмена", "Cancel", "取消"))}</div></form>`;
+  }
+  function card(row, reply = false) {
+    const by = row.admin
+      ? t("Автор проекта", "Maintainer", "项目作者")
+      : t("Гость", "Guest", "访客") + " · " + esc(row.author);
+    return `<article class="fr-card" ${row.hidden ? 'data-hidden="yes"' : ""}>
+ <div class="fr-line fr-meta">${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
+ ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
+ <div class="${key ? "" : "fr-preview"}">${esc(row.body)}</div>
+ <div class="fr-line">
+ ${!reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
+ ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>` : ""}
+ ${admin && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${options(row.status)}</select>` : ""}
+ ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
+ </div></article>`;
+  }
+  function ballot(p) {
+    const total = p.votes.reduce((a, b) => a + b.n, 0);
+    return `<article class="fr-card"><div class="fr-line fr-meta">${p.closed ? t("Архив", "Closed", "已结束") : t("Идёт голосование", "Active", "进行中")} · ${t("Голосов", "Votes", "票数")} ${total}
+ ${admin && !p.closed ? button("close", t("Завершить", "Close poll", "结束投票"), p.id) : ""}</div>
+ <h3>${p.id === 1 ? t("Что сделать дальше?", "What should we work on next?", "下一步做什么？") : esc(p.title)}</h3><div class="poll">${p.options
+   .map((v, i) => {
+     const vote = p.votes.find((r) => r.choice === v),
+       n = vote?.n || 0;
+     return button(
+       "vote",
+       `<span>${vote?.mine ? "✓ " : ""}${esc(p.id === 1 ? labels[v] : v)}</span><b>${n}</b>`,
+       p.id,
+       `data-option="${i}" aria-pressed="${!!vote?.mine}" style="--share:${total ? (100 * n) / total : 0}%" ${p.closed ? "disabled" : ""}`,
+     );
+   })
+   .join("")}</div></article>`;
+  }
+  async function api(payload, retry = true) {
+    const res = await fetch("https://api.beamwrt.cc/site/community", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, id, owner: token() }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+    }).catch((err) => {
+      if (
+        !signal.aborted &&
+        retry &&
+        ["list", "detail", "polls"].includes(payload.action)
+      )
+        return null;
+      throw err;
+    });
+    if (!res) return api(payload, false);
+    if (!res.ok) throw Error(String(res.status));
+    return res.json();
+  }
+  let rows = [];
+  async function execute(payload) {
+    if (busy || signal.aborted) return;
+    busy = true;
+    note.textContent = t("Загрузка…", "Loading…", "加载中…");
+    let saved = false;
+    try {
+      if (payload) {
+        const result = await api(payload);
+        saved = true;
+        if (payload.action === "new") {
+          location.hash = path + "/" + result.id;
+          return;
+        }
+        if (payload.action === "publish") {
+          compose.innerHTML = "";
+          offset = 0;
+        }
+      }
+      const f = filter ? Object.fromEntries(new FormData(filter)) : {};
+      const data = await api({
+        action: poll ? "polls" : key ? "detail" : "list",
+        kind,
+        key,
+        offset,
+        search: f.search,
+        status: f.status,
+        top: f.sort === "top",
+      });
+      if (signal.aborted) return;
+      admin = data.admin;
+      rows = data.rows;
+      owner.querySelector("summary").textContent = admin
+        ? t("Владелец · доступ подтверждён", "Owner · verified", "管理员已验证")
+        : t("Для владельца сайта", "Site owner", "网站管理员");
+      $('[data-act="new"]').hidden = !!key || (poll && !admin);
+      const draft = $('[data-editor="reply"] textarea')?.value;
+      let html = "";
+      if (poll) html = rows.map(ballot).join("");
+      else if (key) {
+        const thread = data.thread;
+        if (thread.kind !== kind) {
+          location.hash = "#community/" + thread.kind + "/" + key;
+          return;
+        }
+        html =
+          `<a href="${path}">← ${tabs[kind]}</a>` +
+          card(thread) +
+          `<h3>${t("Ответы", "Replies", "回复")}</h3>` +
+          rows.map((r) => card(r, true)).join("");
+        if (thread.status !== "closed" && !thread.hidden) html += editor(true);
+      } else html = rows.map((r) => card(r)).join("");
+      list.innerHTML =
+        (html ||
+          `<div class="fr-card">${offset || f.search || f.status ? t("Ничего не найдено", "No results", "没有结果") : idea ? t("Пока нет идей, предложите первую", "Start by suggesting an idea", "提出第一个建议") : t("Начните обсуждение, здесь пока нет тем", "No topics yet, start the first one", "暂无讨论，欢迎发起话题")}</div>`) +
+        `<div class="fr-line">${offset ? button("prev", t("Назад", "Previous", "上一页")) : ""}${data.more ? button("next", t("Дальше", "Next", "下一页")) : ""}</div>`;
+      if (
+        draft &&
+        payload?.action !== "reply" &&
+        $('[data-editor="reply"] textarea')
+      )
+        $('[data-editor="reply"] textarea').value = draft;
+      note.textContent = saved ? t("Сохранено", "Saved", "已保存") : "";
+    } catch (e) {
+      note.textContent = saved
+        ? t(
+            "Сохранено, обновите список",
+            "Saved, refresh list",
+            "已保存，请刷新",
+          )
+        : e.message === "429"
+          ? t(
+              "Слишком часто, подождите минуту",
+              "Please wait a minute",
+              "请等待一分钟",
+            )
+          : e.message === "404"
+            ? t("Тема недоступна", "Topic unavailable", "主题不可用")
+            : t(
+                "Не удалось выполнить запрос, проверьте данные и обновите страницу",
+                "Request failed, check your input and refresh",
+                "请求失败，请检查输入并刷新",
+              );
+    } finally {
+      busy = false;
+    }
+  }
+  root.addEventListener(
+    "submit",
+    (e) => {
+      const form = e.target;
+      if (!form.matches("[data-editor],[data-filter]")) return;
+      e.preventDefault();
+      if (form === filter) {
+        offset = 0;
+        return execute();
+      }
+      const d = Object.fromEntries(new FormData(form)),
+        action = form.dataset.editor;
+      if (action === "publish") {
+        d.options = d.body
+          .split("\n")
+          .map((x) => x.trim())
+          .filter(Boolean);
+        delete d.body;
+        if (
+          d.options.length < 2 ||
+          d.options.length > 8 ||
+          d.options.some((o) => o.length > 80) ||
+          new Set(d.options.map((o) => o.toLowerCase())).size !==
+            d.options.length
+        ) {
+          note.textContent = t(
+            "Нужно от 2 до 8 разных вариантов, до 80 символов каждый",
+            "Use 2 to 8 distinct options up to 80 characters",
+            "需要 2 至 8 个不同选项，每项最多 80 字符",
+          );
+          return;
+        }
+      }
+      execute({ ...d, action, kind, key });
+    },
+    { signal },
+  );
+  root.addEventListener(
+    "change",
+    (e) => {
+      if (e.target.dataset.status)
+        execute({
+          action: "status",
+          status: e.target.value,
+          key: +e.target.dataset.status,
+        });
+      else if (filter?.contains(e.target) && e.target.matches("select")) {
+        offset = 0;
+        execute();
+      }
+    },
+    { signal },
+  );
+  root.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b || busy) return;
+      const { act, value, reply, option } = b.dataset,
+        n = +b.dataset.key;
+      if (act === "new") {
+        if (!compose.firstChild) compose.innerHTML = editor();
+        compose.querySelector("input").focus();
+        return;
+      }
+      if (act === "cancel") {
+        compose.innerHTML = "";
+        return;
+      }
+      if (act === "prev" || act === "next")
+        offset += (act === "next" ? 1 : -1) * (poll ? 5 : key ? 30 : 15);
+      if (
+        act === "close" &&
+        !confirm(t("Завершить опрос?", "Close poll?", "结束投票？"))
+      )
+        return;
+      if (act === "vote")
+        return execute({
+          action: act,
+          key: n,
+          choice: rows.find((r) => r.id === n).options[option],
+        });
+      if (act === "star")
+        return execute({
+          action: act,
+          key: n,
+          value: b.getAttribute("aria-pressed") !== "true",
+        });
+      if (act === "hide" || act === "close")
+        return execute({
+          action: act,
+          key: n,
+          value: value === "true",
+          reply: reply === "true",
+        });
+      execute();
+    },
+    { signal },
+  );
+  await execute();
+}

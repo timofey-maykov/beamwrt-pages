@@ -1,3 +1,10 @@
+import {
+  library,
+  libraryKey,
+  matchModel,
+  restricted,
+  localPanel,
+} from "./profiles-local.js";
 import { dashboard, notifications, start, offlineInfo } from "./hub.js";
 import { compare, about, builds } from "./project.js";
 import { searchDocs } from "./reader.js";
@@ -53,7 +60,7 @@ const routeNames = () => ({
   learn: t("Практикум", "Tutorials", "使用教程"),
   sos: t("SOS · Восстановление", "SOS · Recovery", "SOS · 恢复"),
   stability: t("Стабильность", "Stability", "稳定性"),
-  community: t("Планы и голосование", "Roadmap and voting", "路线图和投票"),
+  community: t("Сообщество", "Community", "社区"),
   about: t("О проекте", "About", "关于项目"),
   devices: t("Устройства", "Devices", "设备"),
   store: t("Магазин", "Store", "商店"),
@@ -68,7 +75,7 @@ const routeNames = () => ({
   update: t("Обновление", "Upgrade", "升级"),
 });
 let names = routeNames();
-const sections = ["devices", "store", "demo", "docs", "help"];
+const sections = ["devices", "store", "demo", "docs", "community", "help"];
 const logo =
   '<a class="brand" href="#home"><img alt="" src="./assets/logo.svg">Beam WRT</a>';
 const modal = $("dialog");
@@ -470,6 +477,17 @@ async function render() {
       setURL();
     } else args.length = 0;
   }
+  const lib = library(),
+    selected = matchModel(lib.current, models);
+  if (selected) device = selected;
+  if (
+    lib.current &&
+    args.length &&
+    route === "devices" &&
+    args[0] !== selected?.id
+  )
+    args.length = 0;
+  const blocked = restricted(route, lib.current, selected);
   chrome(route);
   const main = $("main");
   main.className = route === "home" ? "" : "wrap";
@@ -479,9 +497,21 @@ async function render() {
       ? '<div id="view"></div>'
       : `<section class="page wrap-inner"><div class="path"><a href="#home">Beam WRT</a>${icon("chevron-right")}<a href="#devices">${device.name} · ${device.model}</a>${icon("chevron-right")}${names[route]}</div>${["docs", "demo", "store"].includes(route) ? "" : "<h1>" + names[route] + "</h1>"}<div id="view" aria-busy="true">…</div></section>`;
   const root = $("#view");
+  if (route === "routers" || (lib.current && !selected)) {
+    const crumb = main.querySelector(".path a[href='#devices']");
+    if (crumb && route === "routers") {
+      crumb.nextElementSibling?.remove();
+      crumb.remove();
+    } else if (crumb) {
+      crumb.textContent = names.routers;
+      crumb.href = "#routers";
+    }
+  }
   window.scrollTo(0, 0);
   try {
-    if (route === "home") home(root);
+    if (blocked || (route === "routers" && lib.current && !selected))
+      root.replaceChildren();
+    else if (route === "home") home(root);
     else if (route === "devices") details(root, args);
     else if (route === "themes") themes(root);
     else if (route === "status") {
@@ -513,6 +543,7 @@ async function render() {
       '</p><a class="btn" href="./">Beam WRT ↗</a>';
   } finally {
     if (
+      !blocked &&
       ["help", "docs", "devices", "store", "status", "releases"].includes(
         route,
       ) &&
@@ -535,9 +566,36 @@ async function render() {
           "</div>",
       );
     }
+    if (
+      !signal.aborted &&
+      (route === "routers" ||
+        (lib.current &&
+          [
+            "home",
+            "install",
+            "store",
+            "update",
+            "build",
+            "docs",
+            "help",
+            "learn",
+            "sos",
+            "releases",
+            "devices",
+          ].includes(route)))
+    )
+      localPanel(
+        root,
+        { models, t, route, names, redraw: render, icon },
+        lib,
+        blocked,
+      );
     root.removeAttribute("aria-busy");
   }
 }
 start();
+addEventListener("storage", (e) => {
+  if (e.key === libraryKey || e.key === null) render();
+});
 addEventListener("hashchange", render);
 render();

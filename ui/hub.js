@@ -1,3 +1,4 @@
+import {installs} from "./installs.js";
 const api = "https://api.beamwrt.cc/site/";
 // Only the site API is retried. Its writes replace the same record by ID.
 const call = async (path, data, retry = true) => {
@@ -51,7 +52,8 @@ export function start() {
     document.dispatchEvent(new Event("beam-install"));
   });
 }
-export function dashboard(shadow, { device, icon, t, names }) {
+export function dashboard(shadow, { device, icon, t, names, lang }) {
+  installs(shadow,{t,lang,icon});
   const el = document.createElement("section");
   el.className = "block launch";
   el.innerHTML = `<div class="launch-title"><h2>${t("Моя сеть", "My network", "我的网络")}</h2><a href="#community">${names.community} ↗</a></div>
@@ -204,7 +206,7 @@ export async function notifications(root, { t, lang, device }) {
     fail();
   }
 }
-export async function render(root, { route, t, device, signal, lang }) {
+export async function render(root, { route, t, device, signal, lang, args }) {
   const repo = "https://github.com/" + device.repo;
   if (route === "stability") {
     root.innerHTML = `<p class="description">${t("Здесь собраны вопросы по вашей модели, не все ошибки подтверждены на текущей версии", "Open reports for this model. They may concern earlier versions.", "本机型的公开问题可能涉及旧版本。")}</p><div class="issues"></div>
@@ -277,56 +279,7 @@ export async function render(root, { route, t, device, signal, lang }) {
     }
     return;
   }
-  const topics = {
-    devices: t("Новые модели", "More devices", "更多设备"),
-    builder: t("Своя сборка", "Custom firmware", "自定义固件"),
-    monitor: t("Мониторинг", "Monitoring", "监控"),
-    mesh: "Mesh Wi-Fi",
-    vpn: "VPN",
-    mobile: t("Мобильный интерфейс", "Mobile UI", "移动界面"),
-  };
-  root.innerHTML = `<p class="description">${t("Что сделать дальше? С одного браузера можно проголосовать один раз, выбор можно поменять, для подсчёта отправляем выбранную тему и случайный номер браузера", "What should we work on next? One changeable vote per browser. We send a random browser ID and your choice.", "希望优先开发什么？每个浏览器可投一票，可更改。发送随机浏览器标识及选项。")}</p>
- <div class="poll">${Object.entries(topics)
-   .map(
-     ([key, v]) =>
-       `<button type="button" data-topic="${key}" aria-pressed="false"><span>${v}</span><b>…</b></button>`,
-   )
-   .join("")}</div><p role="status"></p>
- <div class="acts"><a class="btn" href="${repo}/discussions/categories/ideas">${t("Предложить идею", "Suggest an idea", "提交建议")} ↗</a><a class="btn" href="${repo}/issues/new">${t("Предложить устройство", "Request a device", "申请适配")} ↗</a><a class="btn" href="#releases">${t("История версий", "Release history", "版本历史")}</a><a class="btn" href="#support">${t("Поддержать", "Donate", "支持")}</a></div>`;
-  const btns = root.querySelectorAll("[data-topic]"),
-    note = root.querySelector("[role=status]");
-  async function refresh(k) {
-    btns.forEach((b) => (b.disabled = true));
-    try {
-      if (k) {
-        let id = localStorage.getItem("beam-voter") || crypto.randomUUID();
-        localStorage.setItem("beam-voter", id);
-        await call("vote", { id, topic: k });
-        localStorage.setItem("beam-vote", k);
-      }
-      const rows = await call("votes");
-      btns.forEach((b) => {
-        const key = b.dataset.topic;
-        b.setAttribute(
-          "aria-pressed",
-          String(localStorage.getItem("beam-vote") === key),
-        );
-        b.querySelector("b").textContent =
-          rows.find((v) => v.topic === key)?.n || 0;
-      });
-      note.textContent = k ? t("Голос учтён", "Vote saved", "已保存") : "";
-    } catch {
-      note.textContent = t(
-        "Не удалось получить результаты, попробуйте позже",
-        "Results unavailable, try later",
-        "请稍后重试",
-      );
-    } finally {
-      btns.forEach((b) => (b.disabled = false));
-    }
-  }
-  btns.forEach((b) => (b.onclick = () => refresh(b.dataset.topic)));
-  await refresh();
+  return (await import("./community.js")).community(root,{ t, lang, args, signal });
 }
 export function offlineInfo(root, t) {
   const box = document.createElement("div");
