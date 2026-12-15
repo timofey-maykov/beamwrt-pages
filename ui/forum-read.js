@@ -20,6 +20,7 @@ async function primary(payload, signal) {
         body: JSON.stringify(payload),
         signal: AbortSignal.any([signal, AbortSignal.timeout(ms)]),
       });
+      if (response.status >= 500) continue;
       if (!response.ok) return { error: String(response.status) };
       return { data: await response.json() };
     } catch (error) {
@@ -40,7 +41,7 @@ async function read(payload, signal) {
       try {
         const { action, kind, key, offset, search, status, top } = payload;
         const response = await fetch(
-          "https://beamwrt-site.pages.dev/public/community",
+          "https://community.beamwrt.cc/public/community",
           {
             method: "POST",
             credentials: "omit",
@@ -75,7 +76,7 @@ async function read(payload, signal) {
       } catch {
         resolve(null);
       }
-    }, 650);
+    }, 450);
   });
   try {
     const first = await Promise.race([direct, backup]);
