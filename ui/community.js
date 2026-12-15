@@ -1,3 +1,4 @@
+import { voterId, forumRead } from "./forum-read.js";
 import { media, reactions } from "./media.js";
 import { passwordPanel } from "./password.js";
 import { post } from "./member.js";
@@ -78,12 +79,7 @@ export async function community(
     offset = key && /^\d{1,7}$/.test(args[2]) ? Number(args[2]) : 0,
     busy = false,
     admin = false;
-  try {
-    id = localStorage.getItem("beam-voter") || crypto.randomUUID();
-    localStorage.setItem("beam-voter", id);
-  } catch {
-    id = crypto.randomUUID();
-  }
+  id = voterId();
   root.innerHTML = `<section class="forum"><div data-member></div><div data-owner class="fr-line fr-meta"></div>
   ${manage ? "" : `<details class="bb-history"><summary>${t("Мои сообщения и упоминания", "My posts and mentions", "我的帖子与提及")}</summary><div class="fr-line"></div><small></small><section></section></details>`}
  <div class="fr-line"><nav ${manage ? "hidden" : ""}>${Object.entries(tabs)
@@ -179,12 +175,21 @@ export async function community(
    .join("")}</div></article>`;
   }
   async function api(payload, retry = true) {
+    if (!manage && ["list", "detail", "polls"].includes(payload.action))
+      return forumRead({ ...payload, id }, signal);
     const res = await fetch("https://api.beamwrt.cc/site/community", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify({ ...payload, id, manage, asMember: handle }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      signal: AbortSignal.any([
+        signal,
+        AbortSignal.timeout(
+          manage && ["list", "detail", "polls"].includes(payload.action)
+            ? 4000
+            : 15000,
+        ),
+      ]),
     }).catch((err) => {
       if (
         !signal.aborted &&
@@ -310,31 +315,37 @@ export async function community(
             "Saved, refresh list",
             "已保存，请刷新",
           )
-        : e.message === "507"
+        : e.message === "timeout"
           ? t(
-              "Лимит вложений исчерпан, уберите файлы или попробуйте позже",
-              "File quota reached, remove files or retry later",
-              "文件配额已满",
+              "Список не загрузился, нажмите «Обновить»",
+              "The list didn’t load, select Refresh",
+              "加载失败，请点击刷新",
             )
-          : e.message === "400" && payload?.files
+          : e.message === "507"
             ? t(
-                "Проверьте формат и содержимое файлов",
-                "Check file format and content",
-                "检查文件格式和内容",
+                "Лимит вложений исчерпан, уберите файлы или попробуйте позже",
+                "File quota reached, remove files or retry later",
+                "文件配额已满",
               )
-            : e.message === "429"
+            : e.message === "400" && payload?.files
               ? t(
-                  "Слишком часто, подождите минуту",
-                  "Please wait a minute",
-                  "请等待一分钟",
+                  "Проверьте формат и содержимое файлов",
+                  "Check file format and content",
+                  "检查文件格式和内容",
                 )
-              : e.message === "404"
-                ? t("Тема недоступна", "Topic unavailable", "主题不可用")
-                : t(
-                    "Не удалось выполнить запрос, проверьте данные и обновите страницу",
-                    "Request failed, check your input and refresh",
-                    "请求失败，请检查输入并刷新",
-                  );
+              : e.message === "429"
+                ? t(
+                    "Слишком часто, подождите минуту",
+                    "Please wait a minute",
+                    "请等待一分钟",
+                  )
+                : e.message === "404"
+                  ? t("Тема недоступна", "Topic unavailable", "主题不可用")
+                  : t(
+                      "Не удалось выполнить запрос, проверьте данные и обновите страницу",
+                      "Request failed, check your input and refresh",
+                      "请求失败，请检查输入并刷新",
+                    );
     } finally {
       busy = false;
     }
