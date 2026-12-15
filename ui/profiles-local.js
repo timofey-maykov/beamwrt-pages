@@ -161,6 +161,7 @@ export function localPanel(
     }
     return;
   }
+  el("h2",box,t("В этом браузере","In this browser","此浏览器中"));
   el(
     "p",
     box,

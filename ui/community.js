@@ -530,6 +530,13 @@ export async function community(
     } else {
       if (!isAdmin && username) memberPanel(memberBox, t, username);
       socialPanel(memberBox, t, username, isAdmin, info);
+      if(profile && (username || isAdmin)){
+        const routers=document.createElement('a');
+        routers.className='btn';
+        routers.href='#routers';
+        routers.textContent=t('Мои роутеры','My routers','我的路由器');
+        memberBox.append(routers);
+      }
       if(profile && username && !isAdmin && username!=="itnitro") {
         const box=document.createElement("div");
         memberBox.append(box);

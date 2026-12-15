@@ -55,33 +55,8 @@ export function panel(el, t, admin) {
       el.append(link);
     }
     el.append(info, out);
-  } else {
-    const a = document.createElement("a");
-    a.className = "btn";
-    const route = location.hash.startsWith("#admin")
-      ? location.hash.slice(1)
-      : location.hash.split("/").slice(1).join("/") || "polls";
-    a.href =
-      "https://api.beamwrt.cc/site/login?tab=" + encodeURIComponent(route);
-    a.textContent = t(
-      "Войти через GitHub",
-      "Sign in with GitHub",
-      "通过 GitHub 登录",
-    );
-    info.textContent =
-      state === "denied"
-        ? t(
-            "У этого аккаунта нет прав владельца",
-            "This account is not the owner",
-            "此账户不是管理员",
-          )
-        : state
-          ? t(
-              "Вход не завершён, попробуйте ещё раз",
-              "Sign-in incomplete. Please try again.",
-              "登录未完成，请重试",
-            )
-          : t("Для владельца сайта", "Site owner", "网站管理员");
-    el.append(info, a);
+  } else if (state) {
+    info.textContent = t("Вход не выполнен", "Sign-in failed", "登录失败");
+    el.append(info);
   }
 }

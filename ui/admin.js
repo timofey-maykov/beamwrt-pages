@@ -37,7 +37,7 @@ export async function render(root, ctx) {
       if (signal.aborted) return;
       if (r.status === 403) {
         panel(session, t, false);
-        box.innerHTML = `<div class="fr-card"><h3>${t("Вход для владельца", "Owner sign-in", "管理员登录")}</h3>${t("Войдите через GitHub с аккаунтом владельца проекта, после входа откроется выбранный раздел", "Sign in with the project owner’s GitHub account to return to this section.", "请使用项目所有者的 GitHub 账号登录。")}</div>`;
+        box.innerHTML = `<div class="fr-card" data-restricted>${t("Раздел недоступен", "Access restricted", "无法访问")}</div>`;
         return;
       }
       if (!r.ok) throw Error();

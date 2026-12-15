@@ -2,7 +2,6 @@ import { passwordPanel } from "./password.js";
 import {post} from "./member.js";
 import { memberPanel } from "./member.js";
 import { socialPanel } from "./social.js";
-import { panel } from "./owner.js";
 export function signIn(t) {
   if (document.querySelector("#signin")) return;
   const d = document.createElement("dialog");
@@ -12,8 +11,7 @@ export function signIn(t) {
  <img src="./assets/logo.svg" width="48" height="48" alt="">
  <h2 id="signin-title">${t("Войти в Beam WRT", "Sign in to Beam WRT", "登录 Beam WRT")}</h2>
  <p>${t("Один профиль для ваших тем, ответов и голосов", "Your topics, replies and votes in one profile", "在同一账户中查看话题、回复和投票")}</p>
- <div data-member></div>
- <details class="maintainer"><summary>${t("Вход для владельца сайта", "Site owner access", "网站管理员登录")}</summary><div data-owner></div></details>`;
+ <div data-member></div>`;
   document.body.append(d);
   const box = d.querySelector("[data-member]");
   memberPanel(box, t, null);
@@ -41,15 +39,6 @@ export function signIn(t) {
     sep.textContent = t("или", "or", "或");
     social.after(sep);
   }
-  const owner = d.querySelector("[data-owner]");
-  panel(owner, t, false);
-  owner.querySelector("a").href =
-    "https://api.beamwrt.cc/site/login?tab=" +
-    encodeURIComponent(
-      location.hash.startsWith("#community/")
-        ? location.hash.slice(11)
-        : "profile",
-    );
   const register = box.querySelector("[data-register]");
   register.textContent = t(
     "Создать профиль с ключом",

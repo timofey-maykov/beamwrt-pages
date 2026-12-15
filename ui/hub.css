@@ -700,10 +700,6 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .dark #signin .fr-line [data-register]{color:#a9caff}
 #signin .separator{display:flex;align-items:center;gap:12px;margin:16px 0;font-size:13px;color:var(--muted)}
 #signin .separator:before,#signin .separator:after{content:"";height:1px;flex:1;background:var(--line)}
-#signin .maintainer{padding:14px 0 6px;border-top:1px solid var(--line);margin-top:16px}
-#signin .maintainer summary{cursor:pointer;font-size:13px}
-#signin .maintainer span{display:none}
-#signin .maintainer a{display:block;padding:10px;font-size:14px}
 #signin>a{font-size:12px;text-decoration:underline}
 #signin form{text-align:left;margin:12px 0}
 #signin input{width:100%;max-width:100%;margin:8px 0;border:1px solid var(--line);padding:12px;font-size:16px;background:transparent;color:inherit;border-radius:10px}
@@ -734,5 +730,5 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .password-box input{display:block;padding:12px;width:100%;min-width:0;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit}
 .password-box label,.password-box small{display:block;margin-top:8px;text-align:left}
 .password-box small{color:var(--muted);line-height:1.45}
-#signin .pw-active>:not(.password-box),#signin:has(.pw-active) .maintainer,#signin:has(.login-methods input) .password-box{display:none}
+#signin .pw-active>:not(.password-box),#signin:has(.login-methods input) .password-box{display:none}
 #signin .password-box+.login-methods{margin-top:12px}

@@ -1,3 +1,5 @@
+import {capturePair,devicePanel} from "./paired.js";
+capturePair();
 import {
   library,
   libraryKey,
@@ -487,6 +489,7 @@ async function render() {
   controller = new AbortController();
   const { signal } = controller;
   document.querySelector("#signin")?.close();
+  capturePair();
   modal.close();
   const [key, ...args] = location.hash
     .slice(1)
@@ -627,6 +630,7 @@ async function render() {
         lib,
         blocked,
       );
+    if(!signal.aborted && route==="routers")devicePanel(root,t,route);
     root.removeAttribute("aria-busy");
   }
 }
