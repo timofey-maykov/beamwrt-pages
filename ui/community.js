@@ -1,4 +1,4 @@
-import { panel, token } from "./owner.js";
+import { panel } from "./owner.js";
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -62,7 +62,7 @@ export async function community(root, { t, lang, signal, args }) {
   } catch {
     id = crypto.randomUUID();
   }
-  root.innerHTML = `<section class="forum">
+  root.innerHTML = `<section class="forum"><div data-owner class="fr-line fr-meta"></div>
  <div class="fr-line"><nav>${Object.entries(tabs)
    .map(
      ([k, v]) =>
@@ -76,14 +76,14 @@ export async function community(root, { t, lang, signal, args }) {
  ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
  <p role="status"></p><div data-list></div>
  <p class="fr-meta">${t("Без регистрации, сайт запоминает случайный код браузера для голосов и подписи сообщений", "No account needed, a random browser ID identifies your votes and posts", "无需注册，随机浏览器标识用于投票和发帖")}</p>
- <div data-owner></div></section>`;
+ </section>`;
   const $ = (q) => root.querySelector(q),
     list = $("[data-list]"),
     note = $("[role=status]"),
     filter = $("[data-filter]"),
     compose = $("[data-compose]");
   const owner = $("[data-owner]");
-  panel(owner, t, () => execute());
+
   function options(current) {
     return Object.entries(statuses)
       .filter(([k]) => idea || ["open", "closed"].includes(k))
@@ -145,7 +145,8 @@ export async function community(root, { t, lang, signal, args }) {
     const res = await fetch("https://api.beamwrt.cc/site/community", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, id, owner: token() }),
+      credentials: "include",
+      body: JSON.stringify({ ...payload, id }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     }).catch((err) => {
       if (
@@ -192,9 +193,7 @@ export async function community(root, { t, lang, signal, args }) {
       if (signal.aborted) return;
       admin = data.admin;
       rows = data.rows;
-      owner.querySelector("summary").textContent = admin
-        ? t("Владелец · доступ подтверждён", "Owner · verified", "管理员已验证")
-        : t("Для владельца сайта", "Site owner", "网站管理员");
+      panel(owner, t, admin);
       $('[data-act="new"]').hidden = !!key || (poll && !admin);
       const draft = $('[data-editor="reply"] textarea')?.value;
       let html = "";
