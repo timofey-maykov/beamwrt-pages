@@ -594,3 +594,11 @@ header #menu {
 .forum [data-member]:not(:empty){margin-bottom:16px}
 .forum [data-member] form {border:1px solid var(--line);padding:16px;border-radius:14px;margin-top:10px}
 .forum [data-member] input {max-width:360px}
+.login-methods{display:grid;gap:12px;min-width:0;padding:16px 0;margin-block:12px;border-block:1px solid currentColor}
+.login-methods>div:empty,.login-methods>small:empty{display:none}
+.login-methods>div{overflow-wrap:anywhere;min-width:0}
+.login-methods a,.login-methods small{font-size:.86rem}
+.login-methods input{max-width:100%;box-sizing:border-box}
+.login-methods button{margin:3px}
+.login-methods [data-provider]::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#e64735;margin-inline-end:.6em}
+.login-methods [data-provider=google]::before{background:conic-gradient(#4285f4 25%,#34a853 0 50%,#fbbc05 0 75%,#ea4335 0)}

@@ -1,3 +1,4 @@
+import { socialPanel } from "./social.js";
 import { memberPanel } from "./member.js";
 import { attach } from "./editor.js";
 import { format } from "./bb.js";
@@ -218,6 +219,7 @@ export async function community(
       handle = data.handle || null;
       if (!manage && !admin) memberPanel($("[data-member]"), t, handle);
       else $("[data-member]").replaceChildren();
+      if (!manage && !admin && !handle) socialPanel($("[data-member]"), t);
       rows = data.rows;
       if (manage && !admin) {
         location.reload();
@@ -454,11 +456,12 @@ export async function community(
       try {
         const data = await api({ action: "history", section, offset });
         if (signal.aborted || seq !== generation) return;
-        if (profile) {
+        if (profile && !$(".login-methods")) {
           admin = data.admin;
           panel(owner, t, admin);
           if (!admin) memberPanel($("[data-member]"), t, data.handle);
           else $("[data-member]").replaceChildren();
+          socialPanel($("[data-member]"), t, data.handle, admin);
         }
         history.querySelector("small").textContent =
           "@" +
