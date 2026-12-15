@@ -338,7 +338,7 @@ export async function notifications(root, { t, lang, device }) {
       })
       .catch(() => {});
 }
-export async function render(root, { route, t, device, signal, lang, args }) {
+export async function render(root, { route, t, device, signal, lang, args, icon }) {
   const repo = "https://github.com/" + device.repo;
   if (route === "stability") {
     root.innerHTML = `<p class="description">${t("Здесь собраны вопросы по вашей модели, не все ошибки подтверждены на текущей версии", "Open reports for this model. They may concern earlier versions.", "本机型的公开问题可能涉及旧版本。")}</p><div class="issues"></div>
@@ -412,7 +412,7 @@ export async function render(root, { route, t, device, signal, lang, args }) {
     return;
   }
   return (await import("./community.js")).community(root, {
-    t,
+    icon, t,
     lang,
     args,
     signal,

@@ -1,3 +1,5 @@
+import { attach } from "./editor.js";
+import { format } from "./bb.js";
 import { panel } from "./owner.js";
 const esc = (s) =>
   String(s)
@@ -7,7 +9,7 @@ const esc = (s) =>
     .replaceAll('"', "&quot;");
 export async function community(
   root,
-  { t, lang, signal, args, manage = false },
+  { t, lang, signal, args, icon, manage = false },
 ) {
   const tabs = {
     idea: t("Идеи", "Ideas", "建议"),
@@ -33,6 +35,9 @@ export async function community(
     poll = kind === "polls",
     idea = kind === "idea",
     path = (manage ? "#admin/" : "#community/") + kind;
+  const draftKey = "beam-draft:" + kind + ":" + key + ":" + manage;
+  const mount = (form) => attach(form, { t, icon }, draftKey);
+  let threadData;
   const heading = poll
     ? t(
         "Выберите один вариант, голос можно поменять",
@@ -119,10 +124,11 @@ export async function community(
     return `<article class="fr-card" ${row.hidden ? 'data-hidden="yes"' : ""}>
  <div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
- <div class="${key ? "" : "fr-preview"}">${esc(row.body)}</div>
+ <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
  <div class="fr-line">
  ${!reply && idea && manage ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>` : ""}
+ ${key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') : ""}
  ${admin && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${options(row.status)}</select>` : ""}
  ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
  </div></article>`;
@@ -175,6 +181,10 @@ export async function community(
       if (payload) {
         const result = await api(payload);
         saved = true;
+        if (["new", "reply"].includes(payload.action))
+          root
+            .querySelector('[data-editor="' + payload.action + '"]')
+            ?.forumEditor?.clear();
         if (payload.action === "new") {
           location.hash = path + "/" + result.id;
           return;
@@ -208,7 +218,7 @@ export async function community(
       let html = "";
       if (poll) html = rows.map(ballot).join("");
       else if (key) {
-        const thread = data.thread;
+        const thread = (threadData = data.thread);
         if (thread.kind !== kind) {
           location.hash =
             (manage ? "#admin/" : "#community/") + thread.kind + "/" + key;
@@ -231,6 +241,7 @@ export async function community(
         $('[data-editor="reply"] textarea')
       )
         $('[data-editor="reply"] textarea').value = draft;
+      mount(list.querySelector("[data-editor=reply]"));
       note.textContent = saved ? t("Сохранено", "Saved", "已保存") : "";
     } catch (e) {
       note.textContent = saved
@@ -329,11 +340,29 @@ export async function community(
       const { act, value, reply, option } = b.dataset,
         n = +b.dataset.key;
       if (act === "new") {
-        if (!compose.firstChild) compose.innerHTML = editor();
+        if (!compose.firstChild) {
+          compose.innerHTML = editor();
+          mount(compose.querySelector("form"));
+        }
         compose.querySelector("input").focus();
         return;
       }
+      if (act === "quote") {
+        const original =
+          reply === "true" ? rows.find((r) => r.id === n) : threadData;
+        if (original)
+          list
+            .querySelector("form")
+            ?.forumEditor?.quote(
+              original.body,
+              original.admin
+                ? t("Автор проекта", "Maintainer", "项目作者")
+                : original.author,
+            );
+        return;
+      }
       if (act === "cancel") {
+        compose.querySelector("form")?.forumEditor?.clear();
         compose.innerHTML = "";
         return;
       }

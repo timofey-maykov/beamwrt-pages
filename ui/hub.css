@@ -349,3 +349,208 @@ header #menu {
 .console a.ad-metric:hover {
   border-color: var(--blue);
 }
+
+.bb-box {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--blue) 2%, transparent);
+  min-width: 0;
+}
+.bb-box:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 10%, transparent);
+}
+.bb-head,
+.bb-tools,
+.bb-foot,
+.bb-head > div,
+.bb-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.bb-head,
+.bb-foot {
+  justify-content: space-between;
+  padding: 10px 14px;
+}
+.bb-head > div {
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--muted) 10%, transparent);
+  padding: 3px;
+}
+.bb-box button {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0;
+  color: inherit;
+  font-size: 14px;
+  border-radius: 9px;
+  justify-content: center;
+  background: transparent;
+}
+.bb-box button:hover,
+.bb-box button:focus-visible {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+.bb-box [aria-pressed="true"] {
+  background: #254ff6;
+  color: white;
+}
+.bb-tools,
+.bb-link {
+  padding: 7px 10px;
+  border-block: 1px solid var(--line);
+  background: color-mix(in srgb, var(--muted) 5%, transparent);
+}
+.bb-tools button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+.bb-tools svg {
+  width: 19px;
+  height: 19px;
+}
+.bb-tools button:is([data-tool="url"], [data-tool="clear"]) {
+  margin-left: 10px;
+}
+.bb-link input {
+  flex: 1 1 140px;
+}
+.bb-link [data-add] {
+  color: var(--blue);
+}
+.bb-box .bb-write,
+.bb-box .bb-view,
+.forum .bb-box textarea {
+  min-height: 175px;
+  max-height: 55vh;
+  overflow: auto;
+  outline: none;
+  padding: 16px;
+  border: none;
+  margin: 0;
+  display: block;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  word-break: break-word;
+}
+.forum .bb-box [hidden] {
+  display: none;
+}
+.forum .bb-box textarea {
+  font:
+    15px/1.6 ui-monospace,
+    monospace;
+}
+.bb-write:empty:before {
+  content: attr(data-hint);
+  color: var(--muted);
+  pointer-events: none;
+}
+.bb-foot {
+  border-top: 1px solid var(--line);
+}
+.bb-foot small:first-child,
+.bb-foot .over {
+  color: #de6354;
+}
+.bb-text {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.bb-text a {
+  display: inline;
+  color: var(--blue);
+  text-decoration: underline;
+}
+.bb-text pre {
+  margin: 10px 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #0a1325;
+  color: #c8e6ff;
+  padding: 14px;
+  border-radius: 11px;
+  font:
+    14px/1.6 ui-monospace,
+    monospace;
+}
+.bb-text :is(blockquote, [data-bb="quote"]) {
+  margin: 10px 0;
+  padding: 10px 15px;
+  border-left: 3px solid var(--blue);
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  border-radius: 0 12px 12px 0;
+}
+.bb-text :is(details, [data-bb="spoiler"]) {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.bb-text :is(summary, cite),
+.bb-text [data-caption]:not([data-caption=""]):before {
+  color: var(--blue);
+  font-style: normal;
+  font-weight: 750;
+  cursor: pointer;
+}
+.bb-text cite,
+.bb-text [data-caption]:not([data-caption=""]):before {
+  content: attr(data-caption);
+  display: block;
+  font-size: 14px;
+  cursor: default;
+}
+.bb-text :is(ul, ol) {
+  padding-left: 24px;
+  margin-block: 6px;
+}
+@media (max-width: 600px) {
+  .bb-head {
+    padding: 8px;
+  }
+  .bb-head b {
+    display: none;
+  }
+  .bb-head > div {
+    width: 100%;
+    gap: 0;
+  }
+  .bb-head button {
+    flex: 1;
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .bb-tools {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1px;
+    padding: 5px;
+  }
+  .bb-tools button {
+    width: 100%;
+    height: 40px;
+  }
+  .bb-tools button:is([data-tool="url"], [data-tool="clear"]) {
+    margin: 0;
+  }
+  .bb-box .bb-write,
+  .bb-box .bb-view,
+  .forum .bb-box textarea {
+    padding: 12px;
+    font-size: 16px;
+  }
+}
+.fr-card > div.bb-box {
+  white-space: normal;
+}
+.bb-text [data-bb],
+.bb-text pre {
+  white-space: pre-wrap;
+}
