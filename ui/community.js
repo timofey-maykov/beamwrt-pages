@@ -206,10 +206,47 @@ export async function community(
     return res.json();
   }
   let rows = [];
+  // Keep only the public first page's titles, never post content or identity.
+  const recentKey = "beam:recent:" + kind;
+  function forgetRecent() {
+    try {
+      sessionStorage.removeItem(recentKey);
+    } catch {}
+  }
+  function restoreRecent() {
+    try {
+      const snapshot = JSON.parse(sessionStorage.getItem(recentKey));
+      if (!snapshot) return;
+      const age = Date.now() - snapshot.time;
+      if (!(age >= 0 && age < 90000)) return forgetRecent();
+      const titles = snapshot.titles.filter(
+        (r) =>
+          Number.isSafeInteger(r.id) && r.id > 0 && typeof r.title === "string",
+      );
+      list.innerHTML =
+        titles
+          .map(
+            (r) =>
+              `<article class="fr-card"><h3><a href="${path}/${r.id}">${esc(r.title)}</a></h3></article>`,
+          )
+          .join("") ||
+        `<div class="fr-card">${idea ? t("Пока нет идей", "No ideas yet", "暂无想法") : t("Пока нет тем", "No topics yet", "暂无讨论")}</div>`;
+      list.dataset.recent = "true";
+    } catch {
+      forgetRecent();
+    }
+  }
   async function execute(payload) {
     if (busy || signal.aborted) return;
     busy = true;
-    note.textContent = t("Загрузка…", "Loading…", "加载中…");
+    if (payload) forgetRecent();
+    note.textContent = list.dataset.recent
+      ? t(
+          "Обновляем недавний список…",
+          "Refreshing recent list…",
+          "正在更新最近列表…",
+        )
+      : t("Загрузка…", "Loading…", "加载中…");
     let saved = false;
     try {
       if (payload) {
@@ -247,6 +284,30 @@ export async function community(
         showLogin(admin, handle);
       }
       rows = data.rows;
+      if (admin || manage) forgetRecent();
+      else if (
+        !profile &&
+        !key &&
+        !poll &&
+        !offset &&
+        !f.search &&
+        !f.status &&
+        !f.visibility &&
+        f.sort !== "top"
+      ) {
+        const titles = rows
+          .filter((r) => !r.hidden)
+          .map(({ id, title }) => ({ id, title }));
+        try {
+          sessionStorage.setItem(
+            recentKey,
+            JSON.stringify({ time: Date.now(), titles }),
+          );
+        } catch {
+          forgetRecent();
+        }
+      }
+      delete list.dataset.recent;
       if (manage && !admin) {
         location.reload();
         return;
@@ -309,6 +370,14 @@ export async function community(
       }
       note.textContent = saved ? t("Сохранено", "Saved", "已保存") : "";
     } catch (e) {
+      if (list.dataset.recent && !payload) {
+        note.textContent = t(
+          "Показан недавний список, не удалось получить свежие данные. Нажмите «Обновить»",
+          "Showing recent list, refresh failed. Select Refresh",
+          "当前显示最近列表，更新失败，请点击刷新",
+        );
+        return;
+      }
       note.textContent = saved
         ? t(
             "Сохранено, обновите список",
@@ -734,5 +803,6 @@ export async function community(
       if (b) load(b.dataset.section, Number(b.dataset.offset) || 0);
     };
   }
+  if (!profile && !manage && !key && !poll && !offset) restoreRecent();
   if (!profile) await execute();
 }

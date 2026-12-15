@@ -11,7 +11,7 @@ export function voterId() {
 }
 
 async function read(payload, signal) {
-  for (const ms of [2100, 4800]) {
+  for (const ms of [2100, 8500]) {
     try {
       const response = await fetch("https://api.beamwrt.cc/site/community", {
         method: "POST",
