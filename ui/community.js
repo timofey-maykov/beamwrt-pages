@@ -206,7 +206,8 @@ export async function community(
     return res.json();
   }
   const join = $("[data-join]");
-  join.querySelector("button").onclick = () => document.querySelector("#account")?.click();
+  join.querySelector("button").onclick = () =>
+    document.querySelector("#account")?.click();
   let rows = [];
   // Keep only the public first page's titles, never post content or identity.
   const recentKey = "beam:recent:" + kind;
@@ -238,8 +239,10 @@ export async function community(
       forgetRecent();
     }
   }
-  async function execute(payload) {
+  let generation = 0;
+  async function execute(payload, recovered) {
     if (busy || signal.aborted) return;
+    const current = ++generation;
     busy = true;
     if (payload) forgetRecent();
     note.textContent = list.dataset.recent
@@ -268,20 +271,42 @@ export async function community(
         }
       }
       const f = filter ? Object.fromEntries(new FormData(filter)) : {};
-      const data = await api({
-        action: poll ? "polls" : key ? "detail" : "list",
-        kind,
-        key,
-        offset,
-        search: f.search,
-        status: f.status,
-        hiddenOnly: f.visibility === "hidden",
-        top: f.sort === "top",
-      });
+      const data =
+        recovered ||
+        (await api({
+          action: poll ? "polls" : key ? "detail" : "list",
+          kind,
+          key,
+          offset,
+          search: f.search,
+          status: f.status,
+          hiddenOnly: f.visibility === "hidden",
+          top: f.sort === "top",
+        }));
       if (signal.aborted) return;
+      if (data.recovery) {
+        data.recovery.then((result) => {
+          if (signal.aborted || current !== generation) return;
+          if (result.data) execute(null, result.data);
+          else
+            note.textContent = t(
+              "Доступно только чтение, для входа нажмите «Обновить»",
+              "Read only, select Refresh to reconnect",
+              "当前只读，请刷新重试",
+            );
+        });
+        if (handle || manage) {
+          note.textContent = t(
+            "Повторное подключение…",
+            "Reconnecting…",
+            "重新连接中…",
+          );
+          return;
+        }
+      }
       admin = data.admin;
       handle = data.handle || null;
-      if (!manage) {
+      if (!manage && !data.recovery) {
         confirmed = true;
         showLogin(admin, handle);
       }
@@ -316,7 +341,7 @@ export async function community(
       }
 
       $('[data-act="new"]').hidden = !handle || !!key || (poll && !admin);
-      join.hidden = !!handle || manage;
+      join.hidden = !!handle || manage || !!data.recovery;
       if (!handle) compose.replaceChildren();
       const previous = $('[data-editor="reply"]');
       const draft = previous?.querySelector("textarea")?.value;
@@ -343,7 +368,8 @@ export async function community(
           card(thread) +
           `<h3>${t("Ответы", "Replies", "回复")}</h3>` +
           rows.map((r) => card(r, true)).join("");
-        if (handle && thread.status !== "closed" && !thread.hidden) html += editor(true);
+        if (handle && thread.status !== "closed" && !thread.hidden)
+          html += editor(true);
       } else html = rows.map((r) => card(r)).join("");
       list.innerHTML =
         (html ||
@@ -372,7 +398,11 @@ export async function community(
         target?.classList.add("bb-target");
         target?.scrollIntoView({ block: "center" });
       }
-      note.textContent = saved ? t("Сохранено", "Saved", "已保存") : "";
+      note.textContent = data.recovery
+        ? t("Проверяем вход…", "Checking sign-in…", "正在检查登录状态…")
+        : saved
+          ? t("Сохранено", "Saved", "已保存")
+          : "";
     } catch (e) {
       if (list.dataset.recent && !payload) {
         note.textContent = t(

@@ -10,7 +10,7 @@ export function voterId() {
   }
 }
 
-async function read(payload, signal) {
+async function primary(payload, signal) {
   for (const ms of [2100, 8500]) {
     try {
       const response = await fetch("https://api.beamwrt.cc/site/community", {
@@ -27,6 +27,66 @@ async function read(payload, signal) {
     }
   }
   return { error: "timeout" };
+}
+
+// A second attempt on the same host may reuse the stalled connection.
+// Keep the signed-in request alive so a public read cannot log someone out.
+async function read(payload, signal) {
+  const direct = primary(payload, signal).catch(() => ({ error: "cancelled" }));
+  const stop = new AbortController();
+  let timer;
+  const backup = new Promise((resolve) => {
+    timer = setTimeout(async () => {
+      try {
+        const { action, kind, key, offset, search, status, top } = payload;
+        const response = await fetch(
+          "https://beamwrt-site.pages.dev/public/community",
+          {
+            method: "POST",
+            credentials: "omit",
+            redirect: "error",
+            referrerPolicy: "no-referrer",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({
+              action,
+              kind,
+              key,
+              offset,
+              search,
+              status,
+              top,
+            }),
+            signal: AbortSignal.any([
+              signal,
+              stop.signal,
+              AbortSignal.timeout(3700),
+            ]),
+          },
+        );
+        if (!response.ok) return resolve(null);
+        const data = await response.json();
+        if (
+          data.admin !== false ||
+          data.handle !== null ||
+          !Array.isArray(data.rows)
+        )
+          return resolve(null);
+        resolve({ data: { ...data, recovery: direct } });
+      } catch {
+        resolve(null);
+      }
+    }, 650);
+  });
+  try {
+    const first = await Promise.race([direct, backup]);
+    if (!first) return direct;
+    if (first.error === "timeout" && !signal.aborted)
+      return (await backup) || first;
+    return first;
+  } finally {
+    clearTimeout(timer);
+    stop.abort();
+  }
 }
 
 export function warm(hash) {
