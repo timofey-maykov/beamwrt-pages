@@ -554,3 +554,43 @@ header #menu {
 .bb-text pre {
   white-space: pre-wrap;
 }
+.bb-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--blue) 6%, transparent);
+}
+.bb-picker button,
+.bb-person {
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  color: var(--blue);
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.bb-history {
+  margin: 0 0 20px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.bb-history .fr-line,
+.bb-history section {
+  margin-top: 12px;
+}
+.bb-history .ad-event {
+  margin-bottom: 12px;
+  justify-content: start;
+  color: inherit;
+}
+.bb-history .fr-preview {
+  font-size: 14px;
+  color: var(--muted);
+}
+.bb-target {
+  border-color: var(--blue);
+  scroll-margin-top: 100px;
+}
+.forum [data-member]:not(:empty){margin-bottom:16px}
+.forum [data-member] form {border:1px solid var(--line);padding:16px;border-radius:14px;margin-top:10px}
+.forum [data-member] input {max-width:360px}

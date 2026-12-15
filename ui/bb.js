@@ -23,7 +23,14 @@ export function format(text, spoiler = "Spoiler", editing = false) {
   let at = 0,
     m;
   const literal = (s) => {
-    top().html += escape(s).replaceAll("\n", "<br>");
+    const html = escape(s).replaceAll("\n", "<br>");
+    top().html +=
+      editing || top().k === "url"
+        ? html
+        : html.replace(
+            /(^|[\s>(])(@(?:[a-f0-9]{8}|[a-z][a-z0-9_]{2,23}))\b/gi,
+            '$1<mark class="bb-person">$2</mark>',
+          );
   };
   while ((m = re.exec(text))) {
     literal(text.slice(at, m.index));

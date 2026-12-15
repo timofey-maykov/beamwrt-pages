@@ -1,3 +1,4 @@
+import { memberPanel } from "./member.js";
 import { attach } from "./editor.js";
 import { format } from "./bb.js";
 import { panel } from "./owner.js";
@@ -35,8 +36,11 @@ export async function community(
     poll = kind === "polls",
     idea = kind === "idea",
     path = (manage ? "#admin/" : "#community/") + kind;
+  let handle = null;
   const draftKey = "beam-draft:" + kind + ":" + key + ":" + manage;
-  const mount = (form) => attach(form, { t, icon }, draftKey);
+  let people = [];
+  const mount = (form) =>
+    attach(form, { t, icon }, draftKey + ":" + (handle || "guest"), people);
   let threadData;
   const heading = poll
     ? t(
@@ -61,7 +65,7 @@ export async function community(
       ? t("Предложить идею", "Suggest an idea", "提出建议")
       : t("Начать обсуждение", "Start discussion", "发起讨论");
   let id,
-    offset = 0,
+    offset = key && /^\d{1,7}$/.test(args[2]) ? Number(args[2]) : 0,
     busy = false,
     admin = false;
   try {
@@ -70,7 +74,8 @@ export async function community(
   } catch {
     id = crypto.randomUUID();
   }
-  root.innerHTML = `<section class="forum"><div data-owner class="fr-line fr-meta"></div>
+  root.innerHTML = `<section class="forum"><div data-member></div><div data-owner class="fr-line fr-meta"></div>
+  ${manage ? "" : `<details class="bb-history"><summary>${t("Мои сообщения и упоминания", "My posts and mentions", "我的帖子与提及")}</summary><div class="fr-line"></div><small></small><section></section></details>`}
  <div class="fr-line"><nav ${manage ? "hidden" : ""}>${Object.entries(tabs)
    .map(
      ([k, v]) =>
@@ -83,7 +88,7 @@ export async function community(
  <div data-compose></div>
  ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}${manage ? `<select name="visibility" aria-label="${t("Видимость", "Visibility", "可见性")}"><option value="">${t("Все темы", "All topics", "全部主题")}</option><option value="hidden">${t("Только скрытые", "Hidden only", "仅隐藏")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
  <p role="status"></p><div data-list></div>
- <p class="fr-meta" ${manage ? "hidden" : ""}>${t("Без регистрации, сайт запоминает случайный код браузера для голосов и подписи сообщений", "No account needed, a random browser ID identifies your votes and posts", "无需注册，随机浏览器标识用于投票和发帖")}</p>
+ <p class="fr-meta" ${manage ? "hidden" : ""}>${t("Для гостей сайт запоминает случайный код браузера, после входа сообщения и голоса сохраняются в профиле", "No account needed, a random browser ID identifies your votes and posts", "无需注册，随机浏览器标识用于投票和发帖")}</p>
  </section>`;
   const $ = (q) => root.querySelector(q),
     list = $("[data-list]"),
@@ -119,16 +124,18 @@ export async function community(
   }
   function card(row, reply = false) {
     const by = row.admin
-      ? t("Автор проекта", "Maintainer", "项目作者")
-      : t("Гость", "Guest", "访客") + " · " + esc(row.author);
-    return `<article class="fr-card" ${row.hidden ? 'data-hidden="yes"' : ""}>
+      ? "@itnitro · " + t("Автор проекта", "Maintainer", "项目作者")
+      : /^[a-f0-9]{8}$/.test(row.author)
+        ? t("Гость", "Guest", "访客") + " · " + esc(row.author)
+        : "@" + esc(row.author);
+    return `<article class="fr-card" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
  <div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
  <div class="fr-line">
  ${!reply && idea && manage ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>` : ""}
- ${key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') : ""}
+ ${key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
  ${admin && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${options(row.status)}</select>` : ""}
  ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
  </div></article>`;
@@ -155,7 +162,7 @@ export async function community(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ ...payload, id, manage }),
+      body: JSON.stringify({ ...payload, id, manage, asMember: handle }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     }).catch((err) => {
       if (
@@ -167,6 +174,7 @@ export async function community(
       throw err;
     });
     if (!res) return api(payload, false);
+    if (res.status === 401) location.reload();
     if (manage && res.status === 403) location.reload();
     if (!res.ok) throw Error(String(res.status));
     return res.json();
@@ -207,6 +215,9 @@ export async function community(
       });
       if (signal.aborted) return;
       admin = data.admin;
+      handle = data.handle || null;
+      if (!manage && !admin) memberPanel($("[data-member]"), t, handle);
+      else $("[data-member]").replaceChildren();
       rows = data.rows;
       if (manage && !admin) {
         location.reload();
@@ -219,6 +230,15 @@ export async function community(
       if (poll) html = rows.map(ballot).join("");
       else if (key) {
         const thread = (threadData = data.thread);
+        people = [
+          ...new Set([
+            thread.admin ? "itnitro" : thread.author,
+            ...(data.participants || []),
+            ...rows
+              .filter((r) => !r.hidden)
+              .map((r) => (r.admin ? "itnitro" : r.author)),
+          ]),
+        ];
         if (thread.kind !== kind) {
           location.hash =
             (manage ? "#admin/" : "#community/") + thread.kind + "/" + key;
@@ -242,6 +262,11 @@ export async function community(
       )
         $('[data-editor="reply"] textarea').value = draft;
       mount(list.querySelector("[data-editor=reply]"));
+      if (!payload && /^\d+$/.test(args[3])) {
+        const target = list.querySelector('[data-post="' + args[3] + '"]');
+        target?.classList.add("bb-target");
+        target?.scrollIntoView({ block: "center" });
+      }
       note.textContent = saved ? t("Сохранено", "Saved", "已保存") : "";
     } catch (e) {
       note.textContent = saved
@@ -347,6 +372,17 @@ export async function community(
         compose.querySelector("input").focus();
         return;
       }
+      if (act === "mention") {
+        const original =
+          reply === "true" ? rows.find((r) => r.id === n) : threadData;
+        if (original)
+          list
+            .querySelector("form")
+            ?.forumEditor?.mention(
+              original.admin ? "itnitro" : original.author,
+            );
+        return;
+      }
       if (act === "quote") {
         const original =
           reply === "true" ? rows.find((r) => r.id === n) : threadData;
@@ -356,7 +392,7 @@ export async function community(
             ?.forumEditor?.quote(
               original.body,
               original.admin
-                ? t("Автор проекта", "Maintainer", "项目作者")
+                ? "@itnitro · " + t("Автор проекта", "Maintainer", "项目作者")
                 : original.author,
             );
         return;
@@ -396,5 +432,92 @@ export async function community(
     },
     { signal },
   );
-  await execute();
+  const profile = !manage && args[0] === "profile";
+  const history = $(".bb-history");
+  if (history) {
+    const labels = {
+      mine: t("Мои сообщения", "My posts", "我的帖子"),
+      replies: t("Ответы в моих темах", "Replies to my topics", "我的主题回复"),
+      mentions: t("Упоминания", "Mentions", "提及"),
+    };
+    const box = history.querySelector("section");
+    let generation = 0;
+    async function load(section = "mine", offset = 0) {
+      const seq = ++generation;
+      history.querySelector(".fr-line").innerHTML = Object.entries(labels)
+        .map(
+          ([k, v]) =>
+            `<button type="button" data-section="${k}" aria-pressed="${k === section}">${v}</button>`,
+        )
+        .join("");
+      box.textContent = t("Загрузка…", "Loading…", "加载中…");
+      try {
+        const data = await api({ action: "history", section, offset });
+        if (signal.aborted || seq !== generation) return;
+        if (profile) {
+          admin = data.admin;
+          panel(owner, t, admin);
+          if (!admin) memberPanel($("[data-member]"), t, data.handle);
+          else $("[data-member]").replaceChildren();
+        }
+        history.querySelector("small").textContent =
+          "@" +
+          data.author +
+          " · " +
+          (data.handle || admin
+            ? t("История профиля", "Profile history", "个人历史记录")
+            : t(
+                "История этого браузера, только открытые для всех сообщения",
+                "This browser, public messages only",
+                "仅此浏览器的公开消息",
+              ));
+        box.innerHTML =
+          data.rows
+            .map(
+              (r) =>
+                `<a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}"><small>${new Date(r.created * 1000).toLocaleString(lang)}</small><b>${esc(r.title)} ↗</b><span class="fr-preview">${esc(r.body.slice(0, 140))}</span></a>`,
+            )
+            .join("") || t("Здесь пока пусто", "Nothing here yet", "暂无消息");
+        const page = (n, title) =>
+          `<button type="button" class="btn" data-section="${section}" data-offset="${n}">${title}</button>`;
+        box.insertAdjacentHTML(
+          "beforeend",
+          (offset ? page(offset - 15, t("Назад", "Previous", "上一页")) : "") +
+            (data.more ? page(offset + 15, t("Дальше", "Next", "下一页")) : ""),
+        );
+      } catch {
+        if (seq === generation)
+          box.textContent = t(
+            "Не удалось загрузить, выберите вкладку ещё раз",
+            "Try selecting the tab again",
+            "请重试",
+          );
+      }
+    }
+    if (profile) {
+      history.querySelector("summary").textContent = t(
+        "Мой профиль",
+        "My profile",
+        "个人资料",
+      );
+      for (const el of [
+        filter,
+        list,
+        compose,
+        $('[data-act="new"]').parentElement,
+        $('[data-act="reload"]'),
+      ])
+        if (el) el.remove();
+      $(".forum nav [aria-current]")?.removeAttribute("aria-current");
+      history.open = true;
+    }
+    history.ontoggle = () => {
+      if (history.open) load();
+    };
+    history.onclick = (e) => {
+      const b = e.target.closest("[data-section]");
+      if (b) load(b.dataset.section, Number(b.dataset.offset) || 0);
+    };
+  }
+  if (!profile) await execute();
 }

@@ -12,7 +12,13 @@ export function panel(el, t, admin) {
   const info = document.createElement("span");
   info.setAttribute("role", "alert");
   if (admin) {
-    info.textContent = t("Владелец сайта", "Site owner", "网站管理员");
+    info.textContent =
+      "@itnitro · " + t("Владелец сайта", "Site owner", "网站管理员");
+    const profile = document.createElement("a");
+    profile.href = "#community/profile";
+    profile.className = "btn";
+    profile.textContent = t("Мой профиль", "My profile", "个人资料");
+    el.append(profile);
     const out = document.createElement("button");
     out.className = "btn";
     out.textContent = t("Выйти", "Sign out", "退出");

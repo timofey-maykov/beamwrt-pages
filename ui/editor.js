@@ -1,5 +1,5 @@
 import { format, serialize, webURL } from "./bb.js";
-export function attach(form, { t, icon }, draftKey) {
+export function attach(form, { t, icon }, draftKey, people = []) {
   if (
     !form ||
     form.dataset.editor === "publish" ||
@@ -111,6 +111,7 @@ export function attach(form, { t, icon }, draftKey) {
   };
   function show(next) {
     if (next === mode) return;
+    picker.hidden = true;
     link.hidden = true;
     url.disabled = true;
     if (src.value.length > max && next !== "source" && mode === "source") {
@@ -143,6 +144,54 @@ export function attach(form, { t, icon }, draftKey) {
     active();
     count.textContent = src.value.length + " / " + max;
   }
+  const picker = document.createElement("div");
+  picker.className = "bb-picker";
+  picker.hidden = true;
+  bar.after(picker);
+  function suggest() {
+    const s = getSelection();
+    const before =
+      mode === "source"
+        ? src.value.slice(0, src.selectionStart)
+        : s.anchorNode?.nodeType === 3
+          ? s.anchorNode.data.slice(0, s.anchorOffset)
+          : "";
+    const match = before.match(/(?:^|\s)@([a-z0-9_]{0,24})$/i);
+    const found = match
+      ? people.filter((x) => x.startsWith(match[1].toLowerCase())).slice(0, 8)
+      : [];
+    picker.hidden = !found.length;
+    picker.replaceChildren();
+    for (const handle of found) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "@" + handle;
+      b.onmousedown = (e) => e.preventDefault();
+      b.onclick = () => mention(handle, match[1].length + 1);
+      picker.append(b);
+    }
+  }
+  function mention(handle, replace = 0) {
+    if (mode === "preview") show("visual");
+    const text = "@" + handle + ", ";
+    if (mode === "source") {
+      src.focus();
+      if (replace)
+        src.setSelectionRange(src.selectionStart - replace, src.selectionStart);
+    } else {
+      restore();
+      if (replace && saved.startContainer.nodeType === 3)
+        saved.setStart(
+          saved.startContainer,
+          Math.max(0, saved.startOffset - replace),
+        );
+    }
+    document.execCommand("insertText", false, text);
+    picker.hidden = true;
+    remember();
+    sync();
+    box.scrollIntoView({ block: "center" });
+  }
   show("visual");
   function remember() {
     const s = getSelection();
@@ -172,6 +221,7 @@ export function attach(form, { t, icon }, draftKey) {
     sync();
   };
   src.oninput = sync;
+  for (const field of [src, edit]) field.addEventListener("input", suggest);
   edit.onpaste = (e) => {
     e.preventDefault();
     document.execCommand(
@@ -333,6 +383,19 @@ export function attach(form, { t, icon }, draftKey) {
     if (b.dataset.tool) insert(b.dataset.tool);
   };
   box.onkeydown = (e) => {
+    if (!picker.hidden && e.key === "Escape") {
+      picker.hidden = true;
+      return;
+    }
+    if (
+      !picker.hidden &&
+      (e.key === "ArrowDown" || e.key === "Tab") &&
+      [src, edit].includes(e.target)
+    ) {
+      e.preventDefault();
+      picker.firstChild.focus();
+      return;
+    }
     if (e.target === url && ["Enter", "Escape"].includes(e.key)) {
       e.preventDefault();
       $(e.key === "Enter" ? "[data-add]" : "[data-dismiss]").click();
@@ -373,6 +436,7 @@ export function attach(form, { t, icon }, draftKey) {
     }
   });
   form.forumEditor = {
+    mention,
     clear() {
       try {
         sessionStorage.removeItem(draftKey + "-title");
