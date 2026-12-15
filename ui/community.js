@@ -1,4 +1,4 @@
-import { socialPanel } from "./social.js";
+import { socialPanel, methods } from "./social.js";
 import { memberPanel } from "./member.js";
 import { attach } from "./editor.js";
 import { format } from "./bb.js";
@@ -217,15 +217,16 @@ export async function community(
       if (signal.aborted) return;
       admin = data.admin;
       handle = data.handle || null;
-      if (!manage && !admin) memberPanel($("[data-member]"), t, handle);
-      else $("[data-member]").replaceChildren();
-      if (!manage && !admin && !handle) socialPanel($("[data-member]"), t);
+      if (!manage) {
+        confirmed = true;
+        showLogin(admin, handle);
+      }
       rows = data.rows;
       if (manage && !admin) {
         location.reload();
         return;
       }
-      if (!manage) panel(owner, t, admin);
+
       $('[data-act="new"]').hidden = !!key || (poll && !admin);
       const draft = $('[data-editor="reply"] textarea')?.value;
       let html = "";
@@ -435,6 +436,44 @@ export async function community(
     { signal },
   );
   const profile = !manage && args[0] === "profile";
+  const memberBox = $("[data-member]");
+  let rendered,
+    confirmed = false;
+  function showLogin(isAdmin, username, info) {
+    if (manage || signal.aborted) return;
+    const key = (isAdmin ? "owner/" : "member/") + (username || "");
+    if (rendered === key) return;
+    rendered = key;
+    memberBox.replaceChildren();
+    panel(owner, t, !!isAdmin);
+    if (!isAdmin) memberPanel(memberBox, t, username);
+    socialPanel(memberBox, t, username, isAdmin, info);
+    if (profile) {
+      const title = username
+        ? t("Мой профиль", "My profile", "个人资料")
+        : t("Вход и регистрация", "Sign in or register", "登录与注册");
+      const h = root.closest("main")?.querySelector("h1");
+      if (h) h.textContent = title;
+      if (!username) {
+        const headline = memberBox.querySelector(".login-methods > strong");
+        if (headline) headline.hidden = true;
+      }
+      for (const link of root.querySelectorAll('a[href="#community/profile"]'))
+        link.hidden = true;
+      document.title = title + " · Beam WRT";
+    }
+  }
+  if (!manage) {
+    const returning = new URL(location.href).searchParams.has("identity");
+    if (!returning) showLogin(false, null);
+    if (location.hostname === "beamwrt.cc")
+      methods().then((info) => {
+        if (signal.aborted || confirmed) return;
+        if (info && typeof info.owner === "boolean")
+          showLogin(info.owner, info.handle, info);
+        else if (returning) showLogin(false, null);
+      });
+  }
   const history = $(".bb-history");
   if (history) {
     const labels = {
@@ -456,12 +495,10 @@ export async function community(
       try {
         const data = await api({ action: "history", section, offset });
         if (signal.aborted || seq !== generation) return;
-        if (profile && !$(".login-methods")) {
+        if (profile) {
+          confirmed = true;
           admin = data.admin;
-          panel(owner, t, admin);
-          if (!admin) memberPanel($("[data-member]"), t, data.handle);
-          else $("[data-member]").replaceChildren();
-          socialPanel($("[data-member]"), t, data.handle, admin);
+          showLogin(admin, data.handle);
         }
         history.querySelector("small").textContent =
           "@" +

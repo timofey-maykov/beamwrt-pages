@@ -136,9 +136,20 @@ function chrome(route) {
  <select aria-label="Language" id="language"><option value="ru">RU</option><option value="en">EN</option><option value="zh">中文</option></select>
  <button id="tone" aria-label="${t("Тёмная тема", "Dark mode", "深色模式")}"></button>
  <a class="github" href="${repo()}" aria-label="GitHub">${icon("github")}</a>
+ <a id="account" href="${location.hostname==='beamwrt.cc'||['localhost','127.0.0.1'].includes(location.hostname)?'':'https://beamwrt.cc/'}#community/profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0116 0v2" stroke-linecap="round"/></svg><b>${t("Войти","Sign in","登录")}</b></a>
  <button id="menu" aria-label="${t("Меню", "Menu", "菜单")}">${icon("menu")}</button></div></div>`;
   $("footer").innerHTML =
     `<div class="wrap links">${logo}${["about", "themes", "releases", "status", "support", "community", "stability", "sos"].map((k) => '<a href="#' + k + '">' + names[k] + "</a>").join("")}<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a><a href="./privacy.html">${t("Конфиденциальность","Privacy","隐私")}</a></div>`;
+  const account=$("#account")
+  const signed=t("Профиль","Profile","个人资料")
+  account.setAttribute("aria-label", t("Войти или создать профиль","Sign in or create profile","登录或注册"))
+  if (location.hostname==="beamwrt.cc")
+    import("./social.js").then(m=>m.methods()).then(info=>{
+      if(!account.isConnected||!info?.handle)return
+      account.querySelector("b").textContent=signed
+      account.setAttribute("aria-label",signed+" @"+info.handle)
+      account.title="@"+info.handle
+    }).catch(()=>{})
   $("#language").value = lang;
   $("#language").onchange = (e) => {
     lang = e.target.value;
@@ -499,15 +510,23 @@ async function render() {
       ? '<div id="view"></div>'
       : `<section class="page wrap-inner"><div class="path"><a href="#home">Beam WRT</a>${icon("chevron-right")}<a href="#devices">${device.name} · ${device.model}</a>${icon("chevron-right")}${names[route]}</div>${["docs", "demo", "store"].includes(route) ? "" : "<h1>" + names[route] + "</h1>"}<div id="view" aria-busy="true">…</div></section>`;
   const root = $("#view");
-  if (route === "admin" || route === "routers" || (lib.current && !selected)) {
+  if (route === "admin" || route === "community" || route === "routers" || (lib.current && !selected)) {
     const crumb = main.querySelector(".path a[href='#devices']");
-    if (crumb && (route === "routers" || route === "admin")) {
+    if (crumb && (route === "routers" || route === "admin" || route === "community")) {
       crumb.nextElementSibling?.remove();
       crumb.remove();
     } else if (crumb) {
       crumb.textContent = names.routers;
       crumb.href = "#routers";
     }
+  }
+  if (route==="community" && args[0]==="profile") {
+    const trail=main.querySelector(".path")
+    trail.lastChild?.remove()
+    const a=document.createElement("a")
+    a.href="#community"
+    a.textContent=names.community
+    trail.append(a)
   }
   window.scrollTo(0, 0);
   try {

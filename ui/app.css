@@ -1283,3 +1283,12 @@ footer .wrap {
     }
   }
 }
+header #account{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;background:#2255d9;color:white;border-radius:12px;white-space:nowrap;font-size:14px;min-height:38px;box-sizing:border-box}
+#account b{font-weight:600}
+header #account svg{width:17px;height:17px}
+header #account:hover{background:#1743b7}
+.dark header #account{background:#a8c6ff;color:#0d2045}
+.dark header #account:hover{background:#d3e3ff}
+@media(min-width:1100px) and (max-width:1380px){header .line{gap:12px}header .tools{gap:10px}header .tools kbd{display:none}header nav{font-size:14px;gap:14px}header .brand{font-size:20px}header .wrap{width:94%}}
+@media(max-width:560px){header #account{padding:7px 9px;font-size:13px}header #account svg{display:none}header .tools{gap:6px}}
+@media(max-width:420px){header .brand{font-size:0;gap:0}header .brand img{width:30px;height:30px}header .line{gap:4px}}

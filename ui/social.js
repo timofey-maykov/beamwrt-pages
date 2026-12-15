@@ -4,7 +4,7 @@ async function send(action, data = {}) {
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...data, action }),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(action === "methods" ? 4500 : 15000),
   });
   if (!r.ok) throw Error(String(r.status));
   return r.json();
@@ -32,7 +32,21 @@ async function loadGoogle() {
     });
   return googleLoad;
 }
-export function socialPanel(el, t, handle = "", owner = false) {
+let snapshot,
+  expires = 0;
+export function methods() {
+  if (!snapshot || Date.now() >= expires) {
+    expires = Date.now() + 30000;
+    snapshot = send("methods")
+      .catch(() => send("methods"))
+      .catch(() => {
+        expires = 0;
+        return null;
+      });
+  }
+  return snapshot;
+}
+export function socialPanel(el, t, handle = "", owner = false, info = null) {
   handle = handle || "";
   if (
     !el ||
@@ -44,7 +58,7 @@ export function socialPanel(el, t, handle = "", owner = false) {
   if (handle && !page) return;
   const panel = document.createElement("section");
   panel.className = "login-methods";
-  el.append(panel);
+  el.prepend(panel);
   const names = {
     google: "Google",
     yandex: t("Яндекс ID", "Yandex ID", "Yandex ID"),
@@ -181,7 +195,15 @@ export function socialPanel(el, t, handle = "", owner = false) {
           await finish();
         }),
     });
-    g.renderButton(stage, {
+    const hint = document.createElement("small");
+    hint.textContent = t(
+      "Подтвердите вход кнопкой Google ниже",
+      "Continue with the Google button below",
+      "请点击下方 Google 按钮继续",
+    );
+    const place = document.createElement("div");
+    stage.append(hint, place);
+    g.renderButton(place, {
       theme: "outline",
       size: "large",
       shape: "pill",
@@ -214,10 +236,19 @@ export function socialPanel(el, t, handle = "", owner = false) {
     u.searchParams.delete("identity");
     history.replaceState(history.state, "", u);
   }
-  if (!handle) render();
+  if (!handle) {
+    render();
+    const hint = document.createElement("small");
+    hint.textContent = t(
+      "При первом входе выберите ник, в следующий раз войдите тем же способом",
+      "Choose a username on your first visit, then use the same sign-in method",
+      "首次登录请选择昵称，下次请用相同方式登录",
+    );
+    line.after(hint);
+  }
   if (handle || status)
     run(async () => {
-      if (handle) render(await send("methods"));
+      if (handle) render(info || (await send("methods")));
       if (status === "return") await finish();
       else if (status) throw Error("cancelled");
     });

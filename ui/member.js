@@ -14,7 +14,7 @@ export function memberPanel(el, t, handle) {
   if (!el) return;
   el.innerHTML = handle
     ? `<div class="fr-line"><strong></strong><a href="#community/profile" class="btn">${t("Мой профиль", "My profile", "个人资料")}</a><button type="button" data-signout>${t("Выйти из профиля", "Sign out", "退出登录")}</button></div>`
-    : `<div class="fr-line"><button class="btn" data-enter>${t("Войти с ключом доступа", "Sign in with passkey", "使用通行密钥登录")}</button><button data-register>${t("Создать профиль", "Create profile", "创建个人资料")}</button></div>
+    : `<div class="fr-line"><button class="btn" data-enter>${t("Войти с ключом доступа", "Sign in with passkey", "使用通行密钥登录")}</button><button data-register>${t("Создать профиль с ключом", "Register with passkey", "使用通行密钥注册")}</button></div>
  <form hidden><label>${t("Публичный ник", "Public username", "公开用户名")}<input required pattern="[a-zA-Z][a-zA-Z0-9_]{2,23}" maxlength="24" autocomplete="username" placeholder="router_fan"></label>
  <small>${t("От 3 до 24 символов, первая буква латинская, дальше латиница, цифры или подчёркивание", "3 to 24 letters, numbers or underscores, starting with a Latin letter", "3 至 24 个英文字母、数字或下划线，以字母开头")}</small>
  <p>${t("Сохраните ключ доступа, он понадобится для входа на других устройствах, без него восстановить профиль нельзя. Гостевые сообщения останутся в истории этого браузера.", "Keep your passkey for other devices. Lost keys cannot be recovered. Guest posts remain in browser history.", "请保存通行密钥以便跨设备登录，丢失后无法恢复。访客帖子保留在此浏览器中。")}</p>
