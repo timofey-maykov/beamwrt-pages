@@ -141,6 +141,19 @@ function chrome(route) {
   $("footer").innerHTML =
     `<div class="wrap links">${logo}${["about", "themes", "releases", "status", "support", "community", "stability", "sos"].map((k) => '<a href="#' + k + '">' + names[k] + "</a>").join("")}<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a><a href="./privacy.html">${t("Конфиденциальность","Privacy","隐私")}</a></div>`;
   const account=$("#account")
+  if(account.origin===location.origin){
+    account.setAttribute("aria-haspopup","dialog")
+    account.onclick=async e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+      e.preventDefault()
+      try{
+       const {signIn}=await import("./signin.js")
+       if(!account.isConnected)return
+       if(!account.hasAttribute("aria-haspopup"))location.hash="community/profile"
+       else signIn(t)
+      }catch{location.hash="community/profile"}
+    }
+  }
   const signed=t("Профиль","Profile","个人资料")
   account.setAttribute("aria-label", t("Войти или создать профиль","Sign in or create profile","登录或注册"))
   if (location.hostname==="beamwrt.cc")
@@ -149,6 +162,8 @@ function chrome(route) {
       account.querySelector("b").textContent=signed
       account.setAttribute("aria-label",signed+" @"+info.handle)
       account.title="@"+info.handle
+      account.removeAttribute("aria-haspopup")
+      account.onclick=null
     }).catch(()=>{})
   $("#language").value = lang;
   $("#language").onchange = (e) => {
@@ -471,6 +486,7 @@ async function render() {
   controller?.abort();
   controller = new AbortController();
   const { signal } = controller;
+  document.querySelector("#signin")?.close();
   modal.close();
   const [key, ...args] = location.hash
     .slice(1)

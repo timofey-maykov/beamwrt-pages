@@ -129,8 +129,18 @@ export async function community(
       : /^[a-f0-9]{8}$/.test(row.author)
         ? t("Гость", "Guest", "访客") + " · " + esc(row.author)
         : "@" + esc(row.author);
+    const initial = row.admin
+      ? "B"
+      : String(row.author || "?")[0].toUpperCase();
+    const avatar = manage
+      ? ""
+      : '<span aria-hidden="true" class="author-chip chip-' +
+        (String(row.author || "a").charCodeAt(0) % 5) +
+        '">' +
+        esc(initial) +
+        "</span>";
     return `<article class="fr-card" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
- <div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
+ ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
  <div class="fr-line">
@@ -436,6 +446,57 @@ export async function community(
     { signal },
   );
   const profile = !manage && args[0] === "profile";
+  if (!manage) {
+    const forum = $(".forum");
+    forum.classList.add("commons");
+    if (key) forum.classList.add("thread-view");
+    if (profile) forum.classList.add("account-view");
+    const rail = document.createElement("aside");
+    rail.className = "forum-rail";
+    const nav = $(".forum nav"),
+      top = nav.parentNode;
+    const glyphs = {
+      idea: "M9 18h6M10 22h4M8 15C1 8 7 2 12 2s11 6 4 13",
+      talk: "M3 4h18v13H9l-6 4zM8 9h8M8 13h4",
+      polls: "M4 20V9m8 11V4m8 16v-7",
+      profile: "M5 20v-2a7 5 0 0114 0v2M12 3a4 4 0 100 8 4 4 0 000-8",
+    };
+    const glyph = (id) =>
+      '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      glyphs[id] +
+      '"/></svg>';
+    for (const a of nav.querySelectorAll("a"))
+      a.insertAdjacentHTML("afterbegin", glyph(a.hash.split("/")[1]));
+    nav.setAttribute(
+      "aria-label",
+      t("Разделы сообщества", "Community sections", "社区栏目"),
+    );
+    const activity = document.createElement("a");
+    activity.href = "#community/profile";
+    activity.className = "my-feed";
+    activity.innerHTML =
+      glyph("profile") + t("Моя активность", "My activity", "我的动态");
+    rail.append(nav, activity);
+    forum.prepend(rail);
+    if (!profile) rail.append($("[data-member]"), owner);
+    const line = top.nextElementSibling;
+    line.classList.add("topic-head");
+    line.querySelector("p").textContent = tabs[kind];
+    line.append($("[data-act=reload]"));
+    top.remove();
+    if (key) line.querySelector("p").hidden = true;
+    if (filter) {
+      filter.querySelector("input").autocomplete = "off";
+      filter.querySelector("button").classList.add("run-search");
+    }
+    const area = document.createElement("div");
+    area.className = "topic-area";
+    for (const child of [...forum.children])
+      if (child !== rail) area.append(child);
+    forum.append(area);
+    if (!profile) area.append($(".bb-history"));
+    else activity.setAttribute("aria-current", "page");
+  }
   const memberBox = $("[data-member]");
   let rendered,
     confirmed = false;
@@ -445,20 +506,44 @@ export async function community(
     if (rendered === key) return;
     rendered = key;
     memberBox.replaceChildren();
-    panel(owner, t, !!isAdmin);
-    if (!isAdmin) memberPanel(memberBox, t, username);
-    socialPanel(memberBox, t, username, isAdmin, info);
+    owner.replaceChildren();
+    if (!profile && !username && !isAdmin) {
+      if (new URL(location.href).searchParams.has("login"))
+        panel(owner, t, false);
+      return;
+    }
+    if (isAdmin || new URL(location.href).searchParams.has("login"))
+      panel(owner, t, !!isAdmin);
+    const returning = new URL(location.href).searchParams.has("identity");
+    if (profile && !username && !returning) {
+      const login = document.createElement("button");
+      login.className = "btn primary";
+      login.textContent = t(
+        "Войти или зарегистрироваться",
+        "Sign in or register",
+        "登录或注册",
+      );
+      login.onclick = () => document.querySelector("#account")?.click();
+      memberBox.append(login);
+    } else {
+      if (!isAdmin && username) memberPanel(memberBox, t, username);
+      socialPanel(memberBox, t, username, isAdmin, info);
+    }
     if (profile) {
       const title = username
         ? t("Мой профиль", "My profile", "个人资料")
-        : t("Вход и регистрация", "Sign in or register", "登录与注册");
+        : returning
+          ? t("Завершение входа", "Finish signing in", "完成登录")
+          : t("Моя активность", "My activity", "我的动态");
       const h = root.closest("main")?.querySelector("h1");
       if (h) h.textContent = title;
       if (!username) {
         const headline = memberBox.querySelector(".login-methods > strong");
         if (headline) headline.hidden = true;
       }
-      for (const link of root.querySelectorAll('a[href="#community/profile"]'))
+      for (const link of root.querySelectorAll(
+        '.topic-area a[href="#community/profile"]',
+      ))
         link.hidden = true;
       document.title = title + " · Beam WRT";
     }
