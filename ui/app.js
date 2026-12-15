@@ -138,7 +138,7 @@ function chrome(route) {
  <a class="github" href="${repo()}" aria-label="GitHub">${icon("github")}</a>
  <button id="menu" aria-label="${t("Меню", "Menu", "菜单")}">${icon("menu")}</button></div></div>`;
   $("footer").innerHTML =
-    `<div class="wrap links">${logo}${["about", "themes", "releases", "status", "support", "community", "stability", "sos"].map((k) => '<a href="#' + k + '">' + names[k] + "</a>").join("")}<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a></div>`;
+    `<div class="wrap links">${logo}${["about", "themes", "releases", "status", "support", "community", "stability", "sos"].map((k) => '<a href="#' + k + '">' + names[k] + "</a>").join("")}<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a><a href="./privacy.html">${t("Конфиденциальность","Privacy","隐私")}</a></div>`;
   $("#language").value = lang;
   $("#language").onchange = (e) => {
     lang = e.target.value;
