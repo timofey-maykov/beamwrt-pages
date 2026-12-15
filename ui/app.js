@@ -60,6 +60,7 @@ const routeNames = () => ({
   learn: t("Практикум", "Tutorials", "使用教程"),
   sos: t("SOS · Восстановление", "SOS · Recovery", "SOS · 恢复"),
   stability: t("Стабильность", "Stability", "稳定性"),
+  admin: t("Управление сайтом","Site administration","网站管理"),
   community: t("Сообщество", "Community", "社区"),
   about: t("О проекте", "About", "关于项目"),
   devices: t("Устройства", "Devices", "设备"),
@@ -447,6 +448,7 @@ const modules = {
   learn: "academy",
   sos: "academy",
   build: "builder",
+  admin: "admin",
   community: "hub",
   stability: "hub",
   docs: "reader",
@@ -497,9 +499,9 @@ async function render() {
       ? '<div id="view"></div>'
       : `<section class="page wrap-inner"><div class="path"><a href="#home">Beam WRT</a>${icon("chevron-right")}<a href="#devices">${device.name} · ${device.model}</a>${icon("chevron-right")}${names[route]}</div>${["docs", "demo", "store"].includes(route) ? "" : "<h1>" + names[route] + "</h1>"}<div id="view" aria-busy="true">…</div></section>`;
   const root = $("#view");
-  if (route === "routers" || (lib.current && !selected)) {
+  if (route === "admin" || route === "routers" || (lib.current && !selected)) {
     const crumb = main.querySelector(".path a[href='#devices']");
-    if (crumb && route === "routers") {
+    if (crumb && (route === "routers" || route === "admin")) {
       crumb.nextElementSibling?.remove();
       crumb.remove();
     } else if (crumb) {

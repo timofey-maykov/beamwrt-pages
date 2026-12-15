@@ -37,11 +37,24 @@ export function panel(el, t, admin) {
         );
       }
     };
+    if (!location.hash.startsWith("#admin")) {
+      const link = document.createElement("a");
+      link.href = "#admin";
+      link.className = "btn primary";
+      link.textContent = t(
+        "Управление сайтом",
+        "Site administration",
+        "网站管理",
+      );
+      el.append(link);
+    }
     el.append(info, out);
   } else {
     const a = document.createElement("a");
     a.className = "btn";
-    const route = location.hash.split("/").slice(1).join("/") || "polls";
+    const route = location.hash.startsWith("#admin")
+      ? location.hash.slice(1)
+      : location.hash.split("/").slice(1).join("/") || "polls";
     a.href =
       "https://api.beamwrt.cc/site/login?tab=" + encodeURIComponent(route);
     a.textContent = t(
@@ -58,9 +71,9 @@ export function panel(el, t, admin) {
           )
         : state
           ? t(
-              "Вход не завершён, разрешите cookie для сайта и повторите",
-              "Sign-in incomplete. Allow site cookies and retry.",
-              "登录未完成，请允许 Cookie 并重试",
+              "Вход не завершён, попробуйте ещё раз",
+              "Sign-in incomplete. Please try again.",
+              "登录未完成，请重试",
             )
           : t("Для владельца сайта", "Site owner", "网站管理员");
     el.append(info, a);

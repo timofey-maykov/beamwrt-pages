@@ -1,0 +1,112 @@
+import { panel } from "./owner.js";
+import { community } from "./community.js";
+
+const esc = (v) =>
+  String(v)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+export async function render(root, ctx) {
+  const { t, args, signal, lang } = ctx;
+  const pages = {
+    overview: t("Обзор", "Overview", "概览"),
+    polls: t("Опросы", "Polls", "投票"),
+    idea: t("Идеи", "Ideas", "建议"),
+    talk: t("Обсуждения", "Discussions", "讨论"),
+  };
+  const tab = Object.hasOwn(pages, args[0]) ? args[0] : "overview";
+  const overview = tab === "overview";
+  root.innerHTML = `<section class="forum console"><div class="fr-line"><div class="fr-line" data-session></div><a href="#community">${t("К сообществу", "Community", "社区")} ↗</a></div><div data-content></div></section>`;
+  const session = root.querySelector("[data-session]"),
+    box = root.querySelector("[data-content]");
+  let days = 7;
+  const num = (n) => n.toLocaleString(lang);
+  async function load() {
+    box.setAttribute("aria-busy", "true");
+    box.innerHTML = `<p role="status">${t("Проверяю доступ…", "Checking access…", "正在验证权限…")}</p>`;
+    try {
+      const r = await fetch(
+        "https://api.beamwrt.cc/site/admin?" +
+          (overview ? "days=" + days : "view=session"),
+        {
+          credentials: "include",
+          cache: "no-store",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        },
+      );
+      if (signal.aborted) return;
+      if (r.status === 403) {
+        panel(session, t, false);
+        box.innerHTML = `<div class="fr-card"><h3>${t("Вход для владельца", "Owner sign-in", "管理员登录")}</h3>${t("Войдите через GitHub с аккаунтом владельца проекта, после входа откроется выбранный раздел", "Sign in with the project owner’s GitHub account to return to this section.", "请使用项目所有者的 GitHub 账号登录。")}</div>`;
+        return;
+      }
+      if (!r.ok) throw Error();
+      const data = await r.json();
+      if (signal.aborted) return;
+      if (!data.admin) throw Error();
+      panel(session, t, true);
+      box.innerHTML = `<nav>${Object.entries(pages)
+        .map(
+          ([k, v]) =>
+            `<a href="#admin${k === "overview" ? "" : "/" + k}" ${k === tab ? 'aria-current="page"' : ""}>${v}</a>`,
+        )
+        .join("")}</nav><div data-work></div>`;
+      const work = box.querySelector("[data-work]");
+      if (!overview) {
+        await community(work, { ...ctx, manage: true });
+        return;
+      }
+      const { stats, series, latest, counts, totals, today } = data;
+      const metric = (label, n, href) =>
+        `<a class="ad-metric" href="#admin/${href}"><span>${label}</span><strong>${num(n)}</strong></a>`;
+      const max = Math.max(1, ...series.map((s) => s.n));
+      const bars = Array.from({ length: days }, (_, i) => {
+        const day = today - days + 1 + i,
+          n = series.find((s) => s.day === day)?.n || 0;
+        const label =
+          new Date(day * 86400000).toLocaleDateString(lang, {
+            day: "numeric",
+            month: "short",
+            timeZone: "UTC",
+          }) +
+          " · " +
+          n;
+        return `<span title="${label}" aria-label="${label}" role="img" style="--h:${(n / max) * 100}%"></span>`;
+      }).join("");
+      const breakdown = (title, items) =>
+        `<section><h3>${title}</h3>${items.map(({ name, count }) => `<div class="fr-line"><span>${esc(name === "rc06" ? "Xiaomi BE7000 · RC06" : name)}</span><b>${num(count)}</b></div><progress max="${counts.active}" value="${count}" aria-label="${esc(name)}"></progress>`).join("") || t("Пока нет групп от 5 установок", "No groups of 5 or more yet", "暂无达到 5 次安装的分组")}</section>`;
+      const dayLabel = (d) =>
+        new Date(d * 86400000).toLocaleDateString(lang, {
+          day: "numeric",
+          month: "short",
+          timeZone: "UTC",
+        });
+      work.innerHTML = `
+<div class="fr-line ad-tools"><h2>${t("Активность сообщества", "Community activity", "社区动态")}</h2><div class="fr-line">${[7, 30].map((d) => `<button data-days="${d}" aria-pressed="${d === days}">${d} ${t("дней", "days", "天")}</button>`).join("")}<button data-refresh>↻ ${t("Обновить", "Refresh", "刷新")}</button></div></div>
+<div class="ad-metrics">${metric(pages.idea, stats.ideas, "idea")}${metric(pages.talk, stats.talks, "talk")}<div class="ad-metric"><span>${t("Ответы", "Replies", "回复")}</span><strong>${num(stats.replies)}</strong></div><div class="ad-metric"><span>${t("Авторы", "Authors", "作者")}</span><strong>${num(stats.authors)}</strong></div></div>
+<div class="ad-grid"><div>
+<section class="fr-card"><h3>${t("Темы и ответы по дням", "Posts per day", "每日发帖")}</h3>
+<div class="ad-bars">${bars}</div><div class="fr-line ad-between"><small>${dayLabel(today - days + 1)}</small><small>UTC</small><small>${dayLabel(today)}</small></div>
+<small>${t("Только видимые публикации гостей, авторов считаем по браузерам, просмотры не отслеживаем", "Visible guest posts only. Authors are counted by browser. No page tracking.", "仅统计访客公开帖子，作者按浏览器计数，不跟踪浏览量。")}</small></section>
+<section class="fr-card"><h3>${t("Последние сообщения", "Recent posts", "最新发帖")}</h3>${latest.map((e) => `<a class="ad-event" href="#admin/${e.kind}/${e.topic}"><small>${e.reply ? t("Ответ", "Reply", "回复") : pages[e.kind]} · ${new Date(e.created * 1000).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" })}</small><b>${esc(e.title)} ↗</b></a>`).join("") || t("За этот период сообщений нет", "No posts in this period", "这段时间没有帖子")}</section></div>
+<div><section class="fr-card ad-installs"><h3>${t("Активные установки", "Active installations", "活跃安装")}</h3><strong>${num(counts.active)}</strong><small>${t("Добровольные отчёты за 30 дней, каждую установку учитываем один раз", "Voluntary reports over 30 days, each installation counted once.", "最近 30 天自愿上报，每次安装只计一次。")}</small>${breakdown(t("Версии", "Versions", "版本"), counts.versions)}${breakdown(t("Модели", "Models", "型号"), counts.models)}</section>
+<section class="fr-card"><h3>${t("Голоса за всё время", "All-time votes", "累计投票")}</h3><a class="fr-line ad-between" href="#admin/polls">${pages.polls}<b>${num(totals.votes)}</b></a><a class="fr-line ad-between" href="#admin/idea">${pages.idea}<b>${num(totals.stars)}</b></a><a href="#admin/polls" class="btn primary">${totals.activePolls ? t("К текущему опросу", "Active poll", "当前投票") : t("Управление опросами", "Manage polls", "管理投票")} →</a></section></div></div>`;
+    } catch {
+      if (signal.aborted) return;
+      box.innerHTML = `<p role="alert">${t("Не удалось загрузить панель", "Could not load dashboard", "无法加载面板")}</p><button class="btn" data-refresh>${t("Повторить", "Retry", "重试")}</button>`;
+    } finally {
+      box.removeAttribute("aria-busy");
+    }
+  }
+  box.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest("[data-days],[data-refresh]");
+      if (!b) return;
+      if (b.dataset.days) days = Number(b.dataset.days);
+      load();
+    },
+    { signal },
+  );
+  await load();
+}

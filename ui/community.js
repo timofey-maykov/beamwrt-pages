@@ -5,7 +5,10 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-export async function community(root, { t, lang, signal, args }) {
+export async function community(
+  root,
+  { t, lang, signal, args, manage = false },
+) {
   const tabs = {
     idea: t("Идеи", "Ideas", "建议"),
     talk: t("Обсуждения", "Discussions", "讨论"),
@@ -29,7 +32,7 @@ export async function community(root, { t, lang, signal, args }) {
     key = Number(args[1]) || 0,
     poll = kind === "polls",
     idea = kind === "idea",
-    path = "#community/" + kind;
+    path = (manage ? "#admin/" : "#community/") + kind;
   const heading = poll
     ? t(
         "Выберите один вариант, голос можно поменять",
@@ -63,7 +66,7 @@ export async function community(root, { t, lang, signal, args }) {
     id = crypto.randomUUID();
   }
   root.innerHTML = `<section class="forum"><div data-owner class="fr-line fr-meta"></div>
- <div class="fr-line"><nav>${Object.entries(tabs)
+ <div class="fr-line"><nav ${manage ? "hidden" : ""}>${Object.entries(tabs)
    .map(
      ([k, v]) =>
        `<a href="#community/${k}" ${k === kind ? 'aria-current="page"' : ""}>${v}</a>`,
@@ -71,11 +74,11 @@ export async function community(root, { t, lang, signal, args }) {
    .join(
      "",
    )}</nav><button data-act="reload">↻ ${t("Обновить", "Refresh", "刷新")}</button></div>
- <div class="fr-line"><p>${heading}</p><button class="btn primary" data-act="new" hidden>＋ ${create}</button></div>
+ <div class="fr-line"><p>${manage && poll ? t("Результаты и архив опросов", "Poll results and archive", "投票结果和存档") : heading}</p><button class="btn primary" data-act="new" hidden>＋ ${create}</button></div>
  <div data-compose></div>
- ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
+ ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}${manage ? `<select name="visibility" aria-label="${t("Видимость", "Visibility", "可见性")}"><option value="">${t("Все темы", "All topics", "全部主题")}</option><option value="hidden">${t("Только скрытые", "Hidden only", "仅隐藏")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
  <p role="status"></p><div data-list></div>
- <p class="fr-meta">${t("Без регистрации, сайт запоминает случайный код браузера для голосов и подписи сообщений", "No account needed, a random browser ID identifies your votes and posts", "无需注册，随机浏览器标识用于投票和发帖")}</p>
+ <p class="fr-meta" ${manage ? "hidden" : ""}>${t("Без регистрации, сайт запоминает случайный код браузера для голосов и подписи сообщений", "No account needed, a random browser ID identifies your votes and posts", "无需注册，随机浏览器标识用于投票和发帖")}</p>
  </section>`;
   const $ = (q) => root.querySelector(q),
     list = $("[data-list]"),
@@ -114,11 +117,11 @@ export async function community(root, { t, lang, signal, args }) {
       ? t("Автор проекта", "Maintainer", "项目作者")
       : t("Гость", "Guest", "访客") + " · " + esc(row.author);
     return `<article class="fr-card" ${row.hidden ? 'data-hidden="yes"' : ""}>
- <div class="fr-line fr-meta">${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
+ <div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="${key ? "" : "fr-preview"}">${esc(row.body)}</div>
  <div class="fr-line">
- ${!reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
+ ${!reply && idea && manage ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>` : ""}
  ${admin && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${options(row.status)}</select>` : ""}
  ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
@@ -136,7 +139,7 @@ export async function community(root, { t, lang, signal, args }) {
        "vote",
        `<span>${vote?.mine ? "✓ " : ""}${esc(p.id === 1 ? labels[v] : v)}</span><b>${n}</b>`,
        p.id,
-       `data-option="${i}" aria-pressed="${!!vote?.mine}" style="--share:${total ? (100 * n) / total : 0}%" ${p.closed ? "disabled" : ""}`,
+       `data-option="${i}" aria-pressed="${!!vote?.mine}" style="--share:${total ? (100 * n) / total : 0}%" ${p.closed || manage ? "disabled" : ""}`,
      );
    })
    .join("")}</div></article>`;
@@ -146,7 +149,7 @@ export async function community(root, { t, lang, signal, args }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ ...payload, id }),
+      body: JSON.stringify({ ...payload, id, manage }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     }).catch((err) => {
       if (
@@ -158,6 +161,7 @@ export async function community(root, { t, lang, signal, args }) {
       throw err;
     });
     if (!res) return api(payload, false);
+    if (manage && res.status === 403) location.reload();
     if (!res.ok) throw Error(String(res.status));
     return res.json();
   }
@@ -188,12 +192,17 @@ export async function community(root, { t, lang, signal, args }) {
         offset,
         search: f.search,
         status: f.status,
+        hiddenOnly: f.visibility === "hidden",
         top: f.sort === "top",
       });
       if (signal.aborted) return;
       admin = data.admin;
       rows = data.rows;
-      panel(owner, t, admin);
+      if (manage && !admin) {
+        location.reload();
+        return;
+      }
+      if (!manage) panel(owner, t, admin);
       $('[data-act="new"]').hidden = !!key || (poll && !admin);
       const draft = $('[data-editor="reply"] textarea')?.value;
       let html = "";
@@ -201,7 +210,8 @@ export async function community(root, { t, lang, signal, args }) {
       else if (key) {
         const thread = data.thread;
         if (thread.kind !== kind) {
-          location.hash = "#community/" + thread.kind + "/" + key;
+          location.hash =
+            (manage ? "#admin/" : "#community/") + thread.kind + "/" + key;
           return;
         }
         html =
@@ -213,7 +223,7 @@ export async function community(root, { t, lang, signal, args }) {
       } else html = rows.map((r) => card(r)).join("");
       list.innerHTML =
         (html ||
-          `<div class="fr-card">${offset || f.search || f.status ? t("Ничего не найдено", "No results", "没有结果") : idea ? t("Пока нет идей, предложите первую", "Start by suggesting an idea", "提出第一个建议") : t("Начните обсуждение, здесь пока нет тем", "No topics yet, start the first one", "暂无讨论，欢迎发起话题")}</div>`) +
+          `<div class="fr-card">${offset || f.search || f.status || f.visibility ? t("Ничего не найдено", "No results", "没有结果") : idea ? t("Пока нет идей, предложите первую", "Start by suggesting an idea", "提出第一个建议") : t("Начните обсуждение, здесь пока нет тем", "No topics yet, start the first one", "暂无讨论，欢迎发起话题")}</div>`) +
         `<div class="fr-line">${offset ? button("prev", t("Назад", "Previous", "上一页")) : ""}${data.more ? button("next", t("Дальше", "Next", "下一页")) : ""}</div>`;
       if (
         draft &&
@@ -279,6 +289,18 @@ export async function community(root, { t, lang, signal, args }) {
           return;
         }
       }
+      if (
+        manage &&
+        action === "publish" &&
+        !confirm(
+          t(
+            "Опубликовать опрос и завершить текущее голосование, если оно идёт?",
+            "Publish this poll and end any active vote?",
+            "发布投票并结束当前投票？",
+          ),
+        )
+      )
+        return;
       execute({ ...d, action, kind, key });
     },
     { signal },

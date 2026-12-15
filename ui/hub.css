@@ -236,3 +236,116 @@ header #menu {
 .push-box button:disabled {
   cursor: progress;
 }
+
+.console {
+  max-width: 1120px;
+}
+.console [data-work] {
+  margin-top: 24px;
+}
+.console .forum {
+  max-width: none;
+}
+.console .ad-tools,
+.console .ad-between,
+.console .ad-installs .fr-line {
+  justify-content: space-between;
+}
+.console h2 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 28px);
+}
+.ad-grid,
+.ad-metrics {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.ad-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.ad-metric,
+.ad-event {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.ad-metric {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(12px, 2vw, 22px);
+  font-size: 14px;
+}
+.ad-metric strong,
+.ad-installs strong {
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.ad-installs strong {
+  color: var(--blue);
+}
+.ad-installs progress {
+  width: 100%;
+  accent-color: var(--blue);
+  height: 9px;
+}
+.ad-installs h3 {
+  margin-bottom: 6px;
+}
+.ad-bars {
+  display: flex;
+  align-items: end;
+  height: 112px;
+  gap: clamp(2px, 0.4vw, 7px);
+  background: repeating-linear-gradient(
+    to top,
+    var(--line) 0 1px,
+    transparent 1px 28px
+  );
+}
+.ad-bars span {
+  flex: 1;
+  height: max(3px, var(--h));
+  background: var(--blue);
+  border-radius: 5px 5px 0 0;
+}
+.ad-bars span[aria-label$="· 0"] {
+  background: var(--line);
+}
+.ad-event {
+  border-top: 1px solid var(--line);
+  padding: 12px 0 0;
+}
+.ad-event b {
+  overflow-wrap: anywhere;
+}
+.console .forum .poll button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+@media (max-width: 760px) {
+  .ad-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ad-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .console nav a {
+    flex: 1 1 42%;
+    justify-content: center;
+    padding: 10px 5px;
+  }
+}
+
+.console a.ad-metric {
+  text-decoration: none;
+  justify-content: start;
+  text-align: left;
+}
+.console a.ad-metric:hover {
+  border-color: var(--blue);
+}
