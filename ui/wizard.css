@@ -1,0 +1,157 @@
+.wizard {
+  max-width: 900px;
+  margin: 1.5rem auto;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.wizard [hidden] {
+  display: none !important;
+}
+.wizard ol {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  list-style: none;
+  gap: 0.4rem;
+  padding: 0;
+}
+.wizard li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.89rem;
+  font-weight: 650;
+  color: var(--muted);
+  padding: 0.5rem 0;
+  border-bottom: 2px solid var(--line);
+}
+.wizard li b {
+  border: 1px solid var(--line);
+  border-radius: 100%;
+  width: 1.65rem;
+  height: 1.65rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.wizard li[aria-current],
+.wizard li.done {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.wizard li[aria-current] b {
+  background: #244fda;
+  color: white;
+}
+.wizard .wstage {
+  padding: clamp(1rem, 3.5vw, 2.25rem);
+  display: block;
+  text-align: left;
+}
+.wizard .wstage:focus {
+  outline: none;
+}
+.wizard h2 {
+  font-size: clamp(1.35rem, 3vw, 1.95rem);
+  margin: 0.35rem 0 1rem;
+}
+.wizard small,
+.wizard .wsave {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.wizard .wsave {
+  text-align: center;
+}
+.wizard p {
+  margin: 1rem 0;
+}
+.wizard code,
+.wizard textarea {
+  display: block;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0.8rem;
+  color: var(--ink);
+  margin: 0.85rem 0;
+  font:
+    normal 0.9rem/1.6 ui-monospace,
+    monospace;
+  user-select: all;
+  white-space: pre-wrap;
+}
+.wizard textarea {
+  width: 100%;
+  resize: vertical;
+  user-select: text;
+}
+.wizard a:not(.btn) {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wizard .wpick,
+.wizard .wfoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.wizard .wfoot {
+  border-top: 1px solid var(--line);
+  padding-top: 1.5rem;
+  margin: 1.5rem 0 0;
+}
+.wizard .wfoot .primary {
+  margin-left: auto;
+}
+.wizard .btn {
+  white-space: normal;
+}
+.wizard .btn[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--blue);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.wizard button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.wizard aside {
+  padding: 0.85rem 1rem;
+  background: #f4a12215;
+  border-left: 3px solid #db9020;
+  margin: 1rem 0;
+}
+.wizard .wcheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.65rem 0;
+  cursor: pointer;
+}
+.wizard input[type="checkbox"] {
+  margin: 0.15rem 0 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  accent-color: var(--blue);
+}
+.wizard input[type="file"] {
+  display: block;
+  max-width: 100%;
+  margin-top: 0.5rem;
+}
+@media (max-width: 740px) {
+  .wizard li {
+    flex-direction: column;
+    font-size: 0.71rem;
+    text-align: center;
+  }
+  .wizard li:not([aria-current]) {
+    font-size: 0;
+  }
+  .wizard .wfoot .btn {
+    flex: auto;
+  }
+}

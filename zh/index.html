@@ -1,0 +1,333 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beam WRT · 基于 OpenWrt 的路由器固件</title>
+ <meta name="theme-color" content="#070d18"><meta name="description" content="基于 OpenWrt 的固件。选择设备、在线体验 LuCI、查找软件包。"><meta property="og:type" content="website"><meta property="og:title" content="Beam WRT · 基于 OpenWrt 的路由器固件"><meta property="og:description" content="基于 OpenWrt 的固件。选择设备、在线体验 LuCI、查找软件包。"><meta property="og:url" content="https://beamwrt.cc/zh/"><meta property="og:image" content="https://beamwrt.cc/assets/share-zh.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+ <link rel="alternate" type="application/rss+xml" title="Xiaomi BE7000" href="https://beamwrt.cc/rc06-zh.xml">
+ <link rel="canonical" href="https://beamwrt.cc/zh/">
+ <link rel="alternate" hreflang="ru" href="https://beamwrt.cc/"><link rel="alternate" hreflang="en" href="https://beamwrt.cc/en/"><link rel="alternate" hreflang="zh" href="https://beamwrt.cc/zh/">
+ <link rel="icon" href="../assets/logo.svg"><link rel="stylesheet" href="../site.css">
+ 
+ <script type="module" src="../client.js"></script><script src="../ui/entry.js" data-lang="zh" data-device="" data-route="home"></script></head><body>
+ <a class="skip" href="#main">跳至内容</a>
+ <header><div class="wrap bar"><a class="brand" href="../zh/"><img alt="" src="../assets/logo.svg" width="36" height="36">Beam WRT</a><nav id="nav"><a href="../zh/devices/" >设备</a><a href="../zh/store/" >商店</a><a href="../zh/themes/" >主题</a><a href="../zh/docs/" >文档</a><a href="../zh/changelog/" >更新</a></nav>
+ <div class="tools"><details><summary aria-label="中文">
+<svg aria-hidden="true"
+  class="lucide lucide-globe"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+  <path d="M2 12h20" />
+</svg>
+中文
+<svg aria-hidden="true"
+  class="lucide lucide-chevron-down"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg>
+</summary><div><a hreflang="ru" lang="ru" href="../">Русский</a><a hreflang="en" lang="en" href="../en/">English</a><a hreflang="zh" lang="zh" href="../zh/">中文</a></div></details>
+ <a class="github" href="https://github.com/timofey-maykov/be7000-openwrt" aria-label="GitHub"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg><span>GitHub</span></a><button id="menu" aria-label="菜单" aria-expanded="false" aria-controls="nav">
+<svg aria-hidden="true"
+  class="lucide lucide-menu"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M4 5h16" />
+  <path d="M4 12h16" />
+  <path d="M4 19h16" />
+</svg>
+</button></div></div></header>
+ <main id="main" class="home"><section class="hero"><div class="visual" aria-hidden="true"><canvas></canvas></div><div class="wrap"><div class="pitch">
+ <a class="badge" href="../zh/changelog/rc06/"><span class="live">v1.6.7</span> <span>稳定版本</span>
+<svg aria-hidden="true"
+  class="lucide lucide-chevron-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m9 18 6-6-6-6" />
+</svg>
+</a>
+ <h1 translate="no">Beam <span>WRT</span></h1>
+ <p>基于 OpenWrt 的路由器固件。<br>软件包商店、VPN 与网络管理，<br class="wide">尽在同一界面。</p>
+ <div class="actions"><a class="btn primary" href="../zh/download/">
+<svg aria-hidden="true"
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+下载固件</a><a class="btn " href="../zh/docs/">
+<svg aria-hidden="true"
+  class="lucide lucide-book-open"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 5v16" />
+  <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" />
+</svg>
+文档</a></div>
+ </div></div></section>
+ <div class="wrap"><div class="features"><a href="../zh/store/"><div class="ico">
+<svg aria-hidden="true"
+  class="lucide lucide-package"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+  <path d="M12 22V12" />
+  <polyline points="3.29 7 12 12 20.71 7" />
+  <path d="m7.5 4.27 9 5.15" />
+</svg>
+</div><div><strong>商店</strong><span>直接在 LuCI 中搜索并构建软件包</span></div>
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</a><a href="../zh/themes/"><div class="ico">
+<svg aria-hidden="true"
+  class="lucide lucide-panels-top-left"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+  <path d="M9 21V9" />
+</svg>
+</div><div><strong>LuCI 主题</strong><span>两套管理界面</span></div>
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</a><a href="../zh/changelog/"><div class="ico">
+<svg aria-hidden="true"
+  class="lucide lucide-refresh-cw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg>
+</div><div><strong>更新</strong><span>升级时保留设置</span></div>
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</a></div>
+ <section class="block"><div class="heading"><h2>设备</h2><a class="arrow" href="../zh/devices/">全部型号
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</svg>
+</a></div><article class="device panel"><div class="hardware"><img class="" src="../assets/rc06.svg" loading="lazy" alt="Xiaomi BE7000"></div><div class="info"><small class="live">稳定版本 1.6.7</small><h3>Xiaomi BE7000 <span>RC06</span></h3><p>Wi-Fi 7　·　IPQ9554　·　4 × 2.5 GbE</p><div class="actions"><a class="btn primary" href="../zh/devices/rc06/">
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-down-to-line"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17V3" />
+  <path d="m6 11 6 6 6-6" />
+  <path d="M19 21H5" />
+</svg>
+安装</a><a class="arrow" href="../zh/docs/rc06/">文档
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</svg>
+</a></div></div></article></section>
+ <section class="block"><div class="heading"><h2>LuCI 主题</h2><a class="arrow" href="../zh/themes/">对比主题
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</svg>
+</a></div><div class="duo"><a href="../zh/themes/#arrakis" class="showcase"><img class="" src="../assets/overview.jpg" loading="lazy" alt="Arrakis"><div><strong>Arrakis</strong>
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</div><span>沙漠全景与沙尘暴</span></a><a href="../zh/themes/#nimbus" class="showcase"><img class="" src="../assets/nimbus-dark.webp" loading="lazy" alt="Nimbus"><div><strong>Nimbus</strong>
+<svg aria-hidden="true"
+  class="lucide lucide-arrow-up-right"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M7 7h10v10" />
+  <path d="M7 17 17 7" />
+</svg>
+</div><span>浅色、深色和 OLED</span></a></div></section>
+ <section class="block metrics"><div><strong>1,601</strong>固件文件下载次数</div><div><strong>12,799</strong>软件包目录总数</div><div><strong>56</strong>GitHub 星标</div><small>Xiaomi BE7000 · 公开稳定版 ZIP 和 sysupgrade 的下载次数</small></section></div></main>
+ <footer><div class="wrap"><a class="brand" href="../zh/"><img alt="" src="../assets/logo.svg" width="36" height="36">Beam WRT</a><a href="../zh/support/">
+<svg aria-hidden="true"
+  class="lucide lucide-heart"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" />
+</svg>
+支持项目</a><a href="https://4pda.to/forum/index.php?showtopic=1070166">4PDA</a><a href="https://github.com/timofey-maykov/be7000-openwrt/issues">报告问题</a><a href="https://github.com/timofey-maykov/be7000-openwrt">GitHub</a></div></footer></body></html>

@@ -1,0 +1,99 @@
+.docs [hidden] {
+  display: none !important;
+}
+.docs .doc-tools,
+.docs .doc-tools label,
+.docs .doc-top {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.docs .doc-tools {
+  margin: 1.3rem 0;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.docs .doc-tools label {
+  flex: 1 1 18rem;
+  max-width: 42rem;
+  min-width: 0;
+  border: 1px solid #40516b;
+  border-radius: 14px;
+  background: #101a2b;
+  padding: 0 1rem;
+}
+.docs .doc-tools label:focus-within {
+  border-color: #59cbff;
+  box-shadow: 0 0 0 2px #59cbff33;
+}
+.docs input {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  min-width: 0;
+  width: 100%;
+  height: 3.3rem;
+  padding: 0;
+}
+.docs input::placeholder,
+.docs [role="status"] {
+  color: #adbcd1;
+}
+.docs [role="status"] {
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+.docs .doc-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+}
+.docs .doc-link {
+  display: block;
+  padding: 1.35rem;
+  overflow-wrap: anywhere;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.18s ease;
+}
+.docs .doc-link:is(:hover, :focus-visible) {
+  border-color: #59cbff;
+}
+.docs .doc-top h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.08rem;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+.docs svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  color: #59cbff;
+}
+.docs .doc-top svg:last-child {
+  width: 18px;
+  color: #99aec7;
+}
+.docs .doc-link p {
+  font-size: 0.91rem;
+  margin: 0.75rem 0 0;
+  line-height: 1.6;
+}
+.docs small {
+  color: #adc5df;
+  font-size: 0.72rem;
+}
+.docs mark {
+  background: #59cbff;
+  color: #080e19;
+}
+.docs .doc-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}

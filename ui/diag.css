@@ -1,0 +1,48 @@
+.diag .panel {
+  max-width: 840px;
+}
+.diag .flow,
+.diag p,
+.diag .advice,
+.diag details,
+.diag pre {
+  margin: 1rem 0;
+}
+.diag a:not(.tile) {
+  color: var(--blue);
+}
+.diag button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.diag pre,
+.diag textarea {
+  display: block;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: normal 0.93rem/1.55 monospace;
+}
+.diag textarea {
+  width: 100%;
+  resize: vertical;
+  margin: 0.5rem 0;
+}
+.diag pre {
+  user-select: all;
+}
+.diag summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+.diag [hidden] {
+  display: none !important;
+}
+.diag .verdict {
+  font-weight: 700;
+  color: var(--ink);
+}

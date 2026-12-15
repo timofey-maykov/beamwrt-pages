@@ -1,0 +1,93 @@
+#view .simscroll {
+  overflow: auto;
+  max-width: 100%;
+}
+#view .simscroll table {
+  min-width: 360px;
+}
+#view .simactions,
+#view .pkgrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#view .pkgrow {
+  justify-content: space-between;
+  border-bottom: 1px solid #8894a335;
+  padding: 13px 0;
+  overflow-wrap: anywhere;
+}
+#view .pkgrow > div {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+#view .pkgrow small {
+  display: block;
+  opacity: 0.8;
+  margin: 4px 0;
+}
+#view .pkgrow summary {
+  cursor: pointer;
+}
+#view .simgraph {
+  display: block;
+  width: 100%;
+  height: 180px;
+  background: repeating-linear-gradient(#8294ad25 0 1px, transparent 1px 36px);
+}
+#view .simlog {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#view .cbi-button {
+  margin: 4px;
+  cursor: pointer;
+}
+#view .cbi-section {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#view progress {
+  max-width: 80%;
+  accent-color: #5080e5;
+}
+.ar-homepage progress,
+#ar-rail ~ #maincontent progress {
+  accent-color: #d69951;
+}
+@media (max-width: 680px) {
+  #view .simscroll table {
+    display: table;
+  }
+  #view .simscroll tr {
+    display: table-row;
+  }
+  #view .simscroll td,
+  #view .simscroll th {
+    display: table-cell;
+    white-space: nowrap;
+  }
+  #view .cbi-button {
+    max-width: 100%;
+    white-space: normal;
+  }
+  #view .simactions {
+    gap: 4px;
+  }
+}
+@media (max-width: 480px) {
+  #maincontent #view > h2 {
+    font-size: clamp(18px, 5.5vw, 24px);
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #maincontent #view .cbi-button {
+    box-sizing: border-box;
+    max-width: calc(100% - 8px);
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

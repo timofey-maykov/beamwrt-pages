@@ -1,0 +1,63 @@
+header #menu {
+  display: inline-flex;
+}
+.quickjump,
+.push-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+  margin: 12px 0 20px;
+}
+.quickjump a {
+  color: var(--blue);
+}
+.poll {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+  gap: 12px;
+}
+.poll button {
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  justify-content: space-between;
+  text-align: start;
+}
+.poll b {
+  font-size: 20px;
+}
+.poll button:hover,
+.poll button[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+  background: #3278ff0d;
+}
+.issues .rowlink {
+  display: flex;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.install-beam {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+.offline {
+  background: #ffcb70;
+  color: #241804;
+  padding: 10px;
+  text-align: center;
+}
+@media (max-width: 1220px) {
+  header nav {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .quickjump a {
+    font-size: 13px;
+  }
+}

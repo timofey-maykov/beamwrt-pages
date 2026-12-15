@@ -1,0 +1,119 @@
+.installer {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.installer p {
+  max-width: 78ch;
+  margin: 0.7rem 0;
+}
+.installer p:first-child {
+  margin-top: 0;
+}
+.installer fieldset {
+  padding: 0;
+  margin: 1.4rem 0 0;
+  border: 0;
+  min-width: 0;
+}
+.installer legend,
+.installer h2 {
+  padding: 0;
+  margin: 0 0 0.7rem;
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+.installer .pick {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.installer .pick button {
+  background: #ffffff05;
+  color: inherit;
+  border: 1px solid #ffffff38;
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+.installer .pick button:hover,
+.installer .pick button[aria-pressed="true"] {
+  border-color: #59cbff;
+  color: #85dcff;
+}
+.installer .pick button[aria-pressed="true"] {
+  background: #59cbff1a;
+  box-shadow: inset 0 0 0 1px #59cbff;
+}
+.installer .recommendation {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #ffffff25;
+}
+.installer .actions {
+  margin: 1.25rem 0;
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.installer a:not(.btn),
+.installer summary {
+  color: #72d1ff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.installer details {
+  margin-top: 1rem;
+}
+.installer label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 1.3rem 0;
+}
+.installer label,
+.installer summary {
+  cursor: pointer;
+}
+.installer input[type="checkbox"] {
+  accent-color: #59cbff;
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+}
+.installer input[type="file"] {
+  color: inherit;
+  max-width: 100%;
+}
+.installer code {
+  display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #bccadd;
+  font-size: 0.88rem;
+  margin: 0.75rem 0;
+  user-select: all;
+}
+.installer .caution {
+  color: #ffd496;
+}
+.installer [hidden] {
+  display: none;
+}
+@media (max-width: 600px) {
+  .installer .pick button,
+  .installer .btn {
+    width: 100%;
+    white-space: normal;
+  }
+  .installer .pick button {
+    text-align: start;
+  }
+}
+.installer :focus-visible {
+  outline: 2px solid #b2eaff;
+  outline-offset: 4px;
+}
+.installer .btn {
+  max-width: 100%;
+}

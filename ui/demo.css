@@ -1,0 +1,81 @@
+.livebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.livebar h1 {
+  font-size: clamp(1.25rem, 2vw, 1.85rem);
+  letter-spacing: -0.04em;
+}
+.livebar .btn {
+  padding: 8px 12px;
+  min-height: 38px;
+  font-size: 14px;
+}
+.livenote {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0 16px;
+}
+.livepanel {
+  display: block;
+  width: 100%;
+  height: clamp(590px, 82dvh, 1150px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #111;
+}
+.wide-demo {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.wide-demo .livebar {
+  padding: 6px 14px;
+}
+.wide-demo .livenote {
+  display: none;
+}
+.wide-demo .livepanel {
+  border: 0;
+  border-radius: 0;
+  flex: 1;
+  min-height: 0;
+}
+body:has(.wide-demo) {
+  overflow: hidden;
+}
+@media (max-width: 680px) {
+  .livebar .flow {
+    gap: 5px;
+  }
+  .livebar .btn {
+    padding: 6px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+  .livebar svg,
+  .wide-demo h1 {
+    display: none;
+  }
+  .wide-demo .livebar {
+    padding: 4px;
+  }
+  .livepanel {
+    height: 76dvh;
+  }
+}
+main.wrap:has(.livepanel) {
+  width: min(96%, 1680px);
+}
+main:has(.livepanel) .wrap-inner {
+  padding: 14px 0;
+}
+main:has(.livepanel) .path {
+  display: none;
+}

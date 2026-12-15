@@ -1,0 +1,41 @@
+<!doctype html><html lang="ru" data-darkmode="false"><head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'; base-uri 'none'">
+ <title>Beam WRT · nimbus</title><link rel="icon" href="./logo.svg"><link rel="stylesheet" href="./cascade.css">
+ <link rel="stylesheet" href="../pages.css"><script src="../profile.js"></script><script src="../network.js"></script><script src="./init.js"></script>
+ <script defer src="../pages.js"></script><script defer src="./menu.js"></script></head>
+ <body><template id="shell"><div class="nb-app">
+			<aside class="nb-sidebar" id="nb-sidebar">
+				<a class="nb-brand" href="?page=admin/status/overview">
+					<img class="nb-brand-logo" src="./logo.svg" alt="" width="34" height="34">
+					<span class="nb-brand-text">
+						<strong>Beam WRT</strong>
+						<small>Beam WRT · Xiaomi BE7000</small>
+					</span>
+				</a>
+				<button type="button" class="nb-search-btn" id="nb-search-open" hidden>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+					<span class="nb-search-label"></span>
+					<kbd>⌘K</kbd>
+				</button>
+				<nav class="nb-nav" id="topmenu" aria-label="Main"></nav>
+				<div class="nb-sidebar-foot" id="nb-sidebar-foot"></div>
+			</aside>
+			<div class="nb-backdrop" id="nb-backdrop"></div>
+
+			<div class="nb-shell">
+				<header class="nb-topbar">
+					<button type="button" class="nb-icon-btn nb-nav-toggle" id="nb-nav-toggle" aria-label="Menu">
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+					</button>
+					<nav class="nb-crumbs" id="nb-crumbs" aria-label="Breadcrumb"></nav>
+					<div class="nb-topbar-right">
+						<div id="indicators" class="nb-indicators"></div>
+						<button type="button" class="nb-icon-btn nb-search-mini" id="nb-search-mini" aria-label="Search" hidden>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+						</button>
+					</div>
+				</header>
+
+				<div id="maincontent" class="container">
+					<ul id="modemenu" hidden></ul><div id="tabmenu"></div><div id="view"></div></div></div></div></template></body></html>
