@@ -847,6 +847,26 @@ function renderExtra(view, names, title, info, list) {
         ]),
       );
       break;
+    case "beam-profile": {
+      box(profile.name, E("p", {}, "Beam WRT " + profile.version + " · Linux " + profile.kernel),
+        E("p", {}, opts.beamLinked
+          ? tr("Привязан к профилю", "Linked to profile", "已关联账户")
+          : tr("Роутер не привязан", "Router not linked", "尚未关联路由器")),
+        launch(opts.beamLinked
+          ? tr("Отвязать", "Unlink", "解除关联")
+          : tr("Привязать к профилю", "Link to profile", "关联账户"),
+          () => { opts.beamLinked = !opts.beamLinked; }),
+        E("p", {}, tr("В демо привязка и статистика сохраняются только в этом браузере, данные на сайт не отправляются",
+          "Demo linking and statistics stay in this browser. No data is sent to the website.",
+          "演示绑定和统计设置仅保存在本浏览器中，不会向网站发送数据。")));
+      form([["beamStats", tr("Участвовать в статистике", "Share installation statistics", "参与安装统计"), false]],
+        tr("Статистика установок", "Installation statistics", "安装统计"));
+      box(tr("Быстрые ссылки", "Quick links", "快捷链接"),
+        jump("services/beam-store"), jump("system/be7000-update"),
+        E("a", {class:"cbi-button", href:"https://beamwrt.cc/#routers", target:"_blank", rel:"noopener noreferrer"},
+          tr("Мои роутеры", "My routers", "我的路由器")));
+      break;
+    }
     case "crash":
       form(
         [
