@@ -1,3 +1,4 @@
+import { siteRoot } from "./site-path.js";
 import { imageJob } from "./image-job.js";
 import { collections, plan, validate } from "./collections.js";
 
@@ -78,7 +79,7 @@ export async function render(root, ctx) {
     `<label><input type="checkbox" data-kit-pkg="${esc(name)}"><span>${esc(name)}</span><small>${tag(name)}</small></label>`;
   const showTheme = device.demo;
   root.innerHTML = `<div class="kit">
- <div class="kit-base panel"><img src="./assets/${esc(device.art)}" alt=""><div><small>${esc(device.name)} · ${esc(device.model)}</small><h2>Beam WRT ${esc(device.version)}</h2><p>${t("Выберите пакеты для прошивки или сохраните список, чтобы установить их позже через LuCI", "Select packages for your image or save a list for LuCI.", "请选择软件包构建镜像，或保存列表以便在 LuCI 中安装。")}</p></div><a href="#devices">${t("Сменить модель", "Change device", "切换设备")}${icon("chevron-right")}</a></div>
+ <div class="kit-base panel"><img src="${siteRoot}assets/${esc(device.art)}" alt=""><div><small>${esc(device.name)} · ${esc(device.model)}</small><h2>Beam WRT ${esc(device.version)}</h2><p>${t("Выберите пакеты для прошивки или сохраните список, чтобы установить их позже через LuCI", "Select packages for your image or save a list for LuCI.", "请选择软件包构建镜像，或保存列表以便在 LuCI 中安装。")}</p></div><a href="#devices">${t("Сменить модель", "Change device", "切换设备")}${icon("chevron-right")}</a></div>
  <div class="kit-grid"><div>
  ${
    showTheme
@@ -89,7 +90,7 @@ export async function render(root, ctx) {
  ]
    .map(
      ([name, src]) =>
-       `<label><img src="./assets/${src}" alt=""><span><input type="radio" name="kit-theme" value="${name}" ${theme === name ? "checked" : ""}>${name}</span></label>`,
+       `<label><img src="${siteRoot}assets/${src}" alt=""><span><input type="radio" name="kit-theme" value="${name}" ${theme === name ? "checked" : ""}>${name}</span></label>`,
    )
    .join("")}</div>
  <p><small>${t("Браузер запомнит ваш выбор, после установки включите тему в LuCI вручную", "Your preference stays in this browser. Switch themes manually in LuCI after installation.", "偏好保存在浏览器中，安装后请在 LuCI 手动切换主题。")}</small></p>`

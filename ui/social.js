@@ -1,3 +1,4 @@
+import { siteRoot } from "./site-path.js";
 async function send(action, data = {}) {
   const r = await fetch("https://api.beamwrt.cc/site/auth", {
     method: "POST",
@@ -79,7 +80,7 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
     : t("Войти или создать профиль", "Sign in or sign up", "登录或注册");
   line.className = "fr-line";
   note.setAttribute("role", "status");
-  privacy.href = "./privacy.html"+t("","#english","#chinese");
+  privacy.href = siteRoot+"privacy.html"+t("","#english","#chinese");
   privacy.textContent = t(
     "Какие данные сохраняются",
     "Privacy details",

@@ -1,3 +1,4 @@
+import { siteRoot, publicPath } from "./site-path.js";
 import {trackAlerts} from "./alerts.js";
 import { packageText } from "./package-labels.js";
 import {capturePair,devicePanel} from "./paired.js";
@@ -41,7 +42,14 @@ $(".skip").onclick = (event) => {
   event.preventDefault();
   $("main").focus();
 };
-let lang = params.get("lang") || pref("lang", navigator.language.split("-")[0]);
+const initial = document.documentElement.dataset;
+const initialLang = document.documentElement.lang;
+const initialTitle = document.title;
+const oldAnchor = location.hash.slice(1);
+if (initial.route==="themes" && ["arrakis","nimbus"].includes(oldAnchor))
+  history.replaceState(null,"","#demo/"+oldAnchor);
+let lang = params.get("lang") || (location.pathname===siteRoot ?
+  pref("lang", location.hash ? navigator.language.split("-")[0] : initialLang) : initialLang);
 if (!["ru", "en", "zh"].includes(lang)) lang = "ru";
 const t = (ru, en, zh) => ({ ru, en, zh })[lang];
 const date = (s) =>
@@ -80,11 +88,14 @@ const routeNames = () => ({
   update: t("Обновление", "Upgrade", "升级"),
 });
 let names = routeNames();
+if(initial.route==="docs" && /^[a-z0-9-]+$/.test(oldAnchor) &&
+   !Object.hasOwn(names,oldAnchor))
+  history.replaceState(null,"","#docs/"+oldAnchor);
 const sections = ["devices", "build", "store", "demo", "docs", "community"];
 const logo =
-  '<a class="brand" href="#home"><img alt="" width="36" height="36" src="./assets/logo.svg"><span translate="no">Beam WRT</span></a>';
+  '<a class="brand" href="#home"><img alt="" width="36" height="36" src="' + siteRoot + 'assets/logo.svg"><span translate="no">Beam WRT</span></a>';
 const modal = $("dialog");
-let device = models.find((m) => m.id === params.get("device")) || models[0],
+let device = models.find((m) => m.id === (params.get("device") || initial.device)) || models[0],
   controller;
 if (
   params.has("device") &&
@@ -101,7 +112,7 @@ function catalog() {
   if (!catalogs.has(id))
     catalogs.set(
       id,
-      fetch("./" + id + ".json")
+      fetch(siteRoot + id + ".json")
         .then((r) => {
           if (!r.ok) throw Error(r.status);
           return r.json();
@@ -128,7 +139,7 @@ let shellKey, shellController;
 function chrome(route) {
   document.documentElement.lang = lang;
   $(".skip").textContent = t("К содержимому", "Skip to content", "跳至内容");
-  document.title =
+  document.title = !location.hash && lang===initialLang ? initialTitle :
     route === "home"
       ? t(
           "Beam WRT · Прошивка на базе OpenWrt",
@@ -139,7 +150,7 @@ function chrome(route) {
   const nextShell = lang+"/"+device.id;
   if(shellKey===nextShell){
     for(const a of document.querySelectorAll("header nav a, .map-links a, footer .site-group a")){
-      if(a.getAttribute("href")==="#"+route)a.setAttribute("aria-current","page");
+      if((a.dataset.navigate || a.getAttribute("href"))==="#"+route)a.setAttribute("aria-current","page");
       else a.removeAttribute("aria-current");
     }
     return;
@@ -180,8 +191,17 @@ function chrome(route) {
   $("footer").innerHTML = `<div class="wrap site-foot">
     <div class="foot-mark">${logo}<a href="${repo()}">${icon("github")} GitHub</a></div>
     ${groups.map((g,i)=>group(g,i===3?`<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a>`:"")).join("")}
-    <div class="legal"><a href="./privacy.html${t("","#english","#chinese")}">${t("Конфиденциальность","Privacy","隐私")}</a></div>
+    <div class="legal"><a href="${siteRoot}privacy.html${t("","#english","#chinese")}">${t("Конфиденциальность","Privacy","隐私")}</a></div>
   </div>`;
+  for(const link of document.querySelectorAll("footer a[href^='#']")){
+    const key=link.hash.slice(1);
+    const path={devices:"devices",build:"build",install:"install",themes:"themes",
+      docs:"docs/"+device.id,store:"store/"+device.id,releases:"changelog/"+device.id,support:"support"}[key];
+    if(path){
+      link.dataset.navigate=link.hash;
+      link.href=publicPath(lang,path);
+    }
+  }
   const account=$("#account")
   if(account.origin===location.origin){
     account.setAttribute("aria-haspopup","dialog")
@@ -220,6 +240,12 @@ function chrome(route) {
   $("#close").innerHTML = icon("x");
   $("#close").ariaLabel = t("Закрыть", "Close", "关闭");
 }
+document.addEventListener("click",event=>{
+  const a=event.target.closest("a[data-navigate]");
+  if(!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)return;
+  event.preventDefault();
+  location.hash=a.dataset.navigate;
+});
 function setURL() {
   const u = new URL(location.href);
   u.searchParams.set("lang", lang);
@@ -332,7 +358,7 @@ function devices() {
   return models
     .map(
       (d) =>
-        `<article class="device"><img src="./assets/${d.art}" alt="${d.name}"><div><span class="stable"><i class="green"></i>Beam WRT ${d.version}</span><h3>${d.name} · ${d.model}</h3><p>${d.specs.join("　·　")}</p></div><div class="flow"><a class="btn" href="?device=${d.id}&lang=${lang}#devices/${d.id}">${t("Совместимость", "Compatibility", "兼容性")}${icon("arrow-right")}</a></div></article>`,
+        `<article class="device"><img src="${siteRoot}assets/${d.art}" alt="${d.name}"><div><span class="stable"><i class="green"></i>Beam WRT ${d.version}</span><h3>${d.name} · ${d.model}</h3><p>${d.specs.join("　·　")}</p></div><div class="flow"><a class="btn" href="?device=${d.id}&lang=${lang}#devices/${d.id}">${t("Совместимость", "Compatibility", "兼容性")}${icon("arrow-right")}</a></div></article>`,
     )
     .join("");
 }
@@ -343,7 +369,7 @@ function home(root) {
     "<style>" +
     classicCss +
     '</style><div class="home">' +
-    classic[lang] +
+    classic[lang].replaceAll('src="./assets/','src="'+siteRoot+'assets/') +
     "</div>";
   draw(shadow.querySelector("canvas"));
   dashboard(shadow, { device, lang, t, icon, names });
@@ -365,7 +391,7 @@ async function details(root, args, signal) {
     return;
   }
   const d = device;
-  root.innerHTML = `<article class="device"><img alt="${d.name}" src="./assets/${d.art}"><div><h3>${d.name} · ${d.model}</h3><p>${d.specs.join(" · ")}</p><p>Beam WRT ${d.version}</p></div><div class="flow"><a class="btn primary" href="#install">${names.install}</a><a class="btn" href="#update">${names.update}</a></div></article>
+  root.innerHTML = `<article class="device"><img alt="${d.name}" src="${siteRoot}assets/${d.art}"><div><h3>${d.name} · ${d.model}</h3><p>${d.specs.join(" · ")}</p><p>Beam WRT ${d.version}</p></div><div class="flow"><a class="btn primary" href="#install">${names.install}</a><a class="btn" href="#update">${names.update}</a></div></article>
  <h2 class="subhead">${t("Совместимость", "Compatibility", "兼容性")}</h2>
  ${
    d.id === "rc06"
@@ -426,7 +452,7 @@ function themes(root) {
     ]
       .map(
         ([name, ...shots]) =>
-          `<section><div class="sectionhead"><h2>${name}</h2><a class="btn primary" href="#demo/${name.toLowerCase()}">${icon("play")}${names.demo}</a></div><div class="flow">${shots.map((src, i) => `<button class="btn" data-shot="${src}" aria-pressed="${i === 0}">${(name === "Nimbus" ? t(["Тёмная", "Светлая", "OLED", "Поиск"], ["Dark", "Light", "OLED", "Search"], ["深色", "浅色", "OLED", "搜索"]) : t(["Обзор", "Вход", "Луны", "Странница", "Wi-Fi"], ["Overview", "Login", "Moons", "Traveler", "Wi-Fi"], ["概览", "登录", "双月", "旅人", "无线"]))[i]}</button>`).join("")}<button class="btn" data-movie>${icon("play")}${t("Видео", "Video", "视频")}</button></div><img loading="lazy" src="./assets/${shots[0]}" alt="${name}"><video controls playsinline preload="none" hidden src="./assets/${name.toLowerCase()}.mp4"></video></section>`,
+          `<section><div class="sectionhead"><h2>${name}</h2><a class="btn primary" href="#demo/${name.toLowerCase()}">${icon("play")}${names.demo}</a></div><div class="flow">${shots.map((src, i) => `<button class="btn" data-shot="${src}" aria-pressed="${i === 0}">${(name === "Nimbus" ? t(["Тёмная", "Светлая", "OLED", "Поиск"], ["Dark", "Light", "OLED", "Search"], ["深色", "浅色", "OLED", "搜索"]) : t(["Обзор", "Вход", "Луны", "Странница", "Wi-Fi"], ["Overview", "Login", "Moons", "Traveler", "Wi-Fi"], ["概览", "登录", "双月", "旅人", "无线"]))[i]}</button>`).join("")}<button class="btn" data-movie>${icon("play")}${t("Видео", "Video", "视频")}</button></div><img loading="lazy" src="${siteRoot}assets/${shots[0]}" alt="${name}"><video controls playsinline preload="none" hidden src="${siteRoot}assets/${name.toLowerCase()}.mp4"></video></section>`,
       )
       .join("") +
     row(
@@ -444,7 +470,7 @@ function themes(root) {
         img.hidden = !vid.hidden;
         if (vid.hidden) {
           vid.pause();
-          img.src = "./assets/" + b.dataset.shot;
+          img.src = siteRoot+"assets/" + b.dataset.shot;
         } else vid.play().catch(() => {});
       };
   }
@@ -541,8 +567,7 @@ async function render() {
   document.querySelector("#signin")?.close();
   capturePair();
   modal.close();
-  const [key, ...args] = location.hash
-    .slice(1)
+  const [key, ...args] = (location.hash.slice(1) || initial.route || "home")
     .split("/")
     .map((v) => {
       try {
@@ -556,7 +581,7 @@ async function render() {
     const selected = models.find((d) => d.id === args[0]);
     if (selected) {
       device = selected;
-      setURL();
+      if(location.hash) setURL();
     } else args.length = 0;
   }
   const lib = library(),
@@ -632,7 +657,7 @@ async function render() {
         "Could not load the section. Refresh or use the main site.",
         "加载失败，请刷新或访问主站。",
       ) +
-      '</p><a class="btn" href="./">Beam WRT ↗</a>';
+      '</p><a class="btn" href="'+siteRoot+'">Beam WRT ↗</a>';
   } finally {
     if (
       !(route === "devices" && args[0] === "request") && !blocked &&

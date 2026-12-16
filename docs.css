@@ -97,3 +97,24 @@
   align-items: center;
   gap: 1rem;
 }
+
+/* Static guide pages, including browsers with JavaScript disabled. */
+.page > .rd-body {
+  max-width: 78ch;
+  margin: 2rem auto;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.rd-body :is(h2, h3, h4) { margin: 1.6em 0 .6em; }
+.rd-body :is(p, ul, ol, pre, table, details) { margin-block: 1em; }
+.rd-body a { text-decoration: underline; text-underline-offset: .2em; }
+.rd-body img { height: auto; }
+.rd-body pre, .rd-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 1rem;
+  background: #101a2b;
+  border-radius: .65rem;
+}
+.rd-body :is(td, th) { text-align: start; padding: .4em .65em; }

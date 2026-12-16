@@ -1,3 +1,4 @@
+import { siteRoot } from "./site-path.js";
 import { installs } from "./installs.js";
 const api = "https://api.beamwrt.cc/site/";
 // Only the site API is retried. Its writes replace the same record by ID.
@@ -45,7 +46,7 @@ export function start() {
     (location.hostname === "beamwrt.cc" ||
       ["localhost", "127.0.0.1"].includes(location.hostname))
   )
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register(siteRoot+"sw.js").catch(() => {});
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     installer = e;
@@ -112,7 +113,7 @@ export function dashboard(shadow, { device, icon, t, names, lang }) {
       "system/mounts",
     ],
   ];
-  map.innerHTML = `<div class="launch-title"><h2>${t("Как устроена сеть", "Explore the network", "探索网络")}</h2><a href="#demo">${names.demo} ↗</a></div><div class="topology"><div class="nodes">${entries.map(([k, i]) => `<button type="button" aria-pressed="false">${icon(i)}${k}</button>`).join("")}</div><img src="./assets/${device.art}" alt="${device.name}"><div class="port" aria-live="polite"></div></div>`;
+  map.innerHTML = `<div class="launch-title"><h2>${t("Как устроена сеть", "Explore the network", "探索网络")}</h2><a href="#demo">${names.demo} ↗</a></div><div class="topology"><div class="nodes">${entries.map(([k, i]) => `<button type="button" aria-pressed="false">${icon(i)}${k}</button>`).join("")}</div><img src="${siteRoot}assets/${device.art}" alt="${device.name}"><div class="port" aria-live="polite"></div></div>`;
   const buttons = map.querySelectorAll("button");
   buttons.forEach(
     (btn, i) =>
@@ -239,7 +240,7 @@ export async function notifications(root, { t, lang, device }) {
   btn.onclick = async () => {
     if (btn.disabled) return;
     if (!reg) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register(siteRoot+"sw.js").catch(() => {});
       return prepare();
     }
     if (!sub && Notification.permission === "denied") {
@@ -352,7 +353,7 @@ export async function render(root, { route, t, device, signal, lang, args, icon 
       "No public summary available.",
       "暂时没有公开汇总。",
     );
-    fetch("./stability.json", { signal })
+    fetch(siteRoot+"stability.json", { signal })
       .then((r) => r.json())
       .then((data) => {
         if (signal.aborted || device.id !== data.device) return;
@@ -456,8 +457,8 @@ export function offlineInfo(root, t) {
       message(
         Boolean(
           r &&
-            (await caches.match("./ui/academy.js")) &&
-            (await caches.match("./index.html")),
+            (await caches.match(siteRoot+"ui/academy.js")) &&
+            (await caches.match(siteRoot+"index.html")),
         ),
       ),
     )

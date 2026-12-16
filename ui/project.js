@@ -7,7 +7,7 @@ const esc = (s) =>
 export function compare(root, { device: d, lang, t }) {
   const versions = d.history;
   if (versions.length < 2) return;
-  const feed = new URL("./" + d.id + "-" + lang + ".xml", location.href).href;
+  const feed = new URL("../" + d.id + "-" + lang + ".xml", import.meta.url).href;
   const pick = (id, title, idx) =>
     `<label>${title}<select id="${id}">${versions.map((r, i) => `<option value="${i}" ${idx === i ? "selected" : ""}>v${esc(r.version)}</option>`).join("")}</select></label>`;
   root.insertAdjacentHTML(

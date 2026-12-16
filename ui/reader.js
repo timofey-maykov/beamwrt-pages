@@ -1,3 +1,4 @@
+import { publicPath } from "./site-path.js";
 const cache = new Map();
 const esc = (s) =>
   String(s)
@@ -84,7 +85,8 @@ export async function render(root, { device, args, lang, t, link, icon }) {
   const tocTitle = t("На этой странице", "On this page", "本页目录");
   const row = (d) =>
     '<a href="' +
-    path(d.slug) +
+    (v===device.version && d.lang===lang ?
+      publicPath(lang,"docs/"+device.id+"/"+d.slug)+'" data-navigate="'+path(d.slug) : path(d.slug)) +
     '" ' +
     (d === page ? 'aria-current="page"' : "") +
     ">" +
@@ -202,8 +204,13 @@ export async function render(root, { device, args, lang, t, link, icon }) {
       .match(
         /^(?:main|v[\d.]+)\/docs\/(?:instruction\/)?([\w-]+?)(?:[.-](?:en|zh))?\.(?:md|txt)$/,
       );
-    if (m && rows.some((d) => d.slug === m[1]))
-      a.href = path(m[1]) + (u.hash ? "/" + u.hash.slice(1) : "");
+    const target=m && rows.find(d=>d.slug===m[1]);
+    if(!target)continue;
+    const route=path(target.slug)+(u.hash ? "/"+u.hash.slice(1) : "");
+    if(v===device.version && target.lang===lang && !u.hash){
+      a.dataset.navigate=route;
+      a.href=publicPath(lang,"docs/"+device.id+"/"+target.slug);
+    }else a.href=route;
   }
   for (const pre of article.querySelectorAll("pre")) {
     const button = document.createElement("button");

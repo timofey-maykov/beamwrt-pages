@@ -1,3 +1,4 @@
+import { siteRoot } from "./site-path.js";
 import { passwordPanel } from "./password.js";
 import {post} from "./member.js";
 import { memberPanel } from "./member.js";
@@ -8,7 +9,7 @@ export function signIn(t) {
   d.id = "signin";
   d.setAttribute("aria-labelledby", "signin-title");
   d.innerHTML = `<button class="dismiss" aria-label="${t("Закрыть", "Close", "关闭")}" autofocus>×</button>
- <img src="./assets/logo.svg" width="48" height="48" alt="">
+ <img src="${siteRoot}assets/logo.svg" width="48" height="48" alt="">
  <h2 id="signin-title">${t("Войти в Beam WRT", "Sign in to Beam WRT", "登录 Beam WRT")}</h2>
  <p>${t("Один профиль для ваших тем, ответов и голосов", "Your topics, replies and votes in one profile", "在同一账户中查看话题、回复和投票")}</p>
  <div data-member></div>`;

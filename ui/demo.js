@@ -1,3 +1,4 @@
+import { siteRoot } from "./site-path.js";
 let expanded = false;
 let page = "admin/status/overview";
 export function render(root, { args, lang, t, icon, device }) {
@@ -13,7 +14,7 @@ export function render(root, { args, lang, t, icon, device }) {
  <button class="btn" id="resetDemo">${icon("rotate-ccw")}${t("Сбросить", "Reset", "重置")}</button>
  <button class="btn" id="expandDemo">${icon("monitor")}${t("Развернуть", "Expand", "全屏")}</button></div></div>
  <p class="livenote">${t("Тема из Beam WRT " + device.version + ", это демо, настройки меняются только в этой вкладке", "Theme UI from Beam WRT " + device.version + ". Simulated network and settings, saved in this tab only.", "Beam WRT " + device.version + " 主题。模拟网络和设置仅保存在当前标签页。")}</p>
- <iframe class="livepanel" title="LuCI · ${name}" src="./ui/${theme}/?lang=${lang}&amp;page=${encodeURIComponent(page)}"></iframe>`;
+ <iframe class="livepanel" title="LuCI · ${name}" src="${siteRoot}ui/${theme}/?lang=${lang}&amp;page=${encodeURIComponent(page)}"></iframe>`;
   const frame = root.querySelector("iframe");
   frame.addEventListener("load", () => {
     if (!frame.isConnected) return;
@@ -36,6 +37,6 @@ export function render(root, { args, lang, t, icon, device }) {
   root.querySelector("#resetDemo").onclick = () => {
     sessionStorage.removeItem("beam.demo." + device.version);
     sessionStorage.removeItem("beam.demo." + device.version + ".backup");
-    frame.src = "./ui/" + theme + "/?lang=" + lang;
+    frame.src = siteRoot+"ui/" + theme + "/?lang=" + lang;
   };
 }
