@@ -1,12 +1,36 @@
-const current="beam-web-e0f4764051f674df", files=["index.html","manifest.webmanifest","stable.json","assets/beam-192.png","assets/beam-512.png","assets/cyrillic.woff2","assets/latin.woff2","assets/login.jpg","assets/logo.svg","assets/luci-bootstrap.jpg","assets/luci-footstrap.jpg","assets/luci-maofan.jpg","assets/luci-material.jpg","assets/luci-openwrt-2020.jpg","assets/luci-openwrt.jpg","assets/moons.jpg","assets/nimbus-dark.webp","assets/nimbus-light.webp","assets/nimbus-oled.webp","assets/nimbus-search.webp","assets/overview.jpg","assets/rc06.svg","assets/traveller.jpg","assets/wireless.jpg","ui/app.css?v=0812558a32b75b33","ui/app.js?v=7aca03ceb41832c1","ui/reader-rc06-ru.json","ui/reader-rc06-en.json","ui/reader-rc06-zh.json"];
+const current="beam-web-b6aaa9600947b276", files=["index.html","manifest.webmanifest","stable.json","assets/beam-192.png","assets/beam-512.png","assets/cyrillic.woff2","assets/latin.woff2","assets/login.jpg","assets/logo.svg","assets/luci-bootstrap.jpg","assets/luci-footstrap.jpg","assets/luci-maofan.jpg","assets/luci-material.jpg","assets/luci-openwrt-2020.jpg","assets/luci-openwrt.jpg","assets/moons.jpg","assets/nimbus-dark.webp","assets/nimbus-light.webp","assets/nimbus-oled.webp","assets/nimbus-search.webp","assets/overview.jpg","assets/rc06.svg","assets/traveller.jpg","assets/wireless.jpg","ui/app.css?v=0812558a32b75b33","ui/app.js?v=87e4400d6367723b","ui/reader-rc06-ru.json","ui/reader-rc06-en.json","ui/reader-rc06-zh.json"];
 const path = (f) => new URL(f, self.registration.scope).href;
 const core = new Set(files.map(path));
+// The SOS guide and local profile reader are compiled into the app bundle.
+const essential = files.filter(f => f === "index.html" || f.startsWith("ui/app."));
+let filling;
+async function warmExtras() {
+  const cache = await caches.open(current);
+  const saved = new Set((await cache.keys()).map(r => r.url));
+  const queue = files.filter(f => !saved.has(path(f)) && !essential.includes(f));
+  queue.sort((a,b) => Number(b.startsWith("ui/reader-")) - Number(a.startsWith("ui/reader-")));
+  async function next() {
+    while (queue.length) {
+      const url = path(queue.shift());
+      // Failure is local to one file. Retry missing entries on the next visit.
+      try {
+        await cache.add(new Request(url,{cache:"no-cache", priority:"low",signal:AbortSignal.timeout(12000)}));
+      } catch {}
+    }
+  }
+  await Promise.all([next(),next()]);
+}
+self.addEventListener("message", e => {
+  if (e.data !== "warm-offline") return;
+  filling ??= warmExtras().finally(()=>{filling=null;});
+  e.waitUntil(filling);
+});
 self.addEventListener("install", (e) =>
   e.waitUntil(
     (async () => {
       const cache = await caches.open(current);
       await cache.addAll(
-        files.map((f) => new Request(path(f), { cache: f.includes("?v=") ? "default" : "reload", priority: "low" })),
+        essential.map((f) => new Request(path(f), { cache: f.includes("?v=") ? "default" : "reload", priority: "low" })),
       );
     })(),
   ),

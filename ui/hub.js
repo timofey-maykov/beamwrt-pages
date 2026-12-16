@@ -47,7 +47,12 @@ export function start() {
       ["localhost", "127.0.0.1"].includes(location.hostname))
   )
   {
-    const register = () => navigator.serviceWorker.register(siteRoot+"sw.js").catch(() => {});
+    const register = () => navigator.serviceWorker.register(siteRoot+"sw.js")
+      .then(() => navigator.serviceWorker.ready)
+      .then(reg => {
+        if (navigator.onLine) reg.active?.postMessage("warm-offline");
+      })
+      .catch(() => {});
     // Keep the initial offline cache fill out of the first demo navigation.
     if (/^#demo(?:\/|$)/.test(location.hash) && !navigator.serviceWorker.controller) {
       const timer = setTimeout(finish, 8000);
@@ -470,19 +475,17 @@ export function offlineInfo(root, t) {
           "离线访问未确认，请保存为 PDF。",
         ));
   if (!navigator.serviceWorker) return message(false);
-  Promise.race([
-    navigator.serviceWorker.ready,
-    new Promise((resolve) => setTimeout(resolve, 10000)),
-  ])
-    .then(async (r) =>
-      message(
-        Boolean(
-          r &&
-            (await caches.match(import.meta.url)) &&
-            (await caches.match(document.querySelector('link[rel="stylesheet"][href*="ui/app.css"]').href)) &&
-            (await caches.match(siteRoot+"index.html")),
-        ),
-      ),
-    )
-    .catch(() => message(false));
+  const timeout = setTimeout(() => message(false), 10000);
+  // A late installation can still succeed without reopening SOS.
+  navigator.serviceWorker.ready
+    .then(async () => {
+      if (!box.isConnected) return;
+      const css = document.querySelector('link[rel="stylesheet"][href*="ui/app.css"]');
+      const entries = await Promise.all(
+        [import.meta.url, css.href, siteRoot+"index.html"].map(url=>caches.match(url)),
+      );
+      message(entries.every(Boolean));
+    })
+    .catch(() => message(false))
+    .finally(() => clearTimeout(timeout));
 }
