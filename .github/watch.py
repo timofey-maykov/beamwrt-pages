@@ -1,8 +1,8 @@
 """Only change the apex between two known address sets. Stop on operator changes."""
-import os, ssl, time, socket, hashlib, json, ipaddress, subprocess, urllib.request, re
+import os, ssl, time, socket, hashlib, json,  subprocess, urllib.request, re
 host="beamwrt.cc"
-vps={"89.127.197.49"}
-pages={f"185.199.{n}.153" for n in range(108,112)} | {f"2606:50c0:{n}::153" for n in range(8000,8004)}
+vps="vps.beamwrt.cc"
+pages="timofey-maykov.github.io"
 def api(path, body=None):
     zone=os.environ["ZONE"]
     assert re.fullmatch("[a-f0-9]{32}",zone)
@@ -14,26 +14,21 @@ def api(path, body=None):
     if not data["success"]: raise ValueError("DNS operation failed")
     return data["result"]
 def records():
-    items=api("?name="+host+"&per_page=100")
-    assert len(items)<100 and not any(r['type']=='CNAME' for r in items)
-    rr={str(ipaddress.ip_address(r['content'])):r for r in items if r['type'] in ('A','AAAA')}
-    if set(rr) not in [pages,vps] or any(r["name"]!=host or r["proxied"] for r in rr.values()):
+    items=api("?name="+host+"&type=CNAME&per_page=100")
+    if len(items)!=1: raise ValueError("Unexpected DNS record count")
+    r=items[0]
+    if r["name"]!=host or r["type"]!="CNAME" or r["proxied"] or r["content"] not in (pages,vps):
         raise ValueError("Unexpected DNS, no changes")
-    return rr
+    return r
 def change(rr,goal):
     assert goal in [vps,pages]
-    change={"deletes":[],"posts":[],"patches":[]}
-    for ip,r in rr.items():
-        if ip not in goal: change["deletes"].append({"id":r["id"]})
-        elif r["ttl"]!=60: change["patches"].append({"id":r["id"],"ttl":60})
-    for ip in sorted(goal-set(rr)):
-        change["posts"].append(dict(name=host,type='AAAA' if ':' in ip else 'A',content=ip,ttl=60,proxied=False))
-    if any(change.values()):
-        api("/batch",change)
-        time.sleep(4)
-        after=records()
-        assert set(after)==goal and all(x["ttl"]==60 for x in after.values())
-        print("Updated",len(after),"addresses, TTL 60")
+    if rr["content"]==goal and rr["ttl"]==60: return
+    if records()!=rr: raise RuntimeError("DNS changed during check")
+    api("/batch",{"patches":[{"id":rr["id"],"content":goal,"ttl":60}]})
+    time.sleep(4)
+    after=records()
+    assert after["content"]==goal and after["ttl"]==60
+    print("Updated apex to",goal,"TTL 60")
 def read(ip,path):
     return subprocess.check_output(["curl","-q","--noproxy","*","--resolve",host+":443:"+ip,
         "-fsS","--max-time","6","--compressed","https://"+host+"/"+path],timeout=8)
@@ -55,14 +50,15 @@ def healthy(ip):
 def main(mode):
     assert mode in ("inspect","prepare","pages","auto")
     rr=records()
-    primary=set(rr)==vps
+    primary=rr["content"]==vps
     print("Current", "VPS" if primary else "Pages", "mode",mode,flush=True)
     if mode=="prepare":
-        change(rr,set(rr))
+        change(rr,rr["content"])
         return
+    assert socket.gethostbyname(vps)=="89.127.197.49"
     backup=healthy("185.199.108.153")
     if backup<0: backup=healthy("185.199.110.153")
-    live=healthy(next(iter(vps)))
+    live=healthy("89.127.197.49")
     if mode=="pages":
         if backup<0: raise RuntimeError("Reserve unavailable")
         change(rr,pages)
@@ -71,13 +67,13 @@ def main(mode):
         if primary and live<0:
             for _ in range(2):
                 time.sleep(12)
-                live=healthy(next(iter(vps)))
+                live=healthy("89.127.197.49")
                 if live>=0: break
             if live<0 and backup>=0: change(rr,pages)
         elif not primary and live>=1:
             for _ in range(2):
                 time.sleep(15)
-                live=healthy(next(iter(vps)))
+                live=healthy("89.127.197.49")
                 if live<1: break
             if live>=1: change(rr,vps)
     if backup<21 or live<14:
