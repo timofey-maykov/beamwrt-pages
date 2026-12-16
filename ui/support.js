@@ -194,10 +194,14 @@ export async function manage(root, ctx) {
  ${check("showAmount", t("Показать сумму", "Show amount", "显示金额"))}</fieldset>
  <button class="btn primary">${t("Добавить перевод", "Add payment", "添加捐赠")}</button><button type="reset" hidden>${t("Отменить", "Cancel", "取消")}</button></form></div>
  <details class="gs-card gs-tribute"><summary>Tribute · ${d.tribute ? (d.tribute.last_seen ? t("Получен перевод", "Donation received", "已收到捐赠") + " · " + new Date(d.tribute.last_seen * 1000).toLocaleString(lang) : t("Ключ сохранён, ждём первый перевод", "Key saved, awaiting first payment", "密钥已保存，等待首笔捐赠")) : t("Подключить автоучёт", "Connect automatic tracking", "连接自动记录")}</summary>
- <p>${t("В кабинете автора Tribute откройте настройки API, укажите адрес для уведомлений и сохраните ключ здесь. Засчитываем только новые донаты Beam WRT, без имён и комментариев.", "Set the webhook URL in Tribute creator API settings and save the key here. Only new Beam WRT donations are counted, without names or comments.", "在 Tribute 创作者 API 设置中填写通知地址，在此保存密钥。仅计入新增的 Beam WRT 捐赠，不包含姓名和留言。")}</p>
+ ${
+   d.relay
+     ? `<p>${t("Автоучёт через LumenHop. Учитываются только переводы Beam WRT, без имён и комментариев. Менять адрес уведомлений в Tribute не нужно.", "Automatic tracking via LumenHop. Only Beam WRT donations are included, without names or comments. Keep the Tribute webhook unchanged.", "通过 LumenHop 自动记录，仅统计 Beam WRT 捐赠，不包括姓名和留言。请保留现有 Tribute 通知地址。")}</p>`
+     : `<p>${t("В кабинете автора Tribute откройте настройки API, укажите адрес для уведомлений и сохраните ключ здесь. Засчитываем только новые донаты Beam WRT, без имён и комментариев.", "Set the webhook URL in Tribute creator API settings and save the key here. Only new Beam WRT donations are counted, without names or comments.", "在 Tribute 创作者 API 设置中填写通知地址，在此保存密钥。仅计入新增的 Beam WRT 捐赠，不包含姓名和留言。")}</p>
  <code>${api}/tribute</code>
  <form data-tribute><label>${t("Ключ API Tribute", "Tribute API key", "Tribute API 密钥")}<input name="key" autocomplete="off" type="password" required minlength="16" maxlength="512"></label><button class="btn primary">${save}</button>
- ${d.tribute ? `<button type="button" data-disconnect>${t("Отключить", "Disconnect", "断开")}</button>` : ""}</form></details>
+ ${d.tribute ? `<button type="button" data-disconnect>${t("Отключить", "Disconnect", "断开")}</button>` : ""}</form>`
+ }</details>
  <h3>${t("Все переводы", "All donations", "所有捐赠")} · ${total(d, lang, true)}</h3>
  ${d.gifts.map((x, i) => `<div class="gs-entry"><span>${x.imported ? "Tribute · " : ""}${x.day} · ${cash(x.amount, x.currency, lang)} · ${x.listed ? esc(x.nickname) || t("Анонимно", "Anonymous", "匿名") : t("Только в итогах", "Totals only", "仅计入总额")}</span><button type="button" data-edit="${i}">${edit}</button><button type="button" data-remove="${i}">${remove}</button></div>`).join("")}
  ${pager(d, page, t)}`;
@@ -246,13 +250,14 @@ export async function manage(root, ctx) {
       }
     }
     const provider = root.querySelector("[data-tribute]");
-    provider.onsubmit = (e) => {
-      e.preventDefault();
-      const key = provider.elements.namedItem("key").value.trim();
-      provider.reset();
-      submit({ action: "tribute", key });
-    };
-    if (d.tribute)
+    if (provider)
+      provider.onsubmit = (e) => {
+        e.preventDefault();
+        const key = provider.elements.namedItem("key").value.trim();
+        provider.reset();
+        submit({ action: "tribute", key });
+      };
+    if (provider && d.tribute)
       provider.querySelector("[data-disconnect]").onclick = () => {
         if (
           confirm(
