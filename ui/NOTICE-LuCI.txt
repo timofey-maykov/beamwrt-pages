@@ -1,0 +1,9 @@
+Additional LuCI theme demo styles, Apache-2.0, see LICENSE-LuCI.txt.
+OpenWrt LuCI, https://github.com/openwrt/luci/tree/98ab475989e5a98c80e650d1594765e5063ac0f8/themes
+  Material and Footstrap, original notices retained.
+OpenWrt LuCI, https://github.com/openwrt/luci/tree/3e7785d0204261c3f74d529d00379a98922aec2a/themes
+  LuCI OpenWrt.org, Copyright 2008-2014 The LuCI Team
+  OpenWrt 2020, Copyright 2020 Jo-Philipp Wich
+Bootstrap and MaoFan from Beam WRT 1.6.8. See maofan/NOTICE.txt.
+Beam WRT demo changes: use system fonts and local icons, omit missing help icons,
+replace LuCI runtime with a simulated interface and responsive navigation.

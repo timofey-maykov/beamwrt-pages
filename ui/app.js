@@ -1,3 +1,4 @@
+import { themes as luciThemes } from "./theme-list.js";
 import { siteRoot, publicPath } from "./site-path.js";
 import { gifts,summary } from "./support.js";
 import {trackAlerts} from "./alerts.js";
@@ -47,7 +48,7 @@ const initial = document.documentElement.dataset;
 const initialLang = document.documentElement.lang;
 const initialTitle = document.title;
 const oldAnchor = location.hash.slice(1);
-if (initial.route==="themes" && ["arrakis","nimbus"].includes(oldAnchor))
+if (initial.route==="themes" && luciThemes.some(x=>x.id===oldAnchor))
   history.replaceState(null,"","#demo/"+oldAnchor);
 let lang = params.get("lang") || (location.pathname===siteRoot ?
   pref("lang", location.hash ? navigator.language.split("-")[0] : initialLang) : initialLang);
@@ -457,6 +458,7 @@ function themes(root) {
           `<section><div class="sectionhead"><h2>${name}</h2><a class="btn primary" href="#demo/${name.toLowerCase()}">${icon("play")}${names.demo}</a></div><div class="flow">${shots.map((src, i) => `<button class="btn" data-shot="${src}" aria-pressed="${i === 0}">${(name === "Nimbus" ? t(["Тёмная", "Светлая", "OLED", "Поиск"], ["Dark", "Light", "OLED", "Search"], ["深色", "浅色", "OLED", "搜索"]) : t(["Обзор", "Вход", "Луны", "Странница", "Wi-Fi"], ["Overview", "Login", "Moons", "Traveler", "Wi-Fi"], ["概览", "登录", "双月", "旅人", "无线"]))[i]}</button>`).join("")}<button class="btn" data-movie>${icon("play")}${t("Видео", "Video", "视频")}</button></div><img loading="lazy" src="${siteRoot}assets/${shots[0]}" alt="${name}"><video controls playsinline preload="none" hidden src="${siteRoot}assets/${name.toLowerCase()}.mp4"></video></section>`,
       )
       .join("") +
+    `<div class="more-skins">${luciThemes.slice(2).map(x=>`<a class="panel" href="#demo/${x.id}"><img loading="lazy" src="${siteRoot}assets/${x.src}" alt=""><strong>${x.name} · ${names.demo} ▷</strong></a>`).join("")}</div>`+
     row(
       "docs/themes",
       t("Как сменить тему", "How to change themes", "切换主题"),

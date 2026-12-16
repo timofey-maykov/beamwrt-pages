@@ -1,3 +1,5 @@
+import {attachPreview} from "./theme-preview.js";
+import { themes as availableThemes } from "./theme-list.js";
 import { gallery } from "./ready-images.js";
 import { siteRoot } from "./site-path.js";
 import { imageJob } from "./image-job.js";
@@ -55,11 +57,7 @@ export async function render(root, ctx) {
   const index = new Map(list.map((p) => [p.name, p]));
   const key = "beam-packages-" + device.id;
   const themeKey = "beam-theme-plan-" + device.id;
-  const themes = [
-    ["Arrakis","arrakis","overview.jpg"], ["Nimbus","nimbus","nimbus-dark.webp"],
-    ["MaoFan","maofan"], ["Bootstrap","bootstrap"], ["Material","material"],
-    ["Footstrap","footstrap"], ["OpenWrt","openwrt"], ["OpenWrt 2020","openwrt-2020"],
-  ].map(([name,id,src])=>({name,id,src,pkg:"luci-theme-"+id}))
+  const themes = availableThemes
     .filter(x=>bundled(device).includes(x.pkg)||index.get(x.pkg)?.ready||index.get(x.pkg)?.allowed);
   const defaultTheme = themes[0]?.name ?? "";
   const autoKey = themeKey + "-added";
@@ -120,11 +118,11 @@ export async function render(root, ctx) {
    showTheme
      ? `<h2>${t("Оформление LuCI", "LuCI appearance", "LuCI 外观")}</h2>
  <div class="kit-themes">${themes.map(({name,id,src,pkg}) =>
-       `<label>${src ? `<img src="${siteRoot}assets/${src}" alt="">` : `<div aria-hidden="true" class="theme-sample sample-${id}"><i></i><i></i><i></i></div>`}
+       `<div class="theme-choice"><button type="button" data-enlarge-skin="${id}" aria-label="${t("Увеличить","Enlarge","放大")} ${name}"><img src="${siteRoot}assets/${src}" alt="">${icon("zoom-in")}</button><label>
        <span><input type="radio" name="kit-theme" value="${name}" ${theme===name?"checked":""}>${name}</span>
-       <small>${bundled(device).includes(pkg)?inImage:index.get(pkg)?.ready?t("Добавить из фида","Add from feed","从软件源添加"):t("По запросу","On request","按需构建")}</small></label>`
+       <small>${bundled(device).includes(pkg)?inImage:index.get(pkg)?.ready?t("Добавить из фида","Add from feed","从软件源添加"):t("По запросу","On request","按需构建")}</small></label><a href="#demo/${id}">${icon("play")}${t("Демо","Demo","演示")}</a></div>`
    ).join("")}</div>
- <p><small>${t("Для Arrakis и Nimbus доступно демо, остальные темы показаны схематично. Недостающую тему добавим в сборку, включить её можно в LuCI после обновления.","Arrakis and Nimbus have demos. Other previews are schematic. Missing themes are added to your build. Activate in LuCI after upgrading.","Arrakis 和 Nimbus 提供演示，其他为示意图。缺少的主题将加入固件，升级后请在 LuCI 启用。")}</small></p>`
+ <p><small>${t("Выберите тему и откройте демо под её карточкой. Недостающую тему добавим в сборку, включить её можно в LuCI после обновления.","Try each theme in the interactive demo. Missing themes are added to your build. Activate in LuCI after upgrading.","每个主题均可交互预览。缺少的主题将加入固件，升级后请在 LuCI 启用。")}</small></p>`
      : ""
  }
  <h2>${t("Пакеты", "Packages", "软件包")}</h2>
@@ -146,6 +144,7 @@ export async function render(root, ctx) {
  <div class="kit-links"><a href="#install">${t("Первая установка", "First install", "首次安装")}${icon("chevron-right")}</a><a href="#update">${t("Обновление", "Upgrade", "升级")}${icon("chevron-right")}</a><a href="#docs/store">${t("Установка пакетов", "Install packages", "安装软件包")}${icon("chevron-right")}</a></div>
  </details></section></div></div></div>`;
   const $ = (selector) => root.querySelector(selector);
+  attachPreview(root,themes,t,icon);
   const status = $(".kit output");
   const download = $("[data-kit-export]");
   const block = (label, items) =>
@@ -211,7 +210,7 @@ export async function render(root, ctx) {
       .join("");
     $(".kit-report").innerHTML =
       (showTheme && currentTheme()?.src
-        ? `<a href="#demo/${theme.toLowerCase()}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a>`
+        ? `<a href="#demo/${currentTheme().id}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a>`
         : "") +
       (r.conflicts.length
         ? `<p>${t("Конфликт зависимостей или ABI", "Dependency or ABI conflict", "依赖或 ABI 冲突")} · ${esc(r.conflicts.join(", "))}</p>`

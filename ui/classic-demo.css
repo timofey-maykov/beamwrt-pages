@@ -1,0 +1,290 @@
+/* Responsive adapter for the simulator shell and mock LuCI forms */
+html[data-skin] body {
+  min-width: 0;
+  margin: 0;
+}
+html[data-skin] #topmenu [hidden],
+.demo-toggle {
+  display: none !important;
+}
+html[data-skin] #topmenu ul:not([hidden]) {
+  display: block !important;
+  visibility: visible;
+  opacity: 1;
+  max-height: none;
+  height: auto;
+  transform: none;
+}
+html[data-skin] #topmenu a {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+html[data-skin] #topmenu a[aria-current] {
+  font-weight: bold;
+}
+html[data-skin] #view {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html[data-skin]
+  #view
+  :is(
+    .cbi-section,
+    .cbi-value,
+    .cbi-value-field,
+    .cbi-value-title,
+    table,
+    input,
+    select,
+    textarea,
+    button,
+    pre
+  ) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+html[data-skin] #view :is(button, th, td, .cbi-value-title) {
+  white-space: normal;
+}
+#view .cbi-section {
+  margin-bottom: 18px;
+}
+#view .cbi-value::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+#view .simscroll table {
+  width: 100%;
+}
+#view .simscroll td,
+#view .simscroll th {
+  padding: 8px;
+  text-align: left;
+}
+#view pre {
+  overflow: auto;
+}
+.demo-login {
+  margin: 12vh auto;
+  padding: 2rem;
+  max-width: 24rem;
+}
+html[data-skin]:not([data-skin="bootstrap"]) #topmenu ul:not([hidden]) {
+  position: static;
+  float: none;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding-left: 12px;
+  list-style: none;
+}
+[data-skin="bootstrap"] header .container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+[data-skin="bootstrap"] #topmenu > li {
+  position: relative;
+}
+[data-skin="bootstrap"] #topmenu ul:not([hidden]) {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 190px;
+  max-height: 70vh;
+  overflow: auto;
+  z-index: 10;
+  background: var(--background-color-high, #fff);
+  box-shadow: 0 8px 24px #0003;
+  padding: 8px;
+}
+[data-skin="bootstrap"] #topmenu ul a {
+  display: block;
+  padding: 6px 12px;
+  color: var(--text-color-high, #286090);
+}
+[data-skin="bootstrap"] #maincontent {
+  padding-top: 20px;
+}
+[data-skin="maofan"] .brand img {
+  vertical-align: middle;
+  margin-right: 10px;
+}
+[data-skin="maofan"] header #topmenu ul li a {
+  display: block;
+  padding: 8px;
+}
+[data-skin="material"] .main > .main-left {
+  display: block;
+  overflow: auto;
+}
+[data-skin="material"] .main-right {
+  min-width: 0;
+}
+[data-skin="material"] header .brand {
+  color: white;
+}
+[data-skin="material"] #maincontent {
+  padding: 18px;
+}
+[data-skin="footstrap"] .fs-sidebar #topmenu {
+  overflow: auto;
+}
+[data-skin="footstrap"] .fs-main {
+  min-width: 0;
+}
+[data-skin^="openwrt"] #maincontent {
+  min-width: 0;
+  flex: 1;
+}
+[data-skin^="openwrt"] #mainmenu {
+  min-width: 175px;
+}
+@media (max-width: 800px) {
+  html[data-skin] body {
+    padding: 0 !important;
+    display: block !important;
+    overflow: auto !important;
+    height: auto !important;
+  }
+  html[data-skin] .demo-toggle {
+    display: block !important;
+    position: relative;
+    z-index: 12;
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+    padding: 14px;
+    border: 0;
+    border-bottom: 1px solid #8885;
+    font: inherit;
+    font-weight: bold;
+  }
+  html[data-skin]
+    :is(
+      .main,
+      .main-right,
+      .fs-shell,
+      .fs-main,
+      .fs-content,
+      #maincontainer,
+      #maincontent
+    ) {
+    display: block !important;
+    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    position: static !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+  html[data-skin] #maincontent {
+    padding: 12px !important;
+  }
+  html[data-skin] :is(header, #menubar, #mainmenu, .fs-sidebar) {
+    display: none !important;
+  }
+  html[data-skin] body.demo-open #topmenu {
+    display: block !important;
+  }
+  html[data-skin]
+    body.demo-open
+    :is(
+      header:has(#topmenu),
+      #mainmenu,
+      .fs-sidebar,
+      header .fill,
+      header .container,
+      #topmenu,
+      #topmenu li,
+      #topmenu ul:not([hidden])
+    ) {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    float: none !important;
+    box-sizing: border-box;
+    margin: 0 !important;
+    transform: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  html[data-skin] #topmenu a {
+    display: block;
+    padding: 10px !important;
+  }
+  html[data-skin] #view :is(.cbi-value-title, .cbi-value-field) {
+    display: block;
+    float: none;
+    margin: 0;
+    padding: 5px;
+    width: auto;
+  }
+}
+@media (max-width: 800px) {
+  html[data-skin] body.demo-open #mainmenu,
+  html[data-skin] body.demo-open .fs-sidebar {
+    visibility: visible !important;
+    opacity: 1 !important;
+    inset: auto !important;
+  }
+  html[data-skin="maofan"] body[data-page] #maincontent.container {
+    margin-left: 0 !important;
+    left: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
+[data-skin^="openwrt"] #maincontainer {
+  width: 100%;
+  box-sizing: border-box;
+}
+[data-skin="maofan"] #maincontent.container {
+  transition: none;
+}
+@media (max-width: 800px) {
+  html[data-skin="footstrap"][data-sb] .fs-shell {
+    overflow: visible !important;
+    height: auto !important;
+  }
+}
+[data-skin="openwrt-2020"] body {
+  width: 100%;
+}
+[data-skin="material"] header .container {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 24px;
+}
+[data-skin="material"] header .brand {
+  font-size: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 0;
+  line-height: 3.5rem;
+}
+[data-skin="material"] #topmenu li ul a {
+  display: block;
+  padding: 6px 8px !important;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.35;
+}
+[data-skin="material"]
+  #topmenu
+  li
+  ul
+  a:is(:hover, :focus-visible, [aria-current]) {
+  background: #00968818;
+  color: #00796b;
+}
