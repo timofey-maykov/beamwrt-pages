@@ -2,7 +2,7 @@ import { themes } from "./theme-list.js";
 import { siteRoot } from "./site-path.js";
 let expanded = false;
 let page = "admin/status/overview";
-export function render(root, { args, lang, t, icon, device }) {
+export function render(root, { args, lang, t, icon, device, signal }) {
   if (
     args[1] === "admin" &&
     args.slice(1).every((s) => /^[a-z0-9_-]+$/i.test(s))
@@ -14,13 +14,41 @@ export function render(root, { args, lang, t, icon, device }) {
  <button class="btn" id="resetDemo">${icon("rotate-ccw")}${t("Сбросить", "Reset", "重置")}</button>
  <button class="btn" id="expandDemo">${icon("monitor")}${t("Развернуть", "Expand", "全屏")}</button></div></div>
  <p class="livenote">${t("Демо Beam WRT " + device.version + ", настройки меняются только в этой вкладке", "Beam WRT demo " + device.version + ". Simulated network and settings, saved in this tab only.", "Beam WRT " + device.version + " 主题。模拟网络和设置仅保存在当前标签页。")}</p>
+ <div class="demo-wait" role="status" hidden><span>${t("Демо загружается дольше обычного", "The demo is taking longer than usual", "演示加载时间较长")}</span> <button class="btn">${t("Повторить", "Retry", "重试")}</button></div>
  <iframe class="livepanel" title="LuCI · ${name}" src="${siteRoot}ui/${theme}/?lang=${lang}&amp;page=${encodeURIComponent(page)}"></iframe>`;
   root.querySelector("#demo-skin").onchange = (e) => {
     location.hash = "demo/" + e.target.value;
   };
   const frame = root.querySelector("iframe");
+  const wait = root.querySelector(".demo-wait");
+  const rendered = () =>
+    frame.contentDocument?.querySelector(
+      "#view > *, .demo-login, .ar-login, .nb-login",
+    );
+  let timer;
+  function watch() {
+    clearTimeout(timer);
+    wait.hidden = true;
+    timer = setTimeout(() => {
+      if (!frame.isConnected) return;
+      wait.hidden = !!rendered();
+    }, 4000);
+  }
+  signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+  wait.querySelector("button").onclick = () => {
+    watch();
+    frame.src = frame.src;
+  };
+  watch();
   frame.addEventListener("load", () => {
     if (!frame.isConnected) return;
+    if (!rendered()) {
+      wait.hidden = false;
+      return;
+    }
+    wait.hidden = true;
+    clearTimeout(timer);
+    document.dispatchEvent(new Event("beam-demo-ready"));
     const current = new URL(frame.contentWindow.location.href).searchParams.get(
       "page",
     );
@@ -40,6 +68,7 @@ export function render(root, { args, lang, t, icon, device }) {
   root.querySelector("#resetDemo").onclick = () => {
     sessionStorage.removeItem("beam.demo." + device.version);
     sessionStorage.removeItem("beam.demo." + device.version + ".backup");
+    watch();
     frame.src = siteRoot + "ui/" + theme + "/?lang=" + lang;
   };
 }

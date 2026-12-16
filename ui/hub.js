@@ -46,7 +46,19 @@ export function start() {
     (location.hostname === "beamwrt.cc" ||
       ["localhost", "127.0.0.1"].includes(location.hostname))
   )
-    navigator.serviceWorker.register(siteRoot+"sw.js").catch(() => {});
+  {
+    const register = () => navigator.serviceWorker.register(siteRoot+"sw.js").catch(() => {});
+    // Keep the initial offline cache fill out of the first demo navigation.
+    if (/^#demo(?:\/|$)/.test(location.hash) && !navigator.serviceWorker.controller) {
+      const timer = setTimeout(finish, 8000);
+      function finish() {
+        clearTimeout(timer);
+        document.removeEventListener("beam-demo-ready", finish);
+        register();
+      }
+      document.addEventListener("beam-demo-ready", finish);
+    } else register();
+  }
   addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     installer = e;
