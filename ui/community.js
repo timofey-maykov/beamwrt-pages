@@ -1,3 +1,4 @@
+import {patchList,liveUpdates} from "./forum-live.js";
 import {modal,reputation} from "./moderation.js";
 import {alertPanel} from "./alerts.js";
 import {portrait, showAuthor, editAuthor} from "./forum-profile.js";
@@ -52,7 +53,26 @@ export async function community(
     const name=e.target.closest("[data-person]")?.dataset.person;
     if(name && authors.has(name)) showAuthor(authors.get(name),t);
   },{signal});
-  const watchText = watching => icon("bell")+(watching?t("Отписаться","Unfollow","取消关注"):t("Подписаться","Follow topic","关注主题"));
+  const watchText = watching => watching?t("Отписаться","Unfollow","取消关注"):t("Подписаться","Follow topic","关注主题");
+  function toolbar(data){
+    const bar=$(".watch-topic");
+    if(!bar)return;
+    const watching=!!data.watching;
+    const tools=[
+      ["watch","bell",watchText(watching)],
+      ["settings","settings-2",t("Настроить уведомления","Notification settings","通知设置")],
+      ["moderate","shield-check",t("Управление темой","Manage topic","管理主题")],
+      ["reload","refresh-cw",t("Обновить","Refresh","刷新")]
+    ];
+    const html=tools.map(([action,glyph,label])=>{
+      const attr=`title="${label}" aria-label="${label}"`;
+      if(action==="moderate"&&(!data.moderate||data.muted))return "";
+      if(["watch","settings"].includes(action)&&(!handle||data.thread.hidden))return "";
+      if(action==="settings")return `<a href="#community/profile/alerts" ${attr}>${icon(glyph)}</a>`;
+      return `<button type="button" data-act="${action}" ${attr} ${action==="watch"?`aria-pressed="${watching}"`:""}>${icon(glyph)}</button>`;
+    }).join("");
+    if(bar.dataset.state!==html){bar.innerHTML=html;bar.dataset.state=html}
+  }
   const draftKey = "beam-draft:" + kind + ":" + key + ":" + manage;
   let people = [];
   const mount = (form) =>
@@ -189,8 +209,28 @@ export async function community(
     const writable=key&&handle&&!row.hidden&&!threadData.hidden&&threadData.status!=="closed"&&!rights.muted;
     const rid=reply?row.id:0;
     const control=admin||key&&rights.moderate&&!rights.muted;
-    return `<article class="fr-card" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
- ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${person ? `<button type="button" class="person-link" data-person="${esc(person.handle)}">${by}</button>` : `<span>${by}</span>`}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
+    const nick=person ? `<button type="button" class="person-link" data-person="${esc(person.handle)}">${by}</button>` : `<span>${by}</span>`;
+    const rep=key&&row.karma!=null&&!row.hidden?`<span class="rep">${t("Карма","Karma","声望")} ${row.karma} ${writable&&name!==handle?[-1,1].map(v=>button("karma",v>0?"＋":"−",rid,`aria-label="${v>0?t("Повысить карму","Upvote","赞同"):t("Понизить карму","Downvote","反对")} @${esc(name)}" aria-pressed="${v===row.rating}" data-value="${v===row.rating?0:v}"`)).join(""):""}</span>`:"";
+    const side=key&&!manage&&!row.hidden;
+    const guest=/^[a-f0-9]{8}$/.test(name);
+    const role=row.admin?t("Автор проекта","Maintainer","项目作者"):person?.moderator?t("Модератор","Moderator","版主"):guest?t("Гость","Guest","访客"):t("Участник","Member","成员");
+    const authorName=row.admin?"@itnitro":guest?esc(name):"@"+esc(name);
+    const rail=side?`<aside class="post-author" aria-label="${authorName}">
+      ${avatar}
+      <div class="author-identity">
+        ${person?`<button type="button" class="person-link" data-person="${esc(name)}">${authorName}</button>`:authorName}
+        <span class="author-role ${row.admin||person?.moderator?"staff":""}">${role}</span>
+      </div>
+      <div class="author-stats">
+        ${Number.isInteger(person?.posts)?`<span>${t("Сообщения","Posts","帖子")} <b>${person.posts.toLocaleString(lang)}</b></span>`:""}
+        ${person?.joined?`<span class="author-date">${t("Регистрация","Joined","注册")} <b>${new Date(person.joined*1000).toLocaleDateString(lang,{timeZone:"UTC"})}</b></span>`:""}
+        ${rep}
+      </div>
+      ${person?.city?`<span class="author-field">${esc(person.city)}</span>`:""}
+      ${person?.gear?`<span class="author-field author-gear">${esc(person.gear)}</span>`:""}
+    </aside>`:"";
+    return `<article class="fr-card" data-entry="${reply?"r":"t"}${row.id}" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
+ ${side?rail+'<section class="post-main">':avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${side?"":nick}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
  ${key && person?.signature && !threadData.hidden ? `<p class="post-signature">${esc(person.signature)}</p>` : ""}
@@ -200,12 +240,12 @@ export async function community(
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>${resume(row)}` : ""}
  ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
  ${row.edited?`<small>${t("Изменено","Edited","已编辑")} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
- ${key&&row.karma!=null&&!row.hidden?`<span class="rep">${t("Карма","Karma","声望")} ${row.karma} ${writable&&name!==handle?[-1,1].map(v=>button("karma",v>0?"＋":"−",rid,`aria-label="${v>0?t("Повысить карму","Upvote","赞同"):t("Понизить карму","Downvote","反对")} @${esc(name)}" aria-pressed="${v===row.rating}" data-value="${v===row.rating?0:v}"`)).join(""):""}</span>`:""}
+ ${!side?rep:""}
  ${writable&&name===handle?button("edit",t("Изменить","Edit","编辑"),rid):""}
  ${key&&control&&!row.admin&&row.karma!=null&&name!==handle?button("moderate",t("Модерация","Moderate","管理"),rid):""}
  ${control && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${admin?options(row.status):Object.keys(statuses).filter(k=>["open","closed",row.status].includes(k)).map(k=>`<option value="${k}" ${k===row.status?"selected":""}>${statuses[k]}</option>`).join("")}</select>` : ""}
  ${control&&(admin||!row.admin) ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
- </div></article>`;
+ </div>${side?"</section>":""}</article>`;
   }
   const ballots = poll ? pollView({t,esc,labels}) : null;
   if (poll) list.classList.add("poll-list");
@@ -281,30 +321,30 @@ export async function community(
     }
   }
   let generation = 0;
-  async function execute(payload, recovered) {
+  async function execute(payload, recovered, silent=false) {
     if (busy || signal.aborted) return;
     const current = ++generation;
     busy = true;
     if (payload) forgetRecent();
-    note.textContent = list.dataset.recent
+    if(!silent&&!payload)note.textContent = list.dataset.recent
       ? t(
           "Обновляем недавний список…",
           "Refreshing recent list…",
           "正在更新最近列表…",
         )
       : t("Загрузка…", "Loading…", "加载中…");
-    let saved = false;
+    let saved = false, posted=0;
     try {
       if (payload) {
         const result = await api(payload);
+        if(signal.aborted)return;
         saved = true;
         if (["new", "reply"].includes(payload.action))
           root
             .querySelector('[data-editor="' + payload.action + '"]')
             ?.forumEditor?.clear();
         if (payload.action === "reply" && result.id) {
-          location.hash = path + "/" + key + "/0/" + result.id;
-          return;
+          posted=result.id;
         }
         if (payload.action === "new") {
           location.hash = path + "/" + result.id;
@@ -324,7 +364,7 @@ export async function community(
           kind,
           key,
           offset,
-          ...(key && !payload && /^\d+$/.test(args[3])
+          ...(posted ? {anchor:posted} : key && !payload && /^\d+$/.test(args[3])
             ? { [args[4] === "unread" ? "after" : "anchor"]: Number(args[3]) } : {}),
           search: f.search,
           status: f.status,
@@ -418,11 +458,10 @@ export async function community(
             (manage ? "#admin/" : "#community/") + thread.kind + "/" + key;
           return;
         }
+        toolbar(data);
         html =
           (manage ? `<a href="${path}">← ${tabs[kind]}</a>` : "") +
-          (handle && !thread.hidden && !manage ? '<div class="watch-topic"><button type="button" class="btn" data-act="watch" aria-pressed="'+!!data.watching+'">'+watchText(data.watching)+'</button><a href="#community/profile/alerts">'+t("Настроить уведомления","Notification settings","通知设置")+'</a></div>' : "") +
           (data.muted?`<p role="status">${t("Публикации ограничены, подробности в профиле","Posting restricted, see your profile","发言受限，请查看个人资料")}</p>`:"")+
-          (data.moderate&&!data.muted?button("moderate",t("Управление темой","Manage topic","管理主题")):"")+
           card(thread) +
           `<h3>${t("Ответы", "Replies", "回复")}</h3>` +
           rows.map((r,i) => card(r, true, i)).join("");
@@ -432,10 +471,12 @@ export async function community(
       const pages = pager(t,data.total || 0,offset,size,pageUrl);
       stopReading?.();
       const prior = ballots?.snapshot(list);
-      list.innerHTML = pages +
+      const markup = pages +
         (html ||
           `<div class="fr-card">${offset || f.search || f.status || f.visibility ? t("Ничего не найдено", "No results", "没有结果") : idea ? t("Пока нет идей, предложите первую", "Start by suggesting an idea", "提出第一个建议") : t("Начните обсуждение, здесь пока нет тем", "No topics yet, start the first one", "暂无讨论，欢迎发起话题")}</div>`) +
         pages;
+      if(!poll&&!manage)patchList(list,markup,handle);
+      else list.innerHTML=markup;
       ballots?.animate(list,prior);
       bindPages(list,pageUrl);
       if (key && !data.recovery) stopReading = reading(handle,key).watch(list,signal);
@@ -452,19 +493,23 @@ export async function community(
         previous.dataset.author === (handle || "") &&
         payload?.action !== "reply"
       ) {
-        next.replaceWith(previous);
-      } else if (next) {
+        if(next!==previous)next.replaceWith(previous);
+      } else if (next && next!==previous) {
         next.dataset.author = handle || "";
         mount(next);
       }
-      if (!payload && key && /^\d+$/.test(args[3])) {
+      if (!silent && (posted || (!payload && key && /^\d+$/.test(args[3])))) {
         const focus = data.focus || (args[4] === "unread" ? 0 : Number(args[3]));
-        if (focus && !data.recovery) window.history.replaceState(null,"",pageUrl(1+offset/size)+"/"+focus);
+        if (focus && !data.recovery) {
+          window.history.replaceState(null,"",pageUrl(1+offset/size)+"/"+focus);
+          args[3]=String(focus);
+          args[4]="";
+        }
         const target = list.querySelector('[data-post="' + focus + '"]');
         target?.classList.add("bb-target");
         target?.scrollIntoView({ block: "center" });
       }
-      note.textContent = data.recovery
+      if(!silent)note.textContent = data.recovery
         ? t("Проверяем вход…", "Checking sign-in…", "正在检查登录状态…")
         : saved
           ? payload?.action === "vote" ? t("Голос учтён","Vote saved","已投票") : t("Сохранено", "Saved", "已保存")
@@ -605,8 +650,9 @@ export async function community(
         b.disabled=true;
         api({action:"watch",key,value}).then(()=>{
           b.setAttribute("aria-pressed",String(value));
-          b.innerHTML=watchText(value);
-          note.textContent=value?t("Тема добавлена в подписки","Following topic","已关注主题"):t("Подписка отменена","Unfollowed","已取消关注");
+          b.title=watchText(value);b.setAttribute("aria-label",b.title);
+          rights.watching=value;generation++;delete b.parentElement.dataset.state;
+          note.textContent="";
         }).catch(()=>{note.textContent=t("Не удалось изменить подписку","Could not update subscription","无法更改关注状态")})
           .finally(()=>{b.disabled=false});
         return;
@@ -623,6 +669,9 @@ export async function community(
             b.getAttribute("aria-pressed") === "true" ? "" : b.dataset.emoji,
         })
           .then((result) => {
+            generation++;
+            const entry=n?rows.find(r=>r.id===n):threadData;
+            if(entry)entry.reactions=result.reactions;
             group.innerHTML = reactions(result, n, t, false);
             note.textContent = "";
           })
@@ -752,6 +801,8 @@ export async function community(
     top.remove();
     if (key) {
       line.querySelector("p").hidden = true;
+      line.querySelector("[data-act=reload]").remove();
+      line.insertAdjacentHTML("beforeend",'<div class="watch-topic"></div>');
       line.insertAdjacentHTML("afterbegin", `<a href="${path}">← ${tabs[kind]}</a>`);
     }
     if (filter) {
@@ -1008,6 +1059,18 @@ export async function community(
   }
   if (!profile && !manage && !key && !poll && !offset) restoreRecent();
   if (!profile) await execute();
+  if(!profile&&!manage&&!poll&&!signal.aborted){
+    liveUpdates(signal,async()=>{
+      const idle=()=>!busy&&!compose.firstChild&&!signal.aborted&&!list.querySelector('[aria-busy=true]')&&!root.querySelector('[data-act=watch]:disabled')&&!document.querySelector("dialog[open]");
+      if(!idle())return;
+      const seq=generation;
+      const f=filter?Object.fromEntries(new FormData(filter)):{};
+      const data=await api({action:key?"detail":"list",kind,key,offset,search:f.search,status:f.status,top:f.sort==="top"});
+      if(!idle()||seq!==generation||data.recovery||data.handle!==handle||data.admin!==admin)return;
+      const {focus,...next}=data,{focus:oldFocus,...current}=rights;
+      if(JSON.stringify(next)!==JSON.stringify(current))await execute(null,data,true);
+    });
+  }
   if (poll && !manage && !offset && !signal.aborted) {
     // Refresh only an idle poll. Never interrupt a choice or an open archive.
     const idle = () => !busy && !signal.aborted && !document.hidden &&

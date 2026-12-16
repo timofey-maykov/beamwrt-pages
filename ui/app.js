@@ -124,6 +124,7 @@ function toggle(dark) {
   $("#tone").innerHTML = icon(dark ? "sun" : "moon");
   $("#tone").setAttribute("aria-pressed", dark);
 }
+let shellKey, shellController;
 function chrome(route) {
   document.documentElement.lang = lang;
   $(".skip").textContent = t("К содержимому", "Skip to content", "跳至内容");
@@ -135,6 +136,17 @@ function chrome(route) {
           "Beam WRT · OpenWrt 固件",
         )
       : names[route] + " · Beam WRT";
+  const nextShell = lang+"/"+device.id;
+  if(shellKey===nextShell){
+    for(const a of document.querySelectorAll("header nav a, .map-links a, footer .site-group a")){
+      if(a.getAttribute("href")==="#"+route)a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
+    }
+    return;
+  }
+  shellKey=nextShell;
+  shellController?.abort();
+  shellController=new AbortController();
   const groups = [
     [t("Прошивка","Firmware","固件"),["devices","routers","build","store","releases"]],
     [t("Начало работы","Get started","入门"),["install","update","demo","themes","learn"]],
@@ -314,7 +326,7 @@ function showProfile(handle) {
   account.title="@"+handle
   account.removeAttribute("aria-haspopup")
   account.onclick=null
-  trackAlerts(account,handle,t,controller.signal);
+  trackAlerts(account,handle,t,shellController.signal);
 }
 function devices() {
   return models
@@ -685,6 +697,10 @@ async function render() {
 start();
 addEventListener("storage", (e) => {
   if (e.key === libraryKey || e.key === null) render();
+});
+addEventListener("beam-session", () => {
+  shellKey=null;
+  render();
 });
 addEventListener("hashchange", render);
 render();

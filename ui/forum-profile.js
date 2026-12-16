@@ -67,6 +67,15 @@ export function showAuthor(data,t) {
   const image = element("span",null,"account-initial");
   portrait(image,data.avatar,data.handle);
   d.append(image,element("h2","@"+data.handle));
+  if(Number.isInteger(data.posts)){
+    const details=[
+      data.handle==="itnitro"?t("Автор проекта","Maintainer","项目作者"):data.moderator?t("Модератор","Moderator","版主"):t("Участник","Member","成员"),
+      t("Сообщения","Posts","帖子")+" "+data.posts,
+      t("Карма","Karma","声望")+" "+data.karma
+    ];
+    d.append(element("p",details.join(" · ")));
+    if(data.joined)d.append(element("p",t("Регистрация","Joined","注册")+" "+new Date(data.joined*1000).toLocaleDateString(document.documentElement.lang,{timeZone:"UTC"})));
+  }
   for (const [key,label] of fields(t))
     if (data[key]) d.append(element("strong",label),element("p",data[key]));
   d.showModal();

@@ -1,3 +1,4 @@
+import {sessionChanged} from "./social.js";
 export function passwordPanel(
   parent,
   t,
@@ -214,7 +215,7 @@ export function passwordPanel(
             ),
           );
         if (result.handle) {
-          location.reload();
+          sessionChanged();
           return;
         }
         if (result.ok) return screen(mode, true);

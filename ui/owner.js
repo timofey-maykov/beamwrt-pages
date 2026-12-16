@@ -1,3 +1,4 @@
+import {sessionChanged} from "./social.js";
 export function panel(el, t, admin) {
   el.replaceChildren();
   const query = new URL(location.href);
@@ -33,7 +34,7 @@ export function panel(el, t, admin) {
           signal: AbortSignal.timeout(10000),
         });
         if (!r.ok) throw Error();
-        location.reload();
+        sessionChanged();
       } catch {
         out.disabled = false;
         info.textContent = t(

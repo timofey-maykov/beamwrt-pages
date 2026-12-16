@@ -1,3 +1,4 @@
+import {sessionChanged} from "./social.js";
 const endpoint = "https://api.beamwrt.cc/site/member";
 export async function post(payload) {
   const r = await fetch(endpoint, {
@@ -54,7 +55,7 @@ export function memberPanel(el, t, handle) {
             });
         await post({ action: "finish", response: response.toJSON() });
       }
-      location.reload();
+      sessionChanged();
     } catch (e) {
       note.textContent =
         e.message === "409"

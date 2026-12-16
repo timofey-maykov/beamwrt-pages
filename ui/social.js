@@ -34,6 +34,11 @@ async function loadGoogle() {
 }
 let snapshot,
   expires = 0;
+export function sessionChanged() {
+  expires=0;
+  snapshot=null;
+  window.dispatchEvent(new Event("beam-session"));
+}
 export function methods() {
   if (!snapshot || Date.now() >= expires) {
     expires = Date.now() + 30000;
@@ -132,7 +137,7 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
   const finish = async () => {
     const data = await send("finish");
     if (!data.needs) {
-      location.reload();
+      sessionChanged();
       return;
     }
     stage.replaceChildren();
@@ -169,12 +174,12 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
         : t("Привязать", "Link", "绑定"),
       async () => {
         await send("confirm", { name: input.value.trim().toLowerCase() });
-        location.reload();
+        sessionChanged();
       },
     );
     btn(stage, t("Отмена", "Cancel", "取消"), async () => {
       await send("cancel");
-      location.reload();
+      sessionChanged();
     });
   };
   async function start(provider) {
@@ -225,7 +230,7 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
         btn(line, t("Отвязать ", "Unlink ", "解绑 ") + name, async () => {
           if (confirm(t("Отвязать ", "Unlink ", "解绑 ") + name + "?")) {
             await send("unlink", { provider: p, handle });
-            location.reload();
+            sessionChanged();
           }
         });
       else line.append(name + " ✓");
