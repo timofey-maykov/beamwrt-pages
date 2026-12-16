@@ -11,6 +11,7 @@ export async function render(root, ctx) {
   const { t, args, signal, lang } = ctx;
   const pages = {
     overview: t("Обзор", "Overview", "概览"),
+    support:t("Поддержка проекта","Donations","项目捐赠"),
     polls: t("Опросы", "Polls", "投票"),
     idea: t("Идеи", "Ideas", "建议"),
     moderation: t("Модерация","Moderation","版务管理"),
@@ -54,6 +55,7 @@ export async function render(root, ctx) {
         )
         .join("")}</nav><div data-work></div>`;
       const work = box.querySelector("[data-work]");
+      if(tab==="support") return (await import("./support.js")).manage(work,ctx);
       if(tab==="moderation")return moderation(work,ctx);
       if (!overview) {
         await community(work, { ...ctx, manage: true });

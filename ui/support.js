@@ -1,0 +1,297 @@
+import { siteRoot, publicPath } from "./site-path.js";
+const api = "https://api.beamwrt.cc/site/support";
+async function request(admin, page = 1, body) {
+  const r = await fetch(api + "?page=" + page + (admin ? "&admin=1" : ""), {
+    credentials: admin ? "include" : "omit",
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+    ...(body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {}),
+  });
+  if (!r.ok) throw Error();
+  return r.json();
+}
+const esc = (v) =>
+  String(v ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const cash = (n, c, lang) =>
+  (n / 100).toLocaleString(lang, { maximumFractionDigits: 2 }) +
+  " " +
+  (c === "EUR" ? "€" : "₽");
+const total = (data, lang, all = false) =>
+  data.totals
+    .filter((r) => all || r.m)
+    .map((r) => cash(all ? r.total : r.monthly, r.currency, lang))
+    .join(" + ") || "0";
+function goal(g, { t, lang, models }, small = false) {
+  if (!g) return "";
+  const pct = Math.min(100, Math.floor((100 * g.current) / g.target)),
+    device = models.find((m) => m.name === g.model);
+  const amount =
+    cash(g.current, g.currency, lang) +
+    " / " +
+    cash(g.target, g.currency, lang);
+  return `<div class="gs-goal"><div class="gs-pair"><b>${esc(g.title)}</b><strong>${pct}%</strong></div>
+ ${small ? esc(g.model) : `<div class="gs-row"><div>${g.model ? "<b>" + esc(g.model) + "</b>" : ""}<div>${esc(g.description)}</div></div>${device?.art ? '<img width="138" alt="" src="' + siteRoot + "assets/" + esc(device.art) + '">' : ""}</div>`}
+ <div class="gs-meter"><div style="width:${pct}%"></div></div><div class="gs-pair"><span>${amount}</span>${small ? "" : g.current >= g.target ? t("Цель достигнута", "Goal reached", "目标已达成") : t("Осталось ", "Remaining ", "还差 ") + cash(g.target - g.current, g.currency, lang)}</div></div>`;
+}
+export async function summary(shadow, ctx) {
+  const { lang, t, icon } = ctx;
+  const box = document.createElement("div");
+  box.className = "gs-summary";
+  shadow.querySelector(".reach").before(box);
+  const url = publicPath(lang, "support");
+  const label = t("Поддержка проекта", "Project support", "支持项目");
+  function draw(d) {
+    box.innerHTML = `<div><b>${icon("heart")} ${label}</b><div>${d?.totals.length ? t("В этом месяце", "This month", "本月") + " · " + total(d, lang) : t("Помогите с тестами и разработкой Beam WRT", "Help test and develop Beam WRT", "帮助测试和开发 Beam WRT")}</div></div>${goal(d?.goal, ctx, true)}<a class="btn primary" href="${url}">${t("Подробнее", "Details", "详情")}${icon("arrow-right")}</a>`;
+  }
+  draw();
+  try {
+    draw(await request(false));
+  } catch {}
+}
+const error = (t) =>
+  t("Не удалось загрузить данные", "Could not load data", "加载失败");
+function pager(data, page, t) {
+  return `<div class="gs-pages">${page > 1 ? '<button type="button" data-page="' + (page - 1) + '">' + t("← Назад", "← Back", "← 上一页") + "</button>" : ""}${data.more ? '<button type="button" data-page="' + (page + 1) + '">' + t("Ещё →", "More →", "下一页 →") + "</button>" : ""}</div>`;
+}
+function graph(series, unit) {
+  const points = series.filter((x) => x.currency === unit);
+  if (points.length < 2) return "";
+  let sum = 0;
+  const data = points.map((x) => [+x.day.slice(-2), (sum += x.amount)]);
+  const path = data
+    .map(([day, value]) =>
+      [
+        ((day - data[0][0]) * 490) / (data.at(-1)[0] - data[0][0]) + 5,
+        76 - (70 * value) / sum,
+      ].join(","),
+    )
+    .join(" ");
+  return `<svg class="gs-plot" aria-hidden="true" viewBox="0 0 500 82" preserveAspectRatio="none"><defs><linearGradient id="gs-fill" x2="0" y2="1"><stop stop-color="#239aff" stop-opacity=".4"/><stop offset="1" stop-color="#239aff" stop-opacity="0"/></linearGradient></defs><polygon points="5,82 ${path} 495,82" fill="url(#gs-fill)"/><polyline points="${path}" stroke="currentColor" stroke-width="3" fill="none"/></svg>`;
+}
+export async function gifts(root, ctx) {
+  const { lang, t, icon } = ctx;
+  const el = document.createElement("section");
+  el.className = "gs";
+  root.prepend(el);
+  let all = false;
+  async function render(page) {
+    try {
+      const d = await request(false, page);
+
+      const actions = root.querySelector(".acts");
+      if (actions && !el.contains(actions)) actions.hidden = true;
+      el.innerHTML = `<div class="gs-grid"><div class="gs-card"><div class="gs-pair"><b>${t("Собрано", "Raised", "已筹集")}</b><div class="gs-tabs"><button aria-pressed="${!all}">${t("За месяц", "This month", "本月")}</button><button aria-pressed="${all}">${t("За всё время", "All time", "全部")}</button></div></div><div class="gs-money"></div><div class="gs-count"></div><div class="gs-chart"></div></div>
+ <div class="gs-card"><b class="gs-title">${icon(d.goal ? "target" : "heart")}${d.goal ? t("Цель сбора", "Funding goal", "筹款目标") : t("Поддержать разработку", "Support development", "支持开发")}</b>
+ ${goal(d.goal, ctx) || "<p>" + t("Средства идут на развитие прошивки и тестирование новых устройств", "Help fund development and testing on new hardware", "用于固件开发和新设备测试") + "</p>"}
+ <div class="gs-pay"><a class="btn primary" href="https://pay.cloudtips.ru/p/aac5d03c">${icon("heart")} CloudTips · ₽</a><a class="btn" href="https://web.tribute.tg/d/WhK">${icon("send")} Tribute · €</a></div><a href="#docs/support/crypto">USDT · ETH · SOL · BTC ↗</a></div></div>
+ ${d.gifts.length ? `<h2>${t("Спасибо за поддержку", "Thank you for your support", "感谢支持")}</h2><div class="gs-card">${d.gifts.map((x) => `<div class="gs-donor"><span>${esc(Array.from(x.nickname)[0] || "♡")}</span><b>${esc(x.nickname) || t("Анонимно", "Anonymous", "匿名")}</b><div>${esc(x.message)}</div><strong>${x.amount ? cash(x.amount, x.currency, lang) : t("Сумма скрыта", "Private amount", "金额保密")}</strong><time>${new Date(x.day + "T12:00Z").toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "UTC" })}</time></div>`).join("")}</div>${pager(d, page, t)}` : ""}
+ <small>${icon("lock-keyhole")}${t("Имена, суммы отдельных переводов и комментарии публикуем только с разрешения отправителей", "Individual details are published only with permission", "仅经捐赠者同意才公开个人信息、金额和留言")}</small>`;
+      const update = () => {
+        if (!d.totals.length) {
+          el.querySelector(".gs-tabs").remove();
+          const empty = el.querySelector(".gs-money");
+          empty.style.fontSize = "1.5rem";
+          empty.textContent = t("Пока нет данных", "No data yet", "暂无数据");
+          el.querySelector(".gs-count").textContent = t(
+            "Здесь появятся итоги после первого подтверждённого перевода",
+            "Totals will appear after the first confirmed donation",
+            "首笔捐赠确认后将显示总额",
+          );
+          return;
+        }
+        el.querySelector(".gs-money").textContent = total(d, lang, all);
+        el.querySelector(".gs-count").textContent =
+          t("Переводов", "Transfers", "捐赠笔数") +
+          " · " +
+          d.totals.reduce((n, r) => n + (all ? r.n : r.m), 0);
+        el.querySelectorAll(".gs-tabs button").forEach((b, i) => {
+          b.setAttribute("aria-pressed", String(!!i === all));
+          b.onclick = () => {
+            all = !!i;
+            update();
+          };
+        });
+        el.querySelector(".gs-chart").innerHTML = all
+          ? ""
+          : ["RUB", "EUR"]
+              .map((unit) => {
+                const svg = graph(d.series, unit);
+                return svg
+                  ? `<small>${t("Публичные переводы за месяц", "Public donations this month", "本月公开捐赠")} · ${unit}</small>${svg}`
+                  : "";
+              })
+              .join("");
+      };
+      update();
+      el.querySelectorAll("[data-page]").forEach(
+        (b) => (b.onclick = () => render(+b.dataset.page)),
+      );
+    } catch {
+      if (!el.children.length) el.textContent = error(t);
+    }
+  }
+  await render(1);
+}
+export async function manage(root, ctx) {
+  const { lang, t, models } = ctx;
+  const amount = (name, label, positive = false) =>
+    `<label>${label}<input name="${name}" type="number" step="0.01" min="${positive ? "0.01" : "0"}" max="100000000" required value="0"></label>`;
+  const unit = `<label>${t("Валюта", "Currency", "货币")}<select name="currency"><option value="RUB">₽ RUB</option><option value="EUR">€ EUR</option></select></label>`;
+  const field = (name, label, n) =>
+    `<label>${label}<input name="${name}" maxlength="${n}"></label>`;
+  const check = (name, label) =>
+    `<label><input name="${name}" type="checkbox"> ${label}</label>`;
+  const save = t("Сохранить", "Save", "保存"),
+    edit = t("Изменить", "Edit", "编辑"),
+    remove = t("Удалить", "Delete", "删除");
+  const failed = t(
+    "Не удалось сохранить, проверьте данные и доступ",
+    "Could not save, check fields and permissions",
+    "保存失败，请检查输入和权限",
+  );
+  root.classList.add("gs");
+  async function load(page = 1, notice = "") {
+    let d;
+    try {
+      d = await request(true, page);
+    } catch {
+      root.textContent = error(t);
+      return;
+    }
+    const choices = new Set(
+      [...models.map((x) => x.name), ...d.models, d.goal?.model].filter(
+        Boolean,
+      ),
+    );
+    root.innerHTML = `<div class="gs-pair"><p role="status">${notice}</p><a href="#support">${t("Открыть страницу", "View page", "查看页面")} ↗</a></div>
+ <div class="gs-grid"><form class="gs-card" data-goal><h3>${t("Цель сбора", "Funding goal", "筹款目标")}</h3>
+ ${check("active", t("Показывать цель на сайте", "Show goal publicly", "公开目标"))}
+ ${field("title", t("Название", "Title", "标题"), 80)}
+ ${field("description", t("Описание", "Description", "说明"), 160)}
+ <label>${t("Модель роутера", "Router model", "路由器型号")}<select name="model"><option value="">${t("Без привязки к модели", "No model", "不指定型号")}</option>${[...choices].map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></label>
+ ${unit}${amount("target", t("Нужно собрать", "Target", "目标金额"))}${amount("current", t("Уже выделено на эту цель", "Allocated to this goal", "已分配给此目标"))}
+ <small>${t("Прогресс цели задаётся отдельно от общей суммы переводов", "Goal progress is independent of donation totals", "目标进度与捐赠总额分开设置")}</small>
+ <button class="btn primary">${save}</button></form>
+ <form class="gs-card" data-gift><h3>${t("Учёт переводов", "Record donations", "记录捐赠")}</h3>
+ <small>${t("Внесите подтверждённый перевод вручную, в общий итог он попадёт сразу", "Enter a confirmed payment manually. Totals update immediately.", "手动录入已确认的捐赠，立即计入总额")}</small>
+ <label>${t("Дата", "Date", "日期")}<input type="date" required name="day" value="${d.today}" max="${d.today}"></label>
+ ${unit}${amount("amount", t("Сумма", "Amount", "金额"), true)}
+ ${check("listed", t("Отправитель разрешил публикацию отмеченных данных", "Sender approved publication of the selected details", "捐赠者已同意公开所选资料"))}
+ <fieldset hidden disabled>${field("nickname", t("Публичный ник, пусто для анонимного перевода", "Public nickname, leave blank for anonymous", "公开昵称，留空为匿名"), 38)}
+ ${field("message", t("Публичный комментарий", "Public comment", "公开留言"), 160)}
+ ${check("showAmount", t("Показать сумму", "Show amount", "显示金额"))}</fieldset>
+ <button class="btn primary">${t("Добавить перевод", "Add payment", "添加捐赠")}</button><button type="reset" hidden>${t("Отменить", "Cancel", "取消")}</button></form></div>
+ <h3>${t("Все переводы", "All donations", "所有捐赠")} · ${total(d, lang, true)}</h3>
+ ${d.gifts.map((x, i) => `<div class="gs-entry"><span>${x.day} · ${cash(x.amount, x.currency, lang)} · ${x.listed ? esc(x.nickname) || t("Анонимно", "Anonymous", "匿名") : t("Только в итогах", "Totals only", "仅计入总额")}</span><button type="button" data-edit="${i}">${edit}</button><button type="button" data-remove="${i}">${remove}</button></div>`).join("")}
+ ${pager(d, page, t)}`;
+    const goalForm = root.querySelector("[data-goal]"),
+      gift = root.querySelector("[data-gift]");
+    const controls = (f) => f.elements;
+    function fill(form, values) {
+      for (const [k, v] of Object.entries(values)) {
+        const input = controls(form).namedItem(k);
+        if (!input) continue;
+        if (input.type === "checkbox") input.checked = !!v;
+        else input.value = input.type === "number" ? v / 100 : v;
+      }
+    }
+    fill(goalForm, d.goal || {});
+    function requirements() {
+      controls(goalForm).title.required = controls(goalForm).active.checked;
+      controls(goalForm).target.min = controls(goalForm).active.checked
+        ? "0.01"
+        : "0";
+    }
+    controls(goalForm).active.onchange = requirements;
+    requirements();
+    function privacy() {
+      const f = gift.querySelector("fieldset");
+      f.hidden = f.disabled = !controls(gift).listed.checked;
+    }
+    controls(gift).listed.onchange = privacy;
+    let id = crypto.randomUUID(),
+      busy = false;
+    async function submit(data) {
+      if (busy) return;
+      busy = true;
+      try {
+        await request(true, 1, data);
+        await load(
+          data.action === "remove" && d.gifts.length === 1
+            ? Math.max(1, page - 1)
+            : page,
+          t("Сохранено", "Saved", "已保存"),
+        );
+      } catch {
+        root.querySelector("[role=status]").textContent = failed;
+      } finally {
+        busy = false;
+      }
+    }
+    for (const f of [goalForm, gift])
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(f));
+        for (const k of ["current", "target", "amount"])
+          if (k in data) data[k] = Math.round(Number(data[k]) * 100);
+        for (const k of ["active", "listed", "showAmount"])
+          data[k] = data[k] === "on";
+        submit(
+          f === gift
+            ? { ...data, action: "gift", id }
+            : { ...data, action: "goal" },
+        );
+      };
+    gift.onreset = () => {
+      id = crypto.randomUUID();
+      gift.querySelector("[type=reset]").hidden = true;
+      gift.querySelector(".primary").textContent = t(
+        "Добавить перевод",
+        "Add payment",
+        "添加捐赠",
+      );
+      queueMicrotask(privacy);
+    };
+    root.querySelectorAll("[data-edit]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const x = d.gifts[+b.dataset.edit];
+          id = x.id;
+          fill(gift, { ...x, showAmount: x.show_amount });
+          privacy();
+          gift.querySelector("[type=reset]").hidden = false;
+          gift.querySelector(".primary").textContent = save;
+          gift.scrollIntoView({ block: "center" });
+        }),
+    );
+    root.querySelectorAll("[data-remove]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          if (
+            confirm(
+              t(
+                "Удалить запись из статистики?",
+                "Remove this donation from statistics?",
+                "从统计中删除此条记录？",
+              ),
+            )
+          )
+            submit({ action: "remove", id: d.gifts[+b.dataset.remove].id });
+        }),
+    );
+    root
+      .querySelectorAll("[data-page]")
+      .forEach((b) => (b.onclick = () => load(+b.dataset.page)));
+  }
+  await load();
+}

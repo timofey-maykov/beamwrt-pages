@@ -1,4 +1,5 @@
 import { siteRoot, publicPath } from "./site-path.js";
+import { gifts,summary } from "./support.js";
 import {trackAlerts} from "./alerts.js";
 import { packageText } from "./package-labels.js";
 import {capturePair,devicePanel} from "./paired.js";
@@ -373,6 +374,7 @@ function home(root) {
     "</div>";
   draw(shadow.querySelector("canvas"));
   dashboard(shadow, { device, lang, t, icon, names });
+  summary(shadow,{lang,t,icon,models});
 }
 async function details(root, args, signal) {
   if (!args.length || args[0] === "request") {
@@ -598,7 +600,7 @@ async function render() {
   chrome(route);
   const main = $("main");
   main.className = route === "home" ? "" : "wrap";
-  const ctx = { device, args, lang, t, link, route, icon, signal, catalog };
+  const ctx = { device, args, lang, t, link, route, icon, signal, catalog, models };
   main.innerHTML =
     route === "home"
       ? '<div id="view"></div>'
@@ -635,7 +637,7 @@ async function render() {
       status(root);
       builds(root, ctx);
     } else if (route === "about") about(root, ctx);
-    else if (route === "support") support(root);
+    else if (route === "support") { support(root); gifts(root,ctx); }
     else if (route === "releases") {
       releases(root);
       compare(root, ctx);
