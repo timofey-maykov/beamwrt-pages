@@ -150,6 +150,15 @@
   background: #254ff6;
   color: white;
 }
+.forum .fr-line button[data-act="deletePost"]:not(.btn),
+.forum .poll-foot button[data-act="deletePoll"] {
+  color: #b52639;
+  background: #dc354511;
+}
+.dark .forum .fr-line button[data-act="deletePost"]:not(.btn),
+.dark .forum .poll-foot button[data-act="deletePoll"] { color: #ff9ca6; }
+.poll-archive .poll-foot:not(:empty) { padding-bottom: 14px; }
+.poll-archive .fr-line span { overflow-wrap: anywhere; }
 .forum button:disabled {
   cursor: default;
 }
@@ -834,7 +843,7 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
   .commons:has(.poll-list) .topic-head p{display:block}
   .commons:has(.poll-list) .topic-head:has([data-act=new]:not([hidden])) p{display:none}
 }
-.poll-foot:has([data-act=vote]:disabled):not(:has([data-act=close])){display:none}
+.poll-foot:has([data-act=vote]:disabled:only-child){display:none}
 .poll-foot .btn[data-act=vote]:disabled{display:none}
 @media(max-width:760px){
   .forum.commons:has(.poll-list) .forum-rail{display:contents}

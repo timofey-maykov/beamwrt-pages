@@ -1,5 +1,5 @@
 export function pollView({t,esc,labels}) {
-  const question = p => esc(p.id===1 ? t("Что сделать дальше?","What should we work on next?","下一步做什么？") : p.title);
+  const question = p => esc(p.id===1 && p.title==="Что сделать дальше?" ? t("Что сделать дальше?","What should we work on next?","下一步做什么？") : p.title);
   const count = p => p.votes.reduce((sum,v)=>sum+v.n,0);
   const votes = p => t("Голосов","Votes","票数")+" · "+count(p);
   const option = (p,v) => esc(p.id===1 ? labels[v] || v : v);
@@ -54,7 +54,11 @@ export function pollView({t,esc,labels}) {
     return {id:Number(buttons[0]?.dataset.key),widths:buttons.map(b=>Number(b.style.getPropertyValue("--ratio")))};
   }
   function render(rows,{admin,manage,handle,offset}) {
-    const p=rows.find(r=>!r.closed), archive=rows.filter(r=>r.closed);
+    const p=rows.find(r=>!r.closed), archive=rows.filter(r=>r.closed===1), trash=rows.filter(r=>r.closed===2);
+    const tools=r=>!r.editVersion?"":r.closed===2?
+      `<button class="btn" data-act="restorePoll" data-key="${r.id}">${t("Вернуть в архив","Restore to archive","恢复到归档")}</button>`:
+      `<button class="btn" data-act="editPoll" data-key="${r.id}">${t("Изменить","Edit","编辑")}</button>
+       <button class="btn" data-act="deletePoll" data-key="${r.id}">${t("Удалить","Delete","删除")}</button>`;
     let html="";
     if(p) {
       const mine=p.votes.some(v=>v.mine), ring=chart(p);
@@ -66,11 +70,13 @@ export function pollView({t,esc,labels}) {
         <div class="poll-foot">
         ${manage?"":handle?`<button class="btn primary" data-act="vote" data-key="${p.id}" disabled>${mine?t("Изменить голос","Change vote","更改投票"):t("Проголосовать","Vote","投票")}</button>`:
         `<button class="btn primary" data-act="join-poll">${t("Войти и проголосовать","Sign in to vote","登录后投票")}</button>`}
+        ${tools(p)}
         ${admin?`<button data-act="close" data-key="${p.id}">${t("Завершить опрос","Close poll","结束投票")}</button>`:""}
         </div>
       </article>`;
     } else if(!offset) html=`<p class="poll-empty">${t("Открытых опросов пока нет","No open polls","暂无进行中的投票")}</p>`;
-    if(archive.length) html+=`<section class="poll-archive"><h3>${t("Завершённые опросы","Past polls","已结束的投票")}</h3>${archive.map(r=>`<details><summary><span>${question(r)}</span><small>${votes(r)}</small></summary>${results(r)}</details>`).join("")}</section>`;
+    if(archive.length) html+=`<section class="poll-archive"><h3>${t("Завершённые опросы","Past polls","已结束的投票")}</h3>${archive.map(r=>`<details><summary><span>${question(r)}</span><small>${votes(r)}</small></summary>${results(r)}<div class="poll-foot">${tools(r)}</div></details>`).join("")}</section>`;
+    if(trash.length)html+=`<section class="poll-archive"><h3>${t("Удалённые опросы","Deleted polls","已删除投票")}</h3>${trash.map(r=>`<div class="fr-line"><span>${question(r)}</span>${tools(r)}</div>`).join("")}</section>`;
     return html;
   }
   function pick(btn) {
@@ -80,15 +86,16 @@ export function pollView({t,esc,labels}) {
     submit.dataset.option=btn.dataset.option;
     submit.disabled=!!btn.querySelector("em");
   }
-  function compose(root) {
+  function compose(root,poll) {
+    const locked=poll&&(poll.id===1||count(poll)>0);
     root.innerHTML=`<form class="fr-card poll-edit" data-editor="publish">
       <label>${t("Вопрос","Question","问题")}<input name="title" required minlength="4" maxlength="100" placeholder="${t("Что добавить в следующую версию?","What should we add next?","下个版本应该添加什么？")}"></label>
       <strong>${t("Варианты ответа","Answer options","选项")} · <span data-count></span> / 8</strong>
       <div class="poll-options"></div>
       <button type="button" data-more>＋ ${t("Добавить вариант","Add option","添加选项")}</button>
       <details><summary>${t("Предпросмотр","Preview","预览")}</summary><section></section></details>
-      <small>${t("После публикации текущий опрос завершится, результаты останутся в архиве","Publishing closes the current poll and keeps its results","发布后当前投票将结束并保留结果")}</small>
-      <div class="fr-line"><button class="btn primary">${t("Опубликовать","Publish","发布")}</button><button type="button" data-act="cancel">${t("Отмена","Cancel","取消")}</button></div></form>`;
+      <small>${poll?(locked?t("Можно изменить вопрос. Варианты закреплены, голоса сохранятся","Only the question can change. Options and votes are preserved.","只能修改问题，选项与票数将保留。"):t("Варианты можно менять до первого голоса","Options can change until the first vote","首次投票前可修改选项")):t("После публикации текущий опрос завершится, результаты останутся в архиве","Publishing closes the current poll and keeps its results","发布后当前投票将结束并保留结果")}</small>
+      <div class="fr-line"><button class="btn primary">${poll?t("Сохранить","Save","保存"):t("Опубликовать","Publish","发布")}</button><button type="button" data-act="cancel">${t("Отмена","Cancel","取消")}</button></div></form>`;
     const form=root.querySelector("form"), items=form.querySelector(".poll-options"),more=form.querySelector("[data-more]");
     function update() {
       const options=Array.from(items.querySelectorAll("input"));
@@ -97,12 +104,12 @@ export function pollView({t,esc,labels}) {
       options.forEach((el,i)=>{
         el.placeholder=t("Вариант ","Option ","选项 ")+(i+1);
         el.setAttribute("aria-label",el.placeholder);
-        const remove=el.nextElementSibling;
+        const remove=el.parentElement.lastElementChild;
         remove.disabled=options.length<=2;
         remove.setAttribute("aria-label",t("Удалить вариант ","Remove option ","删除选项 ")+(i+1));
       });
       const preview=form.querySelector("details section");
-      const p={id:0,title:form.elements.title.value||form.elements.title.placeholder,options:options.map(el=>el.value||el.placeholder),votes:[]};
+      const p={id:poll?.id||0,title:form.elements.title.value||form.elements.title.placeholder,options:options.map(el=>el.value||el.placeholder),votes:[]};
       preview.innerHTML=`<h3>${question(p)}</h3>${results(p)}`;
     }
     function add(){
@@ -116,7 +123,29 @@ export function pollView({t,esc,labels}) {
       };
       update();
     }
-    add();add();
+    if(poll){
+      form.dataset.editor="editPoll";
+      form.dataset.poll=poll.id;
+      form.dataset.version=poll.editVersion;
+      form.elements.title.value=poll.title;
+      for(const value of poll.options){
+        add();
+        const input=items.lastElementChild.firstElementChild;
+        input.value=value;
+        if(locked){
+          input.readOnly=true;
+          input.nextElementSibling.hidden=true;
+          if(poll.id===1){
+            input.type="hidden";
+            const label=document.createElement("span");
+            label.textContent=labels[value]||value;
+            input.after(label);
+          }
+        }
+      }
+      more.hidden=!!locked;
+      update();
+    }else{add();add();}
     more.onclick=()=>{add();items.lastElementChild.firstElementChild.focus()};
     form.oninput=update;
   }

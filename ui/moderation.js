@@ -1,7 +1,7 @@
 import {voterId} from "./forum-read.js";
 import {attach} from "./editor.js";
 const e=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
-const scopeName=(s,t)=>({talk:t("Обсуждения","Discussions","讨论"),idea:t("Идеи","Ideas","建议"),all:t("Всё сообщество","Entire community","整个社区")})[s]||t("Тема","Topic","主题")+" #"+s.split(":")[1];
+const scopeName=(s,t)=>({polls:t("Опросы","Polls","投票"),talk:t("Обсуждения","Discussions","讨论"),idea:t("Идеи","Ideas","建议"),all:t("Всё сообщество","Entire community","整个社区")})[s]||t("Тема","Topic","主题")+" #"+s.split(":")[1];
 const error=(t,x)=>x.message==="409"?t("Текст уже изменён, обновите страницу","Already edited, reload the page","内容已更改，请刷新页面"):t("Проверьте ник, права и номер темы","Check the username, permissions and topic ID","请检查用户名、权限和主题编号");
 function list(data,t,lang,actor){
   return data.measures.map(m=>`<div class="mod-item"><strong>${m.mode==="warn"?t("Предупреждение","Warning","警告"):t("Блокировка","Ban","禁言")} · ${scopeName(m.scope,t)}</strong>
@@ -19,8 +19,8 @@ export async function panel(box,{t,lang,signal},context){
     if(!r.ok)throw Error(String(r.status));return r.json();
   });
   const owner=!context||context.admin;
-  const labels={grant:t("Назначить модератором","Assign moderator","任命版主"),warn:t("Предупредить","Warn","警告"),ban:t("Заблокировать","Ban","禁言"),revoke:t("Снять права","Remove role","撤销权限"),lift:t("Снять","Lift","撤销"),hide:t("Скрыть","Hide","隐藏"),restore:t("Вернуть","Restore","恢复"),closed:t("Закрыть","Close","关闭"),open:t("Открыть","Open","开放"),doing:t("В работе","In progress","进行中"),done:t("Готово","Done","已完成")};
-  const choices=owner?context?["topic:"+context.key,context.kind,"all"]:["talk","idea","topic","all"]:context.scopes;
+  const labels={edit:t("Правка сообщения","Post edited","编辑帖子"),editPoll:t("Правка опроса","Poll edited","编辑投票"),deletePoll:t("Опрос удалён","Poll deleted","已删除投票"),restorePoll:t("Опрос восстановлен","Poll restored","投票已恢复"),grant:t("Назначить модератором","Assign moderator","任命版主"),warn:t("Предупредить","Warn","警告"),ban:t("Заблокировать","Ban","禁言"),revoke:t("Снять права","Remove role","撤销权限"),lift:t("Снять","Lift","撤销"),hide:t("Скрыто","Hidden","已隐藏"),deletePost:t("Удалено","Deleted","已删除"),restorePost:t("Восстановлено","Restored","已恢复"),restore:t("Вернуть","Restore","恢复"),closed:t("Закрыть","Close","关闭"),open:t("Открыть","Open","开放"),doing:t("В работе","In progress","进行中"),done:t("Готово","Done","已完成")};
+  const choices=owner?context?["topic:"+context.key,context.kind,"all"]:["talk","idea","polls","topic","all"]:context.scopes;
   const btn=t("Применить","Apply","应用");
   box.innerHTML=`<form class="mod-form">
     <label>${t("Участник","Member","用户")}<input required name="target" placeholder="@nickname" maxlength="40" value="${e(context?.target||"")}"></label>
@@ -35,6 +35,9 @@ export async function panel(box,{t,lang,signal},context){
     const role=fields.action.value==="grant";
     const all=fields.scope.querySelector('[value="all"]');
     if(all)all.disabled=role;
+    const polls=fields.scope.querySelector('[value="polls"]');
+    if(polls)polls.disabled=!role;
+    if(!role&&fields.scope.value==="polls")fields.scope.selectedIndex=0;
     if(role&&fields.scope.value==="all")fields.scope.selectedIndex=0;
     fields.reason.parentElement.hidden=fields.days.parentElement.hidden=role;
     fields.reason.required=!role;
@@ -80,7 +83,9 @@ export function modal(ctx,c,post,rid){
   dlg.showModal();
   const box=dlg.querySelector("[data-box]");
   if(!post)return panel(box,ctx,c);
-  box.innerHTML=`<form>${rid||post.model?"":`<label>${t("Заголовок","Title","标题")}<input required name="title" minlength="5" maxlength="100"></label>`}
+  box.innerHTML=`<form>${rid||(post.model&&!c.staff)?"":`<label>${t("Заголовок","Title","标题")}<input required name="title" minlength="${post.model?1:5}" maxlength="${post.model?97:100}"></label>`}
+    ${post.model&&c.staff?`<small>${t("Марка и модель · ревизия (необязательно)","Brand and model · optional revision","品牌和型号 · 硬件版本（可选）")}</small>`:""}
+    ${c.staff&&post.author!==c.handle?`<small>${t("Автор останется прежним, рядом с правкой появится ваш ник","Your edit will be credited separately from the author","保留原作者，并标注您的编辑记录")}</small>`:""}
     <label>${t("Текст","Text","正文")}<textarea name="body" minlength="${rid?1:5}" maxlength="${post.model?650:2000}"></textarea></label>
     <button class="btn primary">${t("Сохранить","Save","保存")}</button><p role="alert"></p></form>`;
   const form=box.querySelector("form");
@@ -94,6 +99,6 @@ export function modal(ctx,c,post,rid){
     try{
       await c.api({action:"edit",key:c.key,rid,body:form.elements.body.value,title:form.elements.title?.value,revision:post.revision||0});
       form.forumEditor.clear();dlg.close();c.refresh();
-    }catch(x){form.querySelector('[role="alert"]').textContent=error(t,x);save.disabled=false}
+    }catch(x){form.querySelector('[role="alert"]').textContent=x.message==="409"&&post.model?t("Заявка уже изменена или такая модель есть в списке","Request changed or duplicate model","申请已更改或型号已存在"):x.message==="400"?t("Проверьте заголовок и текст","Check the title and text","请检查标题和正文"):error(t,x);save.disabled=false}
   });
 }

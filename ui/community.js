@@ -127,7 +127,7 @@ export async function community(
  <div class="fr-line"><p>${manage && poll ? t("Результаты и архив опросов", "Poll results and archive", "投票结果和存档") : heading}</p><button class="btn primary" data-act="new" hidden>＋ ${create}</button></div>
  <div data-join class="fr-line" hidden><span>${t("Чтобы писать и голосовать, войдите в профиль", "Sign in to post and vote", "请登录后发帖和投票")}</span><button class="btn" type="button">${t("Войти", "Sign in", "登录")}</button></div>
  <div data-compose></div>
- ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}${manage ? `<select name="visibility" aria-label="${t("Видимость", "Visibility", "可见性")}"><option value="">${t("Все темы", "All topics", "全部主题")}</option><option value="hidden">${t("Только скрытые", "Hidden only", "仅隐藏")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
+ ${!key && !poll ? `<form data-filter class="fr-line"><input name="search" type="search" maxlength="90" aria-label="${t("Поиск", "Search", "搜索")}" placeholder="${t("Поиск по темам", "Search topics", "搜索话题")}"><select aria-label="${t("Статус", "Status", "状态")}" name="status"><option value="">${t("Все статусы", "All statuses", "所有状态")}</option>${options("")}</select>${idea ? `<select aria-label="${t("Порядок", "Sort", "排序")}" name="sort"><option value="">${t("Сначала новые", "Newest", "最新")}</option><option value="top">${t("По голосам", "Most votes", "票数")}</option></select>` : ""}${manage ? `<select name="visibility" aria-label="${t("Видимость", "Visibility", "可见性")}"><option value="">${t("Все темы", "All topics", "全部主题")}</option><option value="hidden">${t("Скрытые и удалённые", "Hidden and deleted", "隐藏和已删除")}</option></select>` : ""}<button class="btn">${t("Найти", "Search", "搜索")}</button></form>` : ""}
  <p role="status"></p><div data-list></div>
  </section>`;
   const $ = (q) => root.querySelector(q),
@@ -230,7 +230,7 @@ export async function community(
       ${person?.gear?`<span class="author-field author-gear">${esc(person.gear)}</span>`:""}
     </aside>`:"";
     return `<article class="fr-card" data-entry="${reply?"r":"t"}${row.id}" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
- ${side?rail+'<section class="post-main">':avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${side?"":nick}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
+ ${side?rail+'<section class="post-main">':avatar}<div class="fr-line fr-meta">${row.hidden===2?t("Удалено", "Deleted", "已删除"):row.hidden ? t("Скрыто","Hidden","已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${side?"":nick}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
  ${key && person?.signature && !threadData.hidden ? `<p class="post-signature">${esc(person.signature)}</p>` : ""}
@@ -239,12 +239,13 @@ export async function community(
  ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>${resume(row)}` : ""}
  ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
- ${row.edited?`<small>${t("Изменено","Edited","已编辑")} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
+ ${row.edited?`<small>${t("Изменено","Edited","已编辑")}${row.editedBy?" @"+esc(row.editedBy):""} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
  ${!side?rep:""}
- ${writable&&name===handle?button("edit",t("Изменить","Edit","编辑"),rid):""}
+ ${key&&(row.canEdit??(writable&&name===handle))?button("edit",t("Изменить","Edit","编辑"),rid):""}
  ${key&&control&&!row.admin&&row.karma!=null&&name!==handle?button("moderate",t("Модерация","Moderate","管理"),rid):""}
  ${control && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${admin?options(row.status):Object.keys(statuses).filter(k=>["open","closed",row.status].includes(k)).map(k=>`<option value="${k}" ${k===row.status?"selected":""}>${statuses[k]}</option>`).join("")}</select>` : ""}
- ${control&&(admin||!row.admin) ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
+ ${control&&row.hidden!==2&&(row.canDelete??(admin||!row.admin)) ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
+ ${control&&(row.canDelete??admin)?button(row.hidden===2?"restorePost":"deletePost",row.hidden===2?t("Восстановить","Restore","恢复"):t("Удалить","Delete","删除"),row.id,`data-reply="${reply}"`):""}
  </div>${side?"</section>":""}</article>`;
   }
   const ballots = poll ? pollView({t,esc,labels}) : null;
@@ -350,6 +351,7 @@ export async function community(
           location.hash = path + "/" + result.id;
           return;
         }
+        if(payload.action==="editPoll")compose.replaceChildren();
         if (payload.action === "publish") {
           compose.innerHTML = "";
           offset = 0;
@@ -529,6 +531,8 @@ export async function community(
             "Saved, refresh list",
             "已保存，请刷新",
           )
+        : e.message === "409" && payload?.action==="restorePost" ? t("Обновите список и проверьте, нет ли другой заявки на ту же модель","Refresh and check for another request for this model","请刷新列表并检查同型号申请")
+        : e.message === "409" && poll ? t("Опрос изменился или появились голоса. Обновите список и откройте опрос заново","Poll or votes changed. Refresh and reopen the poll.","投票已变化，请刷新后重试")
         : e.message === "403" ? t("Действие недоступно, проверьте ограничения в профиле","Action unavailable, check restrictions in your profile","操作不可用，请查看个人资料中的限制")
         : e.message === "timeout"
           ? t(
@@ -581,7 +585,7 @@ export async function community(
       }
       const d = Object.fromEntries(new FormData(form)),
         action = form.dataset.editor;
-      if (action === "publish") {
+      if (action === "publish" || action==="editPoll") {
         delete d.option;
         d.options = new FormData(form).getAll("option")
           .map((x) => x.trim());
@@ -614,6 +618,7 @@ export async function community(
         return;
       const files = form.forumEditor?.media.files;
       if (files?.length) d.files = files;
+      if(action==="editPoll")return execute({...d,action,kind,key:Number(form.dataset.poll),version:form.dataset.version});
       execute({ ...d, action, kind, key });
     },
     { signal },
@@ -643,7 +648,7 @@ export async function community(
       if(act==="karma")return execute({action:act,key,rid:n,value:+value});
       if(act==="edit"||act==="moderate"){
         const post=n?rows.find(r=>r.id===n):threadData;
-        return modal({t,lang,signal,icon},{api,admin,handle,key,kind,scopes:rights.scopes,target:b.dataset.key?post.author:"",refresh:()=>{forgetRecent();execute()}},act==="edit"?post:null,n);
+        return modal({t,lang,signal,icon},{api,admin,handle,key,kind,staff:admin||rights.moderate,scopes:rights.scopes,target:b.dataset.key?post.author:"",refresh:()=>{forgetRecent();execute()}},act==="edit"?post:null,n);
       }
       if (act === "watch") {
         const value=b.getAttribute("aria-pressed")!=="true";
@@ -688,7 +693,25 @@ export async function community(
           .finally(() => group.removeAttribute("aria-busy"));
         return;
       }
+      if(["editPoll","deletePoll","restorePoll"].includes(act)){
+        const item=rows.find(r=>r.id===n);
+        if(!item?.editVersion)return;
+        if(compose.firstChild&&!confirm(t("Закрыть редактор без сохранения?","Discard unsaved changes?","放弃未保存的更改？")))return;
+        if(act==="editPoll"){
+          ballots.compose(compose,item);
+          compose.querySelector("input").focus();
+          compose.scrollIntoView({block:"center"});
+          return;
+        }
+        if(act==="deletePoll"&&!confirm(t("Удалить опрос? Голоса сохранятся, опрос можно вернуть в архив.","Delete this poll? Votes are kept and the poll can be restored to the archive.","删除此投票？票数将保留，可恢复到归档。")))return;
+        compose.replaceChildren();
+        return execute({action:act,key:n,version:item.editVersion});
+      }
       if (act === "new") {
+        if(compose.querySelector('[data-editor="editPoll"]')){
+          if(!confirm(t("Закрыть редактор без сохранения?","Discard unsaved changes?","放弃未保存的更改？")))return;
+          compose.replaceChildren();
+        }
         if (!compose.firstChild) {
           if (poll) ballots.compose(compose);
           else {
@@ -749,7 +772,10 @@ export async function community(
           key: n,
           value: b.getAttribute("aria-pressed") !== "true",
         });
-      if (act === "hide" || act === "close")
+      if(act==="deletePost"&&!confirm(reply==="true"
+        ?t("Удалить ответ? Его можно будет восстановить.","Delete this reply? You can restore it later.","删除回复？之后可恢复。")
+        :t("Удалить тему вместе с ответами? Её можно будет восстановить.","Delete this topic and its replies? You can restore it later.","删除主题及其回复？之后可恢复。")))return;
+      if (["hide","close","deletePost","restorePost"].includes(act))
         return execute({
           action: act,
           key: n,
