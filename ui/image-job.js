@@ -28,6 +28,11 @@ export function imageJob(root, { t, device, signal }) {
       "Building and checking the firmware",
       "正在构建并验证固件",
     ),
+    too_large: t(
+      "Образ не помещается в раздел прошивки, уберите крупные пакеты и соберите заново, их можно установить отдельно через магазин LuCI, если хватит места",
+      "The image exceeds the firmware partition size. Remove large packages and rebuild. Install them separately in the LuCI store if storage permits.",
+      "固件分区空间不足，请移除较大的软件包后重新构建。如果存储空间足够，可稍后通过 LuCI 商店单独安装。",
+    ),
     failed: t(
       "Сборка не удалась, посмотрите журнал, возможно, не хватило места, повторить можно через две минуты",
       "Build failed. Check the log for package or space errors. Retry in two minutes.",
@@ -192,6 +197,11 @@ export function imageJob(root, { t, device, signal }) {
         try {
           localStorage.removeItem(key);
         } catch {}
+        if (data.state === "too_large") {
+          result.textContent = messages.too_large;
+          btn.hidden = bar.hidden = true;
+          return;
+        }
         throw Error(data.state);
       } catch (e) {
         if (!active()) return;
