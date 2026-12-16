@@ -648,7 +648,16 @@ async function render() {
         lib,
         blocked,
       );
-    if(!signal.aborted && route==="routers")devicePanel(root,t,route);
+    if (!signal.aborted && route === "routers") {
+      const cards = document.createElement("div");
+      cards.className = "router-sources";
+      cards.append(root.querySelector(".local-library"));
+      root.prepend(cards);
+      devicePanel(cards, t, route);
+      for (const heading of cards.querySelectorAll("section > h2")) {
+        heading.insertAdjacentHTML("afterbegin", icon(heading.closest(".paired") ? "network" : "monitor"));
+      }
+    }
     root.removeAttribute("aria-busy");
   }
 }

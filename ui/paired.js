@@ -44,7 +44,7 @@ export function devicePanel(root, t, route) {
   box.className = "profiles paired";
   root.prepend(box);
   const title = document.createElement("h2");
-  title.textContent = t("В профиле", "Linked routers", "已关联路由器");
+  title.textContent = t("В профиле Beam WRT", "Linked routers", "已关联路由器");
   box.append(title);
   const note = document.createElement("p");
   note.role = "status";
@@ -101,7 +101,7 @@ export function devicePanel(root, t, route) {
               "登录以完成关联",
             )
           : t(
-              "Войдите, чтобы видеть свои роутеры на любом устройстве",
+              "Войдите и привяжите роутер через LuCI, он появится в вашем профиле на всех устройствах",
               "Sign in to view linked routers on all devices",
               "登录后可跨设备查看路由器",
             );

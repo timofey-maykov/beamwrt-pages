@@ -161,12 +161,12 @@ export function localPanel(
     }
     return;
   }
-  el("h2",box,t("В этом браузере","In this browser","此浏览器中"));
+  el("h2",box,t("На этом устройстве","In this browser","此浏览器中"));
   el(
     "p",
     box,
     t(
-      "Добавьте любую модель, имя и версию прошивки видно только в этом браузере. Сайт не подключается к роутеру",
+      "Добавьте любую модель вручную, название и версия прошивки сохранятся только в этом браузере",
       "Add any model. Names and firmware versions stay in this browser. No connection to the router is made.",
       "可添加任意型号，名称及固件版本仅保存在此浏览器，网站不会连接路由器",
     ),

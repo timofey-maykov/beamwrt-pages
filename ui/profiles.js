@@ -378,8 +378,8 @@ export function render(root, { device, t, lang }) {
     (list.length - i) +
     " · " +
     new Date(list[i].at).toLocaleString(lang);
-  root.innerHTML = `<div class="profiles"><p class="description">${t("Сравните несколько роутеров или один до и после обновления, сайт покажет данные на момент проверки, к роутеру он не подключается", "Compare routers or check one before and after an upgrade. These are offline snapshots, not a live connection.", "可比较多台设备或同一设备升级前后的状态，网页不会连接路由器。")}</p>
- <details class="panel" ${list.length ? "" : "open"}><summary>${t("Добавить снимок", "Add a snapshot", "添加快照")} · ${esc(device.name)}</summary>
+  root.innerHTML = `<div class="profiles router-tools"><h2>${t("Снимки и диагностика","Snapshots and diagnostics","快照与诊断")}</h2><p class="description">${t("Сравните состояние роутера до и после обновления или показатели разных устройств", "Compare routers or check one before and after an upgrade. These are offline snapshots, not a live connection.", "可比较多台设备或同一设备升级前后的状态，网页不会连接路由器。")}</p>
+ <details class="panel"><summary>${t("Добавить снимок", "Add a snapshot", "添加快照")} · ${esc(device.name)}</summary>
  ${device.id === "rc06" ? `<p>${t("Выполните команду на роутере по SSH и вставьте весь вывод ниже, настройки не изменятся, по одной команде ubus call system board увидим только модель и ядро", "Run this read-only command over SSH on your router and paste all output below. Plain ubus call system board only provides the model and kernel.", "在路由器 SSH 中执行此只读命令并粘贴全部结果。单独的 ubus call system board 仅提供型号与内核。")}</p><details><summary>${t("Показать команду", "Show command", "显示命令")}</summary><pre>${esc(command)}</pre></details><button class="btn" data-copy>${t("Скопировать команду", "Copy command", "复制命令")}</button>` : ""}
  <label>${t("Метка в браузере", "Local device label", "本地设备标签")}<select data-unit>${Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">${router} ${i + 1}</option>`).join("")}</select></label>
  <label>${t("Вывод команды или файл Beam JSON до 64 КиБ", "Output or Beam JSON file up to 64 KiB", "命令输出或 Beam JSON 文件，最大 64 KiB")}<textarea maxlength="65536" rows="4" spellcheck="false"></textarea></label>
@@ -387,7 +387,7 @@ export function render(root, { device, t, lang }) {
  <p class="muted">${t("Браузер запомнит только название, показатели и время импорта, исходный текст никуда не отправится и не сохранится, не вставляйте настройки и пароли", "Only labels, metrics and import times are stored in this browser. Raw input is never sent or saved. Do not paste configs or passwords.", "仅在此浏览器中保存标签、指标和导入时间。不会上传或保存原文。请勿粘贴密码和配置。")}</p>
  <button class="btn primary" data-add>${t("Добавить", "Import", "导入")}</button></details>
  <div role="status"></div><div data-report></div></div>`;
-  const note = (s) => (find("[role=status]").textContent = s);
+  const note = (s) => (find(".router-tools > [role=status]").textContent = s);
   const save = () => {
     try {
       localStorage.setItem(key + "-" + device.id, JSON.stringify(list));
