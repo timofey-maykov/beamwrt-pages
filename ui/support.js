@@ -1,3 +1,4 @@
+import { tribute } from "./tribute.js";
 import { siteRoot, publicPath } from "./site-path.js";
 const api = "https://api.beamwrt.cc/site/support";
 async function request(admin, page = 1, body) {
@@ -93,7 +94,7 @@ export async function gifts(root, ctx) {
       el.innerHTML = `<div class="gs-grid"><div class="gs-card"><div class="gs-pair"><b>${t("Собрано", "Raised", "已筹集")}</b><div class="gs-tabs"><button aria-pressed="${!all}">${t("За месяц", "This month", "本月")}</button><button aria-pressed="${all}">${t("За всё время", "All time", "全部")}</button></div></div><div class="gs-money"></div><div class="gs-count"></div><div class="gs-chart"></div></div>
  <div class="gs-card"><b class="gs-title">${icon(d.goal ? "target" : "heart")}${d.goal ? t("Цель сбора", "Funding goal", "筹款目标") : t("Поддержать разработку", "Support development", "支持开发")}</b>
  ${goal(d.goal, ctx) || "<p>" + t("Средства идут на развитие прошивки и тестирование новых устройств", "Help fund development and testing on new hardware", "用于固件开发和新设备测试") + "</p>"}
- <div class="gs-pay"><a class="btn primary" href="https://web.tribute.tg/d/WDb">Tribute · ${t("В рублях", "RUB", "卢布")} ₽</a><a class="btn" href="https://web.tribute.tg/d/WhK">Tribute · ${t("В евро", "EUR", "欧元")} €</a></div><a href="#docs/support/crypto">USDT · ETH · SOL · BTC ↗</a></div></div>
+ <div class="gs-pay"><a class="btn primary" href="${tribute.rub}">Tribute · ${t("В рублях", "RUB", "卢布")} ₽</a><a class="btn" href="${tribute.eur}">Tribute · ${t("В евро", "EUR", "欧元")} €</a></div><a href="#docs/support/crypto">USDT · ETH · SOL · BTC ↗</a></div></div>
  ${d.gifts.length ? `<h2>${t("Спасибо за поддержку", "Thank you for your support", "感谢支持")}</h2><div class="gs-card">${d.gifts.map((x) => `<div class="gs-donor"><span>${esc(Array.from(x.nickname)[0] || "♡")}</span><b>${esc(x.nickname) || t("Анонимно", "Anonymous", "匿名")}</b><div>${esc(x.message)}</div><strong>${x.amount ? cash(x.amount, x.currency, lang) : t("Сумма скрыта", "Private amount", "金额保密")}</strong><time>${new Date(x.day + "T12:00Z").toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "UTC" })}</time></div>`).join("")}</div>${pager(d, page, t)}` : ""}
  <small>${icon("lock-keyhole")}${t("Имена, суммы отдельных переводов и комментарии публикуем только с разрешения отправителей", "Individual details are published only with permission", "仅经捐赠者同意才公开个人信息、金额和留言")}</small>`;
       const update = () => {
