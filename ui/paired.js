@@ -161,7 +161,7 @@ export function devicePanel(root, t, route) {
           r.version +
           " · " +
           t("Данные на ", "Updated ", "更新于 ") +
-          new Date(r.updated * 1000).toLocaleString();
+          new Date(r.updated * 1000).toLocaleString(document.documentElement.lang);
         line.append(h, p);
         rows.append(line);
         button(line, t("Отвязать", "Unlink", "取消关联"), () => {

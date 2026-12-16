@@ -1,4 +1,4 @@
-const current="beam-web-347c1d1c3627e970", files=["index.html","manifest.webmanifest","stable.json","assets/beam-192.png","assets/beam-512.png","assets/catalog.png","assets/cyrillic.woff2","assets/latin.woff2","assets/login.jpg","assets/logo.svg","assets/moons.jpg","assets/nimbus-dark.webp","assets/nimbus-light.webp","assets/nimbus-oled.webp","assets/nimbus-search.webp","assets/overview.jpg","assets/rc06.svg","assets/share-en.jpg","assets/share-ru.jpg","assets/share-zh.jpg","assets/traveller.jpg","assets/wireless.jpg","ui/academy.css","ui/academy.js","ui/admin.js","ui/app.css","ui/app.js","ui/bb.js","ui/beam.js","ui/bootstrap.css","ui/builder.css","ui/builder.js","ui/collections.js","ui/community.js","ui/demo.css","ui/demo.js","ui/diag.css","ui/diag.js","ui/editor.js","ui/entry.js","ui/forum-pages.js","ui/forum-profile.js","ui/forum-read.js","ui/hub.css","ui/hub.js","ui/image-job.js","ui/installs.js","ui/media.js","ui/member.js","ui/model-requests.js","ui/network.js","ui/owner.js","ui/pages.css","ui/pages.js","ui/paired.js","ui/password.js","ui/polls.js","ui/profile.js","ui/profiles-local.js","ui/profiles-mibib.js","ui/profiles.css","ui/profiles.js","ui/project.js","ui/reader.css","ui/reader.js","ui/signin.js","ui/social.js","ui/store.css","ui/store.js","ui/wizard.css","ui/wizard.js","ui/reader-rc06-ru.json","ui/reader-rc06-en.json","ui/reader-rc06-zh.json"];
+const current="beam-web-5f01abdc4e8e0202", files=["index.html","manifest.webmanifest","stable.json","assets/beam-192.png","assets/beam-512.png","assets/catalog.png","assets/cyrillic.woff2","assets/latin.woff2","assets/login.jpg","assets/logo.svg","assets/moons.jpg","assets/nimbus-dark.webp","assets/nimbus-light.webp","assets/nimbus-oled.webp","assets/nimbus-search.webp","assets/overview.jpg","assets/rc06.svg","assets/share-en.jpg","assets/share-ru.jpg","assets/share-zh.jpg","assets/traveller.jpg","assets/wireless.jpg","ui/academy.css","ui/academy.js","ui/admin.js","ui/alerts.js","ui/app.css","ui/app.js","ui/bb.js","ui/beam.js","ui/bootstrap.css","ui/builder.css","ui/builder.js","ui/collections.js","ui/community.js","ui/demo.css","ui/demo.js","ui/diag.css","ui/diag.js","ui/editor.js","ui/entry.js","ui/forum-pages.js","ui/forum-profile.js","ui/forum-read.js","ui/hub.css","ui/hub.js","ui/image-job.js","ui/installs.js","ui/media.js","ui/member.js","ui/model-requests.js","ui/moderation.js","ui/network.js","ui/owner.js","ui/package-labels.js","ui/pages.css","ui/pages.js","ui/paired.js","ui/password.js","ui/polls.js","ui/privacy.js","ui/profile.js","ui/profiles-local.js","ui/profiles-mibib.js","ui/profiles.css","ui/profiles.js","ui/project.js","ui/reader.css","ui/reader.js","ui/signin.js","ui/social.js","ui/store.css","ui/store.js","ui/wizard.css","ui/wizard.js","ui/reader-rc06-ru.json","ui/reader-rc06-en.json","ui/reader-rc06-zh.json"];
 const path = (f) => new URL(f, self.registration.scope).href;
 const core = new Set(files.map(path));
 self.addEventListener("install", (e) =>
@@ -43,7 +43,18 @@ self.addEventListener("fetch", (e) => {
   );
 });
 self.addEventListener("push", (e) => {
-  const { v, lang } = e.data.json();
+  const { v, lang, reason, kind, topic, rid } = e.data.json();
+  if(!["ru","en","zh"].includes(lang))return;
+  if (["mentions","replies","followed"].includes(reason) && ["talk","idea"].includes(kind) &&
+      Number.isSafeInteger(topic) && topic>0 && Number.isSafeInteger(rid) && rid>=0) {
+    const body=(reason==="mentions" ?
+      {ru:"Вас упомянули или процитировали",en:"Someone mentioned or quoted you",zh:"有人提及或引用了你"} :
+      {ru:"Новый ответ в теме",en:"New reply in a topic",zh:"主题有新回复"})[lang];
+    e.waitUntil(self.registration.showNotification("Beam WRT",{
+      tag:"beam-topic-"+topic,icon:path("assets/beam-192.png"),body,data:{lang,kind,topic,rid}
+    }));
+    return;
+  }
   if (!/^\d+\.\d+\.\d+$/.test(v)) return;
   e.waitUntil(
     self.registration.showNotification("Beam WRT " + v, {
@@ -61,6 +72,11 @@ self.addEventListener("push", (e) => {
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  const d=e.notification.data;
+  if(d && typeof d==="object" && ["talk","idea"].includes(d.kind) && Number.isSafeInteger(d.topic) && Number.isSafeInteger(d.rid)){
+    e.waitUntil(self.clients.openWindow(path("./?lang="+encodeURIComponent(d.lang)+"#community/"+d.kind+"/"+d.topic+"/0/"+d.rid)));
+    return;
+  }
   e.waitUntil(
     self.clients.openWindow(
       path("./?lang=" + encodeURIComponent(e.notification.data) + "#releases"),

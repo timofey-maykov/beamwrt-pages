@@ -1,8 +1,10 @@
+import {modal,reputation} from "./moderation.js";
+import {alertPanel} from "./alerts.js";
 import {portrait, showAuthor, editAuthor} from "./forum-profile.js";
 import {pollView} from "./polls.js";
 import {pager, bindPages, reading} from "./forum-pages.js";
 import { voterId, forumRead } from "./forum-read.js";
-import { media, reactions } from "./media.js";
+import { media, reactions, uploadFiles } from "./media.js";
 import { passwordPanel } from "./password.js";
 import { post } from "./member.js";
 import { socialPanel, methods } from "./social.js";
@@ -50,6 +52,7 @@ export async function community(
     const name=e.target.closest("[data-person]")?.dataset.person;
     if(name && authors.has(name)) showAuthor(authors.get(name),t);
   },{signal});
+  const watchText = watching => icon("bell")+(watching?t("Отписаться","Unfollow","取消关注"):t("Подписаться","Follow topic","关注主题"));
   const draftKey = "beam-draft:" + kind + ":" + key + ":" + manage;
   let people = [];
   const mount = (form) =>
@@ -60,7 +63,7 @@ export async function community(
       people,
       !!handle,
     );
-  let threadData;
+  let threadData, rights={};
   const heading = poll
     ? t(
         "Выберите один вариант, голос можно поменять",
@@ -151,7 +154,7 @@ export async function community(
   const button = (action, label, n = "", extra = "") =>
     `<button type="button" data-act="${action}" data-key="${n}" ${extra}>${label}</button>`;
   const privacy = t(
-    "Сообщение видно всем, не публикуйте пароли и личные данные",
+    "Сообщение и файлы видны всем, перед отправкой уберите пароли и личные данные",
     "Posts are public, keep passwords and personal data private",
     "内容公开，请勿发布密码或个人信息",
   );
@@ -182,6 +185,10 @@ export async function community(
         '">' +
         (person?.avatar ? `<img alt="" width="40" height="40" src="data:image/jpeg;base64,${esc(person.avatar)}">` : esc(initial)) +
         (person ? "</button>" : "</span>");
+    const name=row.admin?"itnitro":row.author;
+    const writable=key&&handle&&!row.hidden&&!threadData.hidden&&threadData.status!=="closed"&&!rights.muted;
+    const rid=reply?row.id:0;
+    const control=admin||key&&rights.moderate&&!rights.muted;
     return `<article class="fr-card" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
  ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${person ? `<button type="button" class="person-link" data-person="${esc(person.handle)}">${by}</button>` : `<span>${by}</span>`}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
@@ -192,8 +199,12 @@ export async function community(
  ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>${resume(row)}` : ""}
  ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
- ${admin && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${options(row.status)}</select>` : ""}
- ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
+ ${row.edited?`<small>${t("Изменено","Edited","已编辑")} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
+ ${key&&row.karma!=null&&!row.hidden?`<span class="rep">${t("Карма","Karma","声望")} ${row.karma} ${writable&&name!==handle?[-1,1].map(v=>button("karma",v>0?"＋":"−",rid,`aria-label="${v>0?t("Повысить карму","Upvote","赞同"):t("Понизить карму","Downvote","反对")} @${esc(name)}" aria-pressed="${v===row.rating}" data-value="${v===row.rating?0:v}"`)).join(""):""}</span>`:""}
+ ${writable&&name===handle?button("edit",t("Изменить","Edit","编辑"),rid):""}
+ ${key&&control&&!row.admin&&row.karma!=null&&name!==handle?button("moderate",t("Модерация","Moderate","管理"),rid):""}
+ ${control && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${admin?options(row.status):Object.keys(statuses).filter(k=>["open","closed",row.status].includes(k)).map(k=>`<option value="${k}" ${k===row.status?"selected":""}>${statuses[k]}</option>`).join("")}</select>` : ""}
+ ${control&&(admin||!row.admin) ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
  </div></article>`;
   }
   const ballots = poll ? pollView({t,esc,labels}) : null;
@@ -201,11 +212,17 @@ export async function community(
   async function api(payload, retry = true) {
     if (!manage && ["list", "detail", "polls"].includes(payload.action))
       return forumRead({ ...payload, id }, signal);
+    if (payload.files?.length) {
+      const {files,...post}=payload;
+      const editor=root.querySelector('[data-editor="'+payload.action+'"]').forumEditor;
+      return uploadFiles(editor.media,files,{id,manage,asMember:handle},signal,
+        uploads=>api({...post,uploads},false));
+    }
     const res = await fetch("https://api.beamwrt.cc/site/community", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ ...payload, id, manage, asMember: handle }),
+      body: JSON.stringify({ id, manage, asMember:handle, ...payload }),
       signal: AbortSignal.any([
         signal,
         AbortSignal.timeout(
@@ -335,6 +352,7 @@ export async function community(
           return;
         }
       }
+      rights=data;
       admin = data.admin;
       handle = data.handle || null;
       if (!manage && !data.recovery) {
@@ -402,10 +420,13 @@ export async function community(
         }
         html =
           (manage ? `<a href="${path}">← ${tabs[kind]}</a>` : "") +
+          (handle && !thread.hidden && !manage ? '<div class="watch-topic"><button type="button" class="btn" data-act="watch" aria-pressed="'+!!data.watching+'">'+watchText(data.watching)+'</button><a href="#community/profile/alerts">'+t("Настроить уведомления","Notification settings","通知设置")+'</a></div>' : "") +
+          (data.muted?`<p role="status">${t("Публикации ограничены, подробности в профиле","Posting restricted, see your profile","发言受限，请查看个人资料")}</p>`:"")+
+          (data.moderate&&!data.muted?button("moderate",t("Управление темой","Manage topic","管理主题")):"")+
           card(thread) +
           `<h3>${t("Ответы", "Replies", "回复")}</h3>` +
           rows.map((r,i) => card(r, true, i)).join("");
-        if (handle && thread.status !== "closed" && !thread.hidden)
+        if (!data.muted && handle && thread.status !== "closed" && !thread.hidden)
           html += editor(true);
       } else html = rows.map((r) => card(r)).join("");
       const pages = pager(t,data.total || 0,offset,size,pageUrl);
@@ -463,6 +484,7 @@ export async function community(
             "Saved, refresh list",
             "已保存，请刷新",
           )
+        : e.message === "403" ? t("Действие недоступно, проверьте ограничения в профиле","Action unavailable, check restrictions in your profile","操作不可用，请查看个人资料中的限制")
         : e.message === "timeout"
           ? t(
               "Список не загрузился, нажмите «Обновить»",
@@ -475,6 +497,7 @@ export async function community(
                 "File quota reached, remove files or retry later",
                 "文件配额已满",
               )
+            : e.message === "upload" ? t("Загрузка прервалась, проверьте соединение и повторите отправку","Upload interrupted, check your connection and retry","上传中断，请检查连接并重试")
             : e.message === "400" && payload?.files
               ? t(
                   "Проверьте формат и содержимое файлов",
@@ -494,6 +517,10 @@ export async function community(
                       "Request failed, check your input and refresh",
                       "请求失败，请检查输入并刷新",
                     );
+      if (payload?.files && !saved) {
+        const status = root.querySelector('[data-editor="'+payload.action+'"] .bb-access [role=status]');
+        if (status) status.textContent=note.textContent;
+      }
     } finally {
       busy = false;
     }
@@ -568,6 +595,22 @@ export async function community(
       if (!b || busy) return;
       const { act, value, reply, option } = b.dataset,
         n = +b.dataset.key;
+      if(act==="karma")return execute({action:act,key,rid:n,value:+value});
+      if(act==="edit"||act==="moderate"){
+        const post=n?rows.find(r=>r.id===n):threadData;
+        return modal({t,lang,signal,icon},{api,admin,handle,key,kind,scopes:rights.scopes,target:b.dataset.key?post.author:"",refresh:()=>{forgetRecent();execute()}},act==="edit"?post:null,n);
+      }
+      if (act === "watch") {
+        const value=b.getAttribute("aria-pressed")!=="true";
+        b.disabled=true;
+        api({action:"watch",key,value}).then(()=>{
+          b.setAttribute("aria-pressed",String(value));
+          b.innerHTML=watchText(value);
+          note.textContent=value?t("Тема добавлена в подписки","Following topic","已关注主题"):t("Подписка отменена","Unfollowed","已取消关注");
+        }).catch(()=>{note.textContent=t("Не удалось изменить подписку","Could not update subscription","无法更改关注状态")})
+          .finally(()=>{b.disabled=false});
+        return;
+      }
       if (act === "react") {
         const group = b.closest(".bb-react");
         if (group.getAttribute("aria-busy") === "true") return;
@@ -795,6 +838,7 @@ export async function community(
         card.append(actions);
         if (isAdmin) owner.append(card);
         memberBox.append(isAdmin ? owner : card);
+        alertPanel(memberBox,{api,t,lang,icon,signal,open:args[1]==="alerts"});
         if (isAdmin || username !== "itnitro") {
           settings = document.createElement("details");
           settings.className = "account-settings";
@@ -874,6 +918,7 @@ export async function community(
           handle = data.handle || null;
           showLogin(admin, handle);
           const card=memberBox.querySelector(".account-card");
+          if(card&&handle)reputation(card,data,t,lang);
           if (card && handle && Object.hasOwn(data,"profile")) {
             const account=handle;
             const draw = data => {

@@ -1,3 +1,4 @@
+import { packageText } from "./package-labels.js";
 import { planner, panel as planPanel } from "./collections.js";
 const esc = (value) =>
   String(value)
@@ -113,7 +114,7 @@ export async function render(root, ctx) {
       panel +
       back +
       `
-   <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a></div><div class="shop-head"><div><small>${model}</small><h1>${esc(p.name)}</h1><p>${esc(p.description)}</p></div>
+   <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a></div><div class="shop-head"><div><small>${model}</small><h1>${esc(p.name)}</h1><p>${esc(packageText(p,lang))}</p></div>
    <div class="flow"><button class="btn" data-select-pkg="${esc(p.name)}"></button><button class="btn" data-copy>${t("Копировать имя", "Copy name", "复制名称")}</button></div></div>
    ${planPanel(t)}
    <div class="panel"><b class="shop-status">${mismatch ? t("ABI не совпадает", "ABI mismatch", "ABI 不匹配") : availability(p)}</b>
@@ -215,7 +216,8 @@ export async function render(root, ctx) {
         (!group || group[2].test(p.name)) &&
         (!q ||
           p.name.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)),
+          p.description.toLowerCase().includes(q) ||
+          packageText(p,lang).toLowerCase().includes(q)),
     );
     const score = (p) =>
       p.name.toLowerCase() === q
@@ -247,7 +249,7 @@ export async function render(root, ctx) {
           .slice(from, state.limit)
           .map(
             (p) =>
-              `<div class="pack-row"><a class="rowlink" href="${url(p.name)}"><div><strong>${esc(p.name)}</strong><small>${esc(p.description)}</small></div><span class="shop-pill ${p.ready ? "good" : ""}">${availability(p)}</span></a><button class="pack-pick" data-select-pkg="${esc(p.name)}"></button></div>`,
+              `<div class="pack-row"><a class="rowlink" href="${url(p.name)}"><div><strong>${esc(p.name)}</strong><small>${esc(packageText(p,lang))}</small></div><span class="shop-pill ${p.ready ? "good" : ""}">${availability(p)}</span></a><button class="pack-pick" data-select-pkg="${esc(p.name)}"></button></div>`,
           )
           .join(""),
       );

@@ -1,0 +1,99 @@
+import {voterId} from "./forum-read.js";
+import {attach} from "./editor.js";
+const e=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const scopeName=(s,t)=>({talk:t("Обсуждения","Discussions","讨论"),idea:t("Идеи","Ideas","建议"),all:t("Всё сообщество","Entire community","整个社区")})[s]||t("Тема","Topic","主题")+" #"+s.split(":")[1];
+const error=(t,x)=>x.message==="409"?t("Текст уже изменён, обновите страницу","Already edited, reload the page","内容已更改，请刷新页面"):t("Проверьте ник, права и номер темы","Check the username, permissions and topic ID","请检查用户名、权限和主题编号");
+function list(data,t,lang,actor){
+  return data.measures.map(m=>`<div class="mod-item"><strong>${m.mode==="warn"?t("Предупреждение","Warning","警告"):t("Блокировка","Ban","禁言")} · ${scopeName(m.scope,t)}</strong>
+  ${m.target?"@"+e(m.target):""} · ${m.expires?t("До","Until","截止")+" "+new Date(m.expires*1000).toLocaleString(lang):t("Бессрочно","No expiry","长期有效")}
+  <p>${e(m.reason)}</p>${actor&&(actor==="itnitro"||actor===m.actor)?`<button class="btn" data-lift="${m.id}">${t("Снять","Lift","撤销")}</button>`:""}</div>`).join("");
+}
+export function reputation(card,data,t,lang){
+  card.parentElement.querySelector("[data-reputation]")?.remove();
+  if(data.karma==null)return;
+  card.insertAdjacentHTML("afterend",`<div data-reputation><strong>${t("Карма","Karma","声望")} · ${data.karma}</strong>${list(data,t,lang)}</div>`);
+}
+export async function panel(box,{t,lang,signal},context){
+  const api=context?.api|| (async data=>{
+    const r=await fetch("https://api.beamwrt.cc/site/community",{method:"POST",credentials:"include",signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({id:voterId(),manage:true,...data})});
+    if(!r.ok)throw Error(String(r.status));return r.json();
+  });
+  const owner=!context||context.admin;
+  const labels={grant:t("Назначить модератором","Assign moderator","任命版主"),warn:t("Предупредить","Warn","警告"),ban:t("Заблокировать","Ban","禁言"),revoke:t("Снять права","Remove role","撤销权限"),lift:t("Снять","Lift","撤销"),hide:t("Скрыть","Hide","隐藏"),restore:t("Вернуть","Restore","恢复"),closed:t("Закрыть","Close","关闭"),open:t("Открыть","Open","开放"),doing:t("В работе","In progress","进行中"),done:t("Готово","Done","已完成")};
+  const choices=owner?context?["topic:"+context.key,context.kind,"all"]:["talk","idea","topic","all"]:context.scopes;
+  const btn=t("Применить","Apply","应用");
+  box.innerHTML=`<form class="mod-form">
+    <label>${t("Участник","Member","用户")}<input required name="target" placeholder="@nickname" maxlength="40" value="${e(context?.target||"")}"></label>
+    <label>${t("Действие","Action","操作")}<select name="action">${(owner?["grant","warn","ban"]:["warn","ban"]).map(a=>`<option value="${a}">${labels[a]}</option>`).join("")}</select></label>
+    <label>${t("Область","Scope","范围")}<select name="scope">${choices.map(s=>`<option value="${s}">${s==="topic"?t("Отдельная тема","Single topic","指定主题"):scopeName(s,t)}</option>`).join("")}</select></label>
+    <label hidden>${t("Номер темы из адреса","Topic ID from URL","网址中的主题编号")}<input type="number" name="topic" min="1"></label>
+    <label>${t("Срок","Duration","期限")}<select name="days"><option value="1">${t("Сутки","24 hours","一天")}</option><option value="7">${t("Неделя","One week","一周")}</option><option value="30">${t("30 дней","30 days","30 天")}</option><option value="0">${t("Бессрочно","No expiry","长期有效")}</option></select></label>
+    <label>${t("Причина, видна участнику","Reason shown to member","用户可见的原因")}<textarea name="reason" minlength="3" maxlength="300"></textarea></label>
+    <button class="btn primary">${btn}</button></form><p role="status"></p><section></section>`;
+  const form=box.querySelector("form"), fields=form.elements, note=box.querySelector("p"), section=box.querySelector("section");
+  function sync(){
+    const role=fields.action.value==="grant";
+    const all=fields.scope.querySelector('[value="all"]');
+    if(all)all.disabled=role;
+    if(role&&fields.scope.value==="all")fields.scope.selectedIndex=0;
+    fields.reason.parentElement.hidden=fields.days.parentElement.hidden=role;
+    fields.reason.required=!role;
+    fields.topic.parentElement.hidden=fields.scope.value!=="topic";
+    fields.topic.required=!fields.topic.parentElement.hidden;
+  }
+  form.onchange=sync;sync();
+  let busy=false;
+  async function load(payload){
+    if(busy)return;busy=true;
+    try{
+      if(payload){await api(payload);note.textContent=t("Сохранено","Saved","已保存");}
+      const data=await api({action:"moderation"});
+      section.innerHTML=(owner?`<h3>${t("Модераторы","Moderators","版主")}</h3>`+data.roles.map(r=>`<div class="fr-line">@${e(r.handle)} · ${scopeName(r.scope,t)} <button class="btn" data-revoke="${e(r.handle)}" data-scope="${r.scope}">${labels.revoke}</button></div>`).join(""):"")+
+        `<h3>${t("Предупреждения и блокировки","Warnings and bans","警告和禁言")}</h3>`+list(data,t,lang,context?.handle||"itnitro")+
+        (owner?`<details><summary>${t("Последние действия","Recent actions","近期操作")}</summary>`+data.log.map(l=>`<p>${new Date(l.created*1000).toLocaleString(lang)} · @${e(l.actor)} · ${labels[l.action.split(":")[0]]} ${l.action.includes(":")?"#"+e(l.action.split(":")[1]):""} · @${e(l.target)} · ${scopeName(l.scope,t)}</p>`).join("")+"</details>":"");
+    }catch(x){note.textContent=error(t,x)}finally{busy=false}
+  }
+  form.onsubmit=ev=>{
+    ev.preventDefault();
+    const d=Object.fromEntries(new FormData(form));
+    d.target=d.target.trim().replace(/^@/,"").toLowerCase();
+    if(d.scope==="topic")d.scope+=":"+d.topic;
+    d.days=+d.days;
+    if(d.action!=="ban"||confirm(labels.ban+" @"+d.target+" · "+scopeName(d.scope,t)+"?"))load(d);
+  };
+  section.onclick=ev=>{
+    const {lift,revoke,scope}=ev.target.dataset;
+    if(lift)load({action:"lift",key:+lift});
+    if(revoke)load({action:"revoke",target:revoke,scope});
+  };
+  await load();
+}
+export function modal(ctx,c,post,rid){
+  const {t,signal,icon}=ctx;
+  const dlg=document.createElement("dialog");
+  dlg.className="forum mod-dialog";
+  dlg.innerHTML=`<div class="fr-line"><h3>${post?t("Редактирование","Edit post","编辑帖子"):t("Модерация","Moderation","版务管理")}</h3><button type="button" class="btn">${t("Закрыть","Close","关闭")}</button></div><div data-box></div>`;
+  dlg.querySelector("button").onclick=()=>dlg.close();
+  document.body.append(dlg);
+  dlg.onclose=()=>dlg.remove();
+  signal.addEventListener("abort",()=>dlg.close(),{once:true});
+  dlg.showModal();
+  const box=dlg.querySelector("[data-box]");
+  if(!post)return panel(box,ctx,c);
+  box.innerHTML=`<form>${rid||post.model?"":`<label>${t("Заголовок","Title","标题")}<input required name="title" minlength="5" maxlength="100"></label>`}
+    <label>${t("Текст","Text","正文")}<textarea name="body" minlength="${rid?1:5}" maxlength="${post.model?650:2000}"></textarea></label>
+    <button class="btn primary">${t("Сохранить","Save","保存")}</button><p role="alert"></p></form>`;
+  const form=box.querySelector("form");
+  form.elements.body.value=post.body;
+  attach(form,{t,icon},"edit:"+c.handle+":"+c.key+":"+rid+":"+(post.revision||0));
+  if(form.elements.title)form.elements.title.value=post.title;
+  form.addEventListener("submit",async ev=>{
+    if(ev.defaultPrevented)return;ev.preventDefault();
+    const save=form.querySelector("button.primary");
+    save.disabled=true;
+    try{
+      await c.api({action:"edit",key:c.key,rid,body:form.elements.body.value,title:form.elements.title?.value,revision:post.revision||0});
+      form.forumEditor.clear();dlg.close();c.refresh();
+    }catch(x){form.querySelector('[role="alert"]').textContent=error(t,x);save.disabled=false}
+  });
+}

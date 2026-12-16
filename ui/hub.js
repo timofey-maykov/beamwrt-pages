@@ -217,7 +217,8 @@ export async function notifications(root, { t, lang, device }) {
     );
     try {
       const registration = await wait(navigator.serviceWorker.ready);
-      sub = await wait(registration.pushManager.getSubscription());
+      const existing=await wait(registration.pushManager.getSubscription());
+      sub=existing && (await call("release-status",{sub:existing})).active ? existing : null;
       reg = registration;
       msg.textContent =
         Notification.permission === "denied"
@@ -250,8 +251,8 @@ export async function notifications(root, { t, lang, device }) {
       if (sub) {
         btn.textContent = t("Отключаем…", "Unsubscribing…", "正在取消…");
         msg.textContent = "";
-        await call("remove", { sub });
-        await wait(sub.unsubscribe());
+        const result=await call("remove", { sub });
+        if (!result.keep) await wait(sub.unsubscribe());
         sub = null;
         msg.textContent = t(
           "Уведомления отключены",
@@ -291,7 +292,8 @@ export async function notifications(root, { t, lang, device }) {
         );
         const { key } = await call("key");
         if (!key) throw Error();
-        const next = await wait(
+        const existing = await wait(reg.pushManager.getSubscription());
+        const next = existing || await wait(
           reg.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: key,
@@ -307,7 +309,7 @@ export async function notifications(root, { t, lang, device }) {
             "订阅成功，下个稳定版发布时将收到通知。",
           );
         } catch (e) {
-          await wait(next.unsubscribe());
+          if (!existing) await wait(next.unsubscribe());
           throw e;
         }
       }

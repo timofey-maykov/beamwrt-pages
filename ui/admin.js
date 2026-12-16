@@ -1,3 +1,4 @@
+import {panel as moderation} from "./moderation.js";
 import { panel } from "./owner.js";
 import { community } from "./community.js";
 
@@ -12,6 +13,7 @@ export async function render(root, ctx) {
     overview: t("Обзор", "Overview", "概览"),
     polls: t("Опросы", "Polls", "投票"),
     idea: t("Идеи", "Ideas", "建议"),
+    moderation: t("Модерация","Moderation","版务管理"),
     talk: t("Обсуждения", "Discussions", "讨论"),
   };
   const tab = Object.hasOwn(pages, args[0]) ? args[0] : "overview";
@@ -52,6 +54,7 @@ export async function render(root, ctx) {
         )
         .join("")}</nav><div data-work></div>`;
       const work = box.querySelector("[data-work]");
+      if(tab==="moderation")return moderation(work,ctx);
       if (!overview) {
         await community(work, { ...ctx, manage: true });
         return;

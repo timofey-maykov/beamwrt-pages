@@ -1,5 +1,10 @@
 const emoji = ["👍", "❤️", "😂", "🔥", "🤔", "👏"];
-const kb = (n) => Math.ceil(n / 1024) + " KB";
+const sizeLabel = (n,t) => {
+  const mb = n >= 1048576;
+  const number = mb ? n / 1048576 : Math.ceil(n / 1024);
+  return number.toLocaleString(document.documentElement.lang,{maximumFractionDigits:2}) +
+    (mb ? t(" МБ"," MB"," MB") : t(" КБ"," KB"," KB"));
+};
 export function reactions(row, rid, t, locked) {
   const counts = row.reactions || [];
   const labels = [
@@ -24,7 +29,7 @@ export function media(row, rid, t, locked, esc) {
     .map((f) => {
       const url =
         "https://api.beamwrt.cc/site/file/" + encodeURIComponent(f.id);
-      return `<a class="bb-file" href="${url}" target="_blank" rel="noopener noreferrer">${f.mime.startsWith("image/") ? '<img loading="lazy" alt="" src="' + url + '">' : ""}<span>${esc(f.name)}</span><small>↓ ${kb(f.bytes)}</small></a>`;
+      return `<a class="bb-file" href="${url}" target="_blank" rel="noopener noreferrer">${f.mime.startsWith("image/") ? '<img loading="lazy" alt="" src="' + url + '">' : ""}<span>${esc(f.name)}</span><small>↓ ${sizeLabel(f.bytes,t)}</small></a>`;
     })
     .join("");
   return (
@@ -35,7 +40,7 @@ export function media(row, rid, t, locked, esc) {
   );
 }
 async function encode(file) {
-  if (!file.size || file.size > 12 * 1024 * 1024) throw Error();
+  if (!file.size || file.size > 5 * 1024 * 1024) throw Error();
   let name = file.name
     .replace(/[^\p{L}\p{N}_+() .-]/gu, "_")
     .trim()
@@ -52,6 +57,16 @@ async function encode(file) {
         el.toBlob(resolve, "image/webp", 0.9),
       );
       if (!file) throw Error();
+      // Browsers without WebP encoding fall back to PNG. Keep the canvas
+      // output free of the original metadata even for a noisy screenshot.
+      if (file.size > 5 * 1024 * 1024) {
+        const small = document.createElement("canvas");
+        small.width = Math.max(1, Math.floor(el.width / 2));
+        small.height = Math.max(1, Math.floor(el.height / 2));
+        small.getContext("2d").drawImage(el, 0, 0, small.width, small.height);
+        file = await new Promise(resolve=>small.toBlob(resolve,"image/png"));
+        if (!file) throw Error();
+      }
       name =
         (name.replace(/\.[^.]*$/, "").slice(0, 100) || "image") +
         (file.type === "image/webp" ? ".webp" : ".png");
@@ -61,7 +76,7 @@ async function encode(file) {
   }
   if (
     !/^.+\.(webp|png|jpe?g|txt|log|json|zip|pdf)$/i.test(name) ||
-    file.size > 1048576
+    file.size > 5 * 1024 * 1024
   )
     throw Error();
   const src = await new Promise((resolve, reject) => {
@@ -80,14 +95,15 @@ export function accessories(box, t, allowed, insert) {
  ${allowed ? '<button type="button" data-file>＋ ' + t("Прикрепить файл", "Attach file", "添加附件") + "</button>" : '<a href="#community/profile">' + t("Войдите для вложений", "Sign in to attach files", "登录后添加附件") + "</a>"}
  </div><div class="bb-emojis" hidden>${[...emoji, "😊", "😅", "🙃", "😉", "😎", "😍", "🥳", "😢", "😮", "😆", "🙏", "💪", "👌", "🚀", "💡", "✅", "❌", "🛠️"].map((x) => '<button type="button">' + x + "</button>").join("")}</div>
  <input hidden multiple type="file" accept=".png,.jpg,.jpeg,.webp,.txt,.log,.json,.zip,.pdf">
- <div class="bb-files"></div><small role="status"></small>`;
+ <div class="bb-files"></div><small role="status"></small><progress hidden max="100"></progress>`;
   box.append(panel);
   const q = (s) => panel.querySelector(s),
     picker = q(".bb-emojis"),
     smile = q("[data-smile]"),
     input = q("input"),
     list = q(".bb-files"),
-    note = q("small");
+    note = q("small"), bar = q("progress");
+  bar.setAttribute("aria-label",t("Загрузка вложений","Uploading attachments","上传附件"));
   let files = [],
     busy = false;
   const toggle = (open) => {
@@ -110,12 +126,12 @@ export function accessories(box, t, allowed, insert) {
   if (allowed) {
     q("[data-file]").onclick = () => input.click();
     const help = document.createElement("small");
-    help.textContent =
-      t(
-        "Вставьте скриншот или перетащите файл. До 3 файлов по 1 МБ, всего 2 МБ. Уберите пароли и личные данные.",
-        "Paste a screenshot or drop a file. Up to 3 files, 1 MB each, 2 MB total. Remove private data.",
-        "粘贴截图或拖入文件。最多 3 个文件，每个 1 MB，合计 2 MB。请删除隐私信息。",
-      ) + " PNG, JPG, WebP, TXT, LOG, JSON, PDF, ZIP";
+    help.className = "bb-help";
+    help.textContent = [
+      t("Перетащите файлы сюда или вставьте скриншот из буфера обмена","Drop files here or paste a screenshot","将文件拖到这里或粘贴截图"),
+      t("До 5 файлов по 5 МБ каждый","Up to 5 files, 5 MB each","最多 5 个文件，每个 5 MB"),
+      "PNG, JPG, WebP, TXT, LOG, JSON, PDF, ZIP",
+    ].join("\n");
     panel.append(help);
   }
   function draw() {
@@ -127,14 +143,14 @@ export function accessories(box, t, allowed, insert) {
       card.className = "bb-file";
       if (
         f.src.startsWith("data:image/webp;") ||
-        f.src.startsWith("data:image/png;")
+        f.src.startsWith("data:image/jpeg;") || f.src.startsWith("data:image/png;")
       ) {
         const img = new Image();
         img.src = f.src;
         img.alt = "";
         card.append(img);
       }
-      desc.textContent = f.name + " · " + kb(f.size);
+      desc.textContent = f.name + " · " + sizeLabel(f.size,t);
       remove.type = "button";
       remove.textContent = "×";
       remove.setAttribute(
@@ -155,16 +171,16 @@ export function accessories(box, t, allowed, insert) {
     busy = true;
     note.textContent = t("Подготовка…", "Preparing…", "处理中…");
     try {
-      if (files.length + items.length > 3) throw Error();
+      if (files.length + items.length > 5) throw Error("count");
+      if (items.some(f=>f.size>5*1024*1024)) throw Error("size");
       const pending = [];
       for (const item of items) pending.push(await encode(item));
-      if ([...files, ...pending].reduce((n, f) => n + f.size, 0) > 2097152)
-        throw Error();
       files.push(...pending);
       draw();
       note.textContent = "";
-    } catch {
-      note.textContent = t(
+    } catch (e) {
+      note.textContent = e.message==="count" ? t("Можно прикрепить до 5 файлов","Up to 5 files","最多 5 个文件")
+        : e.message==="size" ? t("Размер одного файла до 5 МБ","Maximum 5 MB per file","每个文件最多 5 MB") : t(
         "Не удалось добавить файлы, проверьте формат, размер и количество",
         "Check file format, size and count",
         "请检查文件格式、大小和数量",
@@ -188,6 +204,15 @@ export function accessories(box, t, allowed, insert) {
       true,
     );
   return {
+    progress(value,index,count,publishing=false) {
+      const form=box.closest("form");
+      busy=value!==null;
+      bar.hidden=!busy;
+      if(form) form.inert=busy;
+      bar.value=value ?? 0;
+      note.textContent=!busy ? "" : publishing ? t("Публикуем…","Publishing…","发布中…")
+        : t("Загрузка","Uploading","上传中")+" "+index+"/"+count+" · "+value+"%";
+    },
     get busy() {
       return busy;
     },
@@ -200,4 +225,42 @@ export function accessories(box, t, allowed, insert) {
       note.textContent = "";
     },
   };
+}
+
+// Transfer one attachment at a time, report bytes actually sent by the browser.
+export async function uploadFiles(media, files, identity, signal, publish) {
+  const ids = [];
+  const total = files.reduce((sum, f) => sum + f.data.length, 0);
+  let sent = 0;
+  media.progress(0, 1, files.length);
+  try {
+    for (const file of files) {
+      const id = await new Promise((resolve, reject) => {
+        signal.throwIfAborted();
+        const xhr = new XMLHttpRequest();
+        const abort = () => xhr.abort();
+        xhr.open("POST", "https://api.beamwrt.cc/site/community");
+        xhr.withCredentials = true;
+        xhr.timeout = 240000;
+        xhr.responseType = "json";
+        xhr.setRequestHeader("Content-Type","application/json");
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable)
+            media.progress(Math.floor(100*(sent+file.data.length*event.loaded/event.total)/total),ids.length+1,files.length);
+        };
+        xhr.onload = () => xhr.status===200 && xhr.response?.id
+          ? resolve(xhr.response.id) : reject(Error(String(xhr.status)));
+        xhr.onabort = xhr.ontimeout = xhr.onerror = () => reject(Error("upload"));
+        xhr.onloadend = () => signal.removeEventListener("abort",abort);
+        signal.addEventListener("abort",abort,{once:true});
+        xhr.send(JSON.stringify({...identity, action:"upload", file}));
+      });
+      ids.push(id);
+      sent += file.data.length;
+    }
+    media.progress(100,files.length,files.length,true);
+    return await publish(ids);
+  } finally {
+    media.progress(null);
+  }
 }

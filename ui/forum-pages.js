@@ -3,10 +3,10 @@ export function pager(t, total, offset, size, href) {
   if (!Number.isSafeInteger(last) || last <= 1) return "";
   const page = Math.floor(offset / size) + 1;
   const start = Math.max(2, Math.min(page - 1, last - 3));
-  const label = t("Страница", "Page", "第");
+  const label = n => t("Страница "+n, "Page "+n, "第 "+n+" 页");
   const number = n => n === page
-    ? `<span aria-current="page" aria-label="${label} ${n}">${n}</span>`
-    : `<a aria-label="${label} ${n}" href="${href(n)}">${n}</a>`;
+    ? `<span aria-current="page" aria-label="${label(n)}">${n}</span>`
+    : `<a aria-label="${label(n)}" href="${href(n)}">${n}</a>`;
   const move = (dir, text) => {
     const n = page + dir;
     const attr = n < 1 || n > last ? 'aria-disabled="true"' : `href="${href(n)}"`;
@@ -20,10 +20,10 @@ export function pager(t, total, offset, size, href) {
   for (let n=from; n<=to; n++) nums += number(n);
   if (to < last-1) nums += gap;
   return `<div class="pg" role="navigation" aria-label="${t("Страницы","Pages","分页")}">
-    <span class="pg-info">${label} ${page} / ${last}</span>
+    <span class="pg-info">${label(page)} / ${last}</span>
     ${move(-1,t("Назад","Previous","上一页"))}
     <div class="pg-nums">${nums}${number(last)}</div>
-    <label class="pg-mini"><input type="number" inputmode="numeric" aria-label="${label}" min="1" max="${last}" value="${page}"> / ${last}</label>
+    <label class="pg-mini"><input type="number" inputmode="numeric" aria-label="${t("Страница","Page","页码")}" min="1" max="${last}" value="${page}"> / ${last}</label>
     ${move(1,t("Дальше","Next","下一页"))}</div>`;
 }
 

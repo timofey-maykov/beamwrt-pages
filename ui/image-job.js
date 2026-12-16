@@ -177,7 +177,7 @@ export function imageJob(root, { t, device, signal }) {
           btn.hidden = bar.hidden = true;
           result.textContent =
             t("Скачать до ", "Available until ", "下载截止 ") +
-            new Date(data.expires * 1000).toLocaleString();
+            new Date(data.expires * 1000).toLocaleString(document.documentElement.lang);
           file.href = api + "/" + id + "/download";
           file.textContent = t(
             "Скачать sysupgrade.bin",

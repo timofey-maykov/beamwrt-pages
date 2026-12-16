@@ -20,7 +20,7 @@ function setting([id, name, def]) {
         ? E(
             "select",
             {},
-            def.map((v) => E("option", { selected: v === value }, v)),
+            def.map((v) => E("option", { value:v, selected: v === value }, labels[v] || v)),
           )
         : input(name, value, typeof def === "number" ? "number" : "text");
   control.id = id;
@@ -153,7 +153,7 @@ function renderExtra(view, names, title, info, list) {
       case "routes":
         show(
           "IPv4",
-          ["Network", "Gateway", "Device", "Metric"],
+          [tr("Сеть", "Network", "网络"), tr("Шлюз", "Gateway", "网关"), tr("Устройство", "Device", "设备"), tr("Метрика", "Metric", "跃点数")],
           [
             [address + "/24", "-", "br-lan", "0"],
             ...(state.wan
@@ -164,7 +164,7 @@ function renderExtra(view, names, title, info, list) {
         );
         show(
           "ARP",
-          ["IP", "MAC", "Host"],
+          ["IP", "MAC", tr("Узел", "Host", "主机")],
           names.map((c) => [c.ip, c.mac, c.name]),
         );
         add(jump("network/routes"));
@@ -173,7 +173,7 @@ function renderExtra(view, names, title, info, list) {
       case "iptables":
         show(
           "inet fw4",
-          ["Chain", "Policy", "Packets"],
+          [tr("Цепочка", "Chain", "链"), tr("Политика", "Policy", "策略"), tr("Пакеты", "Packets", "数据包")],
           ["input", "forward", "output"].map((k, i) => [
             k,
             opts[k] || ["ACCEPT", "REJECT", "ACCEPT"][i],
@@ -194,7 +194,7 @@ function renderExtra(view, names, title, info, list) {
           tab === "dmesg"
             ? [
                 "Linux " + profile.kernel,
-                "EDMA ready",
+                tr("EDMA готов", "EDMA ready", "EDMA 已就绪"),
                 "ath11k · 2.4 GHz",
                 "ath12k · 5 GHz",
                 "br-lan UP",
@@ -202,7 +202,7 @@ function renderExtra(view, names, title, info, list) {
             : [
                 ...state.logs,
                 "Beam WRT " + profile.version,
-                "System ready",
+                tr("Система готова", "System ready", "系统已就绪"),
                 available,
                 ...names.map((c) => c.name + " DHCP " + c.ip),
               ];
@@ -226,7 +226,7 @@ function renderExtra(view, names, title, info, list) {
             n,
             2 + i + " MB",
             opts["stop" + n] ? "-" : i + ".2%",
-            action(opts["stop" + n] ? "▶ Start" : "Ⅱ Pause", () => {
+            action(opts["stop" + n] ? tr("▶ Запустить", "▶ Start", "▶ 启动") : tr("Ⅱ Пауза", "Ⅱ Pause", "Ⅱ 暂停"), () => {
               opts["stop" + n] = !opts["stop" + n];
               save();
             }),
@@ -339,8 +339,8 @@ function renderExtra(view, names, title, info, list) {
           ]
         : [
             ["strategy", mode, ["Failover", "Balance"]],
-            ["backup", "Backup", ["USB", "Wi-Fi"]],
-            ["interval", "Health check · s", 15],
+            ["backup", tr("Резервный канал", "Backup", "备用线路"), ["USB", "Wi-Fi"]],
+            ["interval", tr("Интервал проверки, с", "Health check · s", "检查间隔（秒）"), 15],
           ];
       box(
         title,
@@ -356,16 +356,16 @@ function renderExtra(view, names, title, info, list) {
         }),
       );
       if (!wan)
-        rules("routing", ["Domain", "Tunnel"], [], ["example.org", "WG"]);
+        rules("routing", [tr("Домен", "Domain", "域名"), tr("Туннель", "Tunnel", "隧道")], [], ["example.org", "WG"]);
       break;
     }
     case "dhcp":
       form(
         [
           ["dhcp", "DHCP", true],
-          ["first", "Start", 100],
-          ["count", "Limit", 150],
-          ["ttl", "Lease", "12h"],
+          ["first", tr("Начало", "Start", "开始"), 100],
+          ["count", tr("Лимит", "Limit", "上限"), 150],
+          ["ttl", tr("Срок аренды", "Lease", "租期"), "12h"],
         ],
         "LAN",
       );
@@ -381,10 +381,10 @@ function renderExtra(view, names, title, info, list) {
       form([
         ["dns", "DNS", "1.1.1.1"],
         ["dns2", "DNS 2", "9.9.9.9"],
-        ["local", "Domain", "lan"],
+        ["local", tr("Домен", "Domain", "域名"), "lan"],
         ["dnssec", "DNSSEC", false],
       ]);
-      rules("hosts", ["Host", "IP"], [], ["nas.lan", "192.0.2.20"]);
+      rules("hosts", [tr("Узел", "Host", "主机"), "IP"], [], ["nas.lan", "192.0.2.20"]);
       break;
     case "switch":
     case "switch-vlan":
@@ -399,7 +399,7 @@ function renderExtra(view, names, title, info, list) {
       );
       rules(
         "vlan",
-        ["VLAN ID", "Tagged", "Untagged"],
+        ["VLAN ID", tr("С тегом", "Tagged", "带标签"), tr("Без тега", "Untagged", "无标签")],
         [["1", "CPU", "LAN1, LAN2"]],
         ["10", "LAN1", "LAN3"],
       );
@@ -407,7 +407,7 @@ function renderExtra(view, names, title, info, list) {
     case "routes":
       rules(
         "routes",
-        [target, "Gateway", "Device", "Metric"],
+        [target, tr("Шлюз", "Gateway", "网关"), tr("Устройство", "Device", "设备"), tr("Метрика", "Metric", "跃点数")],
         [],
         ["203.0.113.0/24", "198.51.100.1", "WAN", "20"],
       );
@@ -415,13 +415,13 @@ function renderExtra(view, names, title, info, list) {
     case "offload":
       form([
         ["ppe", "PPE", true],
-        ["bridge", "PPE bridge", true],
+        ["bridge", tr("Мост PPE", "PPE bridge", "PPE 桥接"), true],
         ["bql", "BQL", true],
         ["aql", "AQL", true],
       ]);
       break;
     case "diagnostics": {
-      const host = input("Host", "example.org"),
+      const host = input(tr("Узел", "Host", "主机"), "example.org"),
         result = E("pre", { class: "simlog" });
       box(
         tr(
@@ -458,11 +458,11 @@ function renderExtra(view, names, title, info, list) {
           ["Web", "443", "192.0.2.20", "443"],
         ],
         rules: [
-          [name, "From", "To", "Action"],
+          [name, tr("Откуда", "From", "来源"), tr("Куда", "To", "目标"), tr("Действие", "Action", "操作")],
           ["Guest", "guest", "lan", "REJECT"],
         ],
         snats: [
-          [name, "Source", target],
+          [name, tr("Источник", "Source", "来源"), target],
           ["LAN", "192.0.2.0/24", "WAN"],
         ],
         ipsets: [
@@ -471,7 +471,7 @@ function renderExtra(view, names, title, info, list) {
         ],
         custom: [
           [name, record],
-          ["Demo", "LAN → WAN"],
+          [tr("Демо", "Demo", "演示"), "LAN → WAN"],
         ],
       };
       if (defs[tab]) rules(tab, defs[tab][0], [], defs[tab][1]);
@@ -488,7 +488,7 @@ function renderExtra(view, names, title, info, list) {
         );
         rules(
           "zones",
-          [name, "Network"],
+          [name, tr("Сеть", "Network", "网络")],
           [
             ["LAN", "br-lan"],
             ["WAN", "pppoe-wan"],
@@ -502,7 +502,7 @@ function renderExtra(view, names, title, info, list) {
     case "package-manager": {
       const src = E("script", { src: "../packages.js" }),
         output = E("div"),
-        search = input("Package", ""),
+        search = input(tr("Пакет","Package","软件包"), ""),
         total = E("small");
       search.placeholder = tr("Найти пакет", "Search packages", "搜索软件包");
       let installed = false,
@@ -712,11 +712,11 @@ function renderExtra(view, names, title, info, list) {
     case "be7000-docker":
       form([
         ["docker", "Docker", true],
-        ["dockerRoot", "Root", "/mnt/usb/docker"],
+        ["dockerRoot", tr("Каталог данных", "Root", "数据目录"), "/mnt/usb/docker"],
       ]);
       rules(
         "stacks",
-        [name, "Image", port],
+        [name, tr("Образ", "Image", "镜像"), port],
         [],
         ["Web", "nginx:alpine", "8080"],
       );
@@ -729,14 +729,14 @@ function renderExtra(view, names, title, info, list) {
       break;
     case "system":
       form([
-        ["hostname", "Hostname", "BeamWRT"],
+        ["hostname", tr("Имя хоста", "Hostname", "主机名"), "BeamWRT"],
         [
           "zone",
-          "Time",
+          tr("Часовой пояс", "Time zone", "时区"),
           ["Europe/Moscow", "UTC", "Asia/Shanghai", "Asia/Almaty"],
         ],
         ["ntp", "NTP", true],
-        ["timeserver", "NTP server", "pool.ntp.org"],
+        ["timeserver", tr("Сервер NTP", "NTP server", "NTP 服务器"), "pool.ntp.org"],
       ]);
       add(info);
       break;
@@ -751,7 +751,7 @@ function renderExtra(view, names, title, info, list) {
         form([
           ["ssh", "SSH", true],
           ["sshport", port, 22],
-          ["iface", "Interface", ["LAN", "VPN"]],
+          ["iface", tr("Интерфейс", "Interface", "接口"), ["LAN", "VPN"]],
         ]);
       else if (tab === "uhttpd")
         form([
@@ -760,7 +760,7 @@ function renderExtra(view, names, title, info, list) {
           ["httpsport", "HTTPS", 443],
         ]);
       else if (tab === "sshkeys" || tab === "repokeys")
-        rules(tab, [name, "ID"], [], ["Demo", "example-01"]);
+        rules(tab, [name, "ID"], [], [tr("Демо", "Demo", "演示"), "example-01"]);
       else
         box(
           title,
@@ -781,7 +781,7 @@ function renderExtra(view, names, title, info, list) {
     case "startup":
       show(
         title,
-        [name, "Auto", ""],
+        [name, tr("Авто","Auto","自动"), ""],
         ["dnsmasq", "network", "firewall", "uhttpd", "cron", "dropbear"].map(
           (n) => [
             n,
@@ -797,12 +797,12 @@ function renderExtra(view, names, title, info, list) {
       );
       break;
     case "crontab":
-      rules("tasks", ["Cron", name], [], ["0 3 * * *", "Backup"]);
+      rules("tasks", ["Cron", name], [], ["0 3 * * *", tr("Резервная копия","Backup","备份")]);
       break;
     case "mounts":
       show(
         title,
-        ["Device", "Mount", "FS"],
+        [tr("Устройство", "Device", "设备"), tr("Точка монтирования", "Mount", "挂载点"), tr("Файловая система", "FS", "文件系统")],
         [
           ["ubi0", "/rom", "squashfs"],
           ["sda1", opts.extroot ? "/overlay" : "/mnt/usb", "ext4"],
@@ -810,7 +810,7 @@ function renderExtra(view, names, title, info, list) {
       );
       rules(
         "mount",
-        ["Device", "Mount", "FS"],
+        [tr("Устройство", "Device", "设备"), tr("Точка монтирования", "Mount", "挂载点"), tr("Файловая система", "FS", "文件系统")],
         [],
         ["sdb1", "/mnt/data", "ext4"],
       );
@@ -818,8 +818,8 @@ function renderExtra(view, names, title, info, list) {
     case "leds":
       form([
         ["led", mode, ["Auto", "Night", "Off"]],
-        ["ledFrom", "Start", "23:00"],
-        ["ledTo", "End", "07:00"],
+        ["ledFrom", tr("Начало", "Start", "开始"), "23:00"],
+        ["ledTo", tr("Конец", "End", "结束"), "07:00"],
       ]);
       break;
     case "storage":
@@ -831,13 +831,13 @@ function renderExtra(view, names, title, info, list) {
       );
       form([
         ["extroot", "Extroot · sda1", false],
-        ["automount", "Auto mount", true],
+        ["automount", tr("Автомонтирование", "Auto mount", "自动挂载"), true],
       ]);
       break;
     case "slots":
       show(
         "A / B",
-        ["Slot", "System", ""],
+        [tr("Слот", "Slot", "槽位"), tr("Система", "System", "系统"), ""],
         [0, 1].map((i) => [
           String(i),
           i ? "Beam WRT " + profile.version : "Stock",
@@ -859,7 +859,7 @@ function renderExtra(view, names, title, info, list) {
         },
       );
       box(
-        "Demo",
+        tr("Демо", "Demo", "演示"),
         E(
           "p",
           {},

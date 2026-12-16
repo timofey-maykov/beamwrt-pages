@@ -74,7 +74,7 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
     : t("Войти или создать профиль", "Sign in or sign up", "登录或注册");
   line.className = "fr-line";
   note.setAttribute("role", "status");
-  privacy.href = "./privacy.html";
+  privacy.href = "./privacy.html"+t("","#english","#chinese");
   privacy.textContent = t(
     "Какие данные сохраняются",
     "Privacy details",

@@ -143,6 +143,12 @@ String.prototype.format = function (...args) {
 };
 const labels = {};
 for (const row of `Crash reports|Отчёты о падениях|崩溃报告
+Switch/VLAN config|Коммутатор и VLAN|交换机与 VLAN
+Auto|Авто|自动
+Night|Ночной|夜间
+Off|Выкл|关闭
+Failover|Переключение на резерв|故障切换
+Balance|Балансировка|负载均衡
 Firewall|Межсетевой экран|防火墙
 General Settings|Общие настройки|基本设置
 Port Forwards|Проброс портов|端口转发
@@ -265,7 +271,7 @@ const check = (id, label, checked) =>
 const yes = t("Включено", "Enabled", "打开"),
   apply = t("Сохранить и применить", "Save & Apply", "保存并应用");
 function persist(message) {
-  state.logs.unshift(new Date().toLocaleTimeString() + "  " + message);
+  state.logs.unshift(new Date().toLocaleTimeString(lang) + "  " + message);
   state.logs = state.logs.slice(0, 12);
   try {
     sessionStorage.setItem(key, JSON.stringify(state));
@@ -303,7 +309,7 @@ function table(head, rows) {
 function renderPage(view) {
   const names = clients.filter((c) => state.on[c.band]);
   const info = section(t("Система", "System", "系统"), [
-    field("Hostname", state.options.hostname || "BeamWRT"),
+    field(t("Имя хоста","Hostname","主机名"), state.options.hostname || "BeamWRT"),
     field(t("Модель", "Model", "型号"), profile.name),
     field(t("Версия", "Version", "版本"), "Beam WRT " + profile.version),
     field("Linux", profile.kernel),
@@ -312,7 +318,7 @@ function renderPage(view) {
   ]);
   const list = section(routes.get("admin/status/clients"), [
     table(
-      ["Host", "IP", "Wi-Fi", "RSSI"],
+      [t("Узел","Host","主机"), "IP", "Wi-Fi", "RSSI"],
       names.map((c) => [c.name, c.ip, bands[c.band], c.signal + " dBm"]),
     ),
   ]);
@@ -402,7 +408,7 @@ function start(menu, overview) {
       },
       [
         E("h1", { class: arr ? "ar-name" : "" }, arr ? "" : "Beam WRT"),
-        E("p", {}, "OpenWrt · LuCI · Demo"),
+        E("p", {}, "OpenWrt · LuCI · "+t("Демо","Demo","演示")),
         E(
           "button",
           { class: arr ? "ar-primary" : "nb-login-submit", type: "submit" },
@@ -458,6 +464,9 @@ function start(menu, overview) {
   document.body.append(
     document.querySelector("#shell").content.cloneNode(true),
   );
+  for (const [key,label] of [["Navigation",t("Навигация","Navigation","导航")],["Breadcrumb",t("Путь к странице","Breadcrumb","面包屑导航")]]) {
+    document.querySelector('[aria-label="'+key+'"]')?.setAttribute("aria-label",label);
+  }
   const view = document.querySelector("#view");
   document.querySelector(arr ? ".ar-emblem" : ".nb-brand").href = url(home);
   if (path === home) {

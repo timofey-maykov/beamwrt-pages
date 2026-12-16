@@ -933,3 +933,33 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .public-profile [role=status]:not(:empty) {padding:10px 0;font-weight:700;color:var(--ink)}
 .commons .fr-meta button.person-link {padding:0;background:none;font-size:inherit;color:var(--blue)}
 .commons .post-signature {padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.bb-access small.bb-help {white-space:pre-line;color:var(--muted);line-height:1.6}
+.bb-access progress {width:100%;height:8px;accent-color:var(--blue)}
+.bb-access [role=status] {font-weight:600}
+.watch-topic,.alert-box [data-watches] div>div {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.watch-topic {margin:6px 0 14px}
+.watch-topic a,.alert-box [data-watches] a {font-size:14px;color:var(--blue);overflow-wrap:anywhere}
+.watch-topic button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
+.alert-box output:not(:empty) {background:var(--blue);color:var(--panel);padding:2px 8px;border-radius:14px;font-size:13px}
+.alert-box .alert-content {display:grid;gap:14px;padding:0 0 18px;min-width:0}
+.alert-box [hidden],.alert-box [role=status]:empty {display:none!important}
+.alert-box [data-prefs] {display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:14px;justify-items:start}
+.alert-box [data-prefs] label {display:flex;align-items:center;gap:10px;min-height:32px;cursor:pointer}
+.alert-box input[type=checkbox] {width:19px;height:19px;min-height:0;accent-color:var(--blue);margin:0;flex:none}
+.alert-box small {color:var(--muted);font-size:13px;line-height:1.5}
+.alert-box button {font-size:14px;white-space:normal}
+.alert-box [data-watches] div>div {border-top:1px solid var(--line);padding:10px 0}
+.alert-box [data-items] a {display:grid;gap:6px;padding:12px;border-left:3px solid transparent;overflow-wrap:anywhere;justify-items:start}
+.alert-box [data-items] a.unread {background:color-mix(in srgb,var(--blue) 7%,transparent);border-color:var(--blue)}
+
+.mod-dialog {width:min(680px,94vw);max-height:88dvh;overflow:auto;background:var(--bg,Canvas);color:var(--text,CanvasText);border:1px solid currentColor;border-radius:20px;padding:clamp(14px,3vw,28px)}
+.mod-dialog::backdrop {background:#08132499}
+.mod-dialog .fr-line:first-child {justify-content:space-between}
+.mod-dialog form:not(.mod-form) .bb-access a[href="#community/profile"] {display:none}
+.mod-form {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px;align-items:end;margin-block:20px}
+.mod-form label:not([hidden]),.mod-dialog label:not([hidden]) {display:grid;gap:6px;min-width:0}
+.mod-form :is(input,select,textarea),.mod-dialog input {width:100%;min-width:0}
+.mod-form label:has(textarea) {grid-column:1/-1}
+.mod-item,[data-reputation] {border-inline-start:3px solid currentColor;padding:8px 14px;overflow-wrap:anywhere;margin-block:12px}
+.rep {display:inline-flex;align-items:center;gap:.35em}
+.rep button[aria-pressed=true] {background:#245cc5;color:white}

@@ -33,7 +33,7 @@ function ranked(rows, q) {
   if (!words.length) return rows;
   const scores = new Map();
   for (const d of rows) {
-    const text = d.text.toLowerCase(),
+    const text = ((d.summary || "") + " " + d.text).toLowerCase(),
       title = d.title.toLowerCase();
     const points = words.map((w) =>
       d.slug === "storage" && w === "extroot"
@@ -101,6 +101,7 @@ export async function render(root, { device, args, lang, t, link, icon }) {
    page
      ? `<h1>${esc(page.title)}</h1>
  <a class="rd-source" href="${page.source}">GitHub ↗ · ${page.lang.toUpperCase()}</a>
+ ${page.lang===lang ? "" : '<p class="rd-note">'+esc(page.summary||"")+" "+t("Язык оригинала","Original language","原文语言")+" · "+page.lang.toUpperCase()+"</p>"}
  <div class="rd-body" lang="${page.lang}">${page.body}</div>`
      : slug
        ? "<h1>" + missing + "</h1>"
@@ -145,9 +146,8 @@ export async function render(root, { device, args, lang, t, link, icon }) {
             "<section>" +
             row(d) +
             "<p>" +
-            (start ? "…" : "") +
-            esc(d.text.slice(start, start + 165)) +
-            "…</p></section>"
+            (d.summary ? esc(d.summary) : (start ? "…" : "") + esc(d.text.slice(start, start + 165)) + "…") +
+            "</p></section>"
           );
         })
         .join("") +

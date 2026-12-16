@@ -1,3 +1,5 @@
+import {trackAlerts} from "./alerts.js";
+import { packageText } from "./package-labels.js";
 import {capturePair,devicePanel} from "./paired.js";
 capturePair();
 import {
@@ -166,7 +168,7 @@ function chrome(route) {
   $("footer").innerHTML = `<div class="wrap site-foot">
     <div class="foot-mark">${logo}<a href="${repo()}">${icon("github")} GitHub</a></div>
     ${groups.map((g,i)=>group(g,i===3?`<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a>`:"")).join("")}
-    <div class="legal"><a href="./privacy.html">${t("Конфиденциальность","Privacy","隐私")}</a></div>
+    <div class="legal"><a href="./privacy.html${t("","#english","#chinese")}">${t("Конфиденциальность","Privacy","隐私")}</a></div>
   </div>`;
   const account=$("#account")
   if(account.origin===location.origin){
@@ -271,7 +273,7 @@ function search() {
     if (n !== seq || !modal.open) return;
     const g = (guides.value || []).slice(0, 5),
       pkgs = (items.value || [])
-        .filter((x) => x.name.toLowerCase().includes(q))
+        .filter((x) => x.name.toLowerCase().includes(q) || packageText(x,lang).toLowerCase().includes(q))
         .sort(
           (a, b) =>
             Number(b.name.toLowerCase() === q) -
@@ -279,10 +281,10 @@ function search() {
         )
         .slice(0, 5);
     const docs = g
-      .map((x) => row("docs/" + x.slug, x.title, names.docs, "book-open"))
+      .map((x) => row("docs/" + x.slug, x.title, names.docs + (x.lang===lang ? "" : " · "+x.lang.toUpperCase()), "book-open"))
       .join("");
     const shop = pkgs
-      .map((x) => row("store/" + x.name, x.name, x.description, "package"))
+      .map((x) => row("store/" + x.name, x.name, packageText(x,lang), "package"))
       .join("");
     const pages = Object.keys(names)
       .filter((k) => (k + " " + names[k]).toLowerCase().includes(q))
@@ -312,6 +314,7 @@ function showProfile(handle) {
   account.title="@"+handle
   account.removeAttribute("aria-haspopup")
   account.onclick=null
+  trackAlerts(account,handle,t,controller.signal);
 }
 function devices() {
   return models

@@ -1452,3 +1452,5 @@ footer {padding:0}
   .page .path:has(a:nth-of-type(2)) > a:first-child,.page .path:has(a:nth-of-type(2)) > svg:first-of-type {display:none}
   .page > h1 {margin:12px 0 20px}
 }
+header #account {position:relative}
+header .notice-count {position:absolute;top:-8px;right:-6px;min-width:20px;height:20px;padding:0 4px;display:grid;place-items:center;background:#bc3245;color:#fff;border-radius:12px;font-size:11px;line-height:1;font-weight:800}
