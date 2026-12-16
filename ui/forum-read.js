@@ -39,7 +39,7 @@ async function read(payload, signal) {
   const backup = new Promise((resolve) => {
     timer = setTimeout(async () => {
       try {
-        const { action, kind, key, offset, search, status, top } = payload;
+        const { action, kind, key, offset, search, status, top, anchor, after } = payload;
         const response = await fetch(
           "https://community.beamwrt.cc/public/community",
           {
@@ -52,7 +52,7 @@ async function read(payload, signal) {
               action,
               kind,
               key,
-              offset,
+              offset, anchor, after,
               search,
               status,
               top,

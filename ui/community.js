@@ -1,3 +1,4 @@
+import {pager, bindPages, reading} from "./forum-pages.js";
 import { voterId, forumRead } from "./forum-read.js";
 import { media, reactions } from "./media.js";
 import { passwordPanel } from "./password.js";
@@ -75,8 +76,11 @@ export async function community(
     : idea
       ? t("Предложить идею", "Suggest an idea", "提出建议")
       : t("Начать обсуждение", "Start discussion", "发起讨论");
+  const size = key ? 30 : poll ? 5 : 15;
+  const listPage = args[1] === "page" && /^\d{1,7}$/.test(args[2]) ? Math.max(1, Number(args[2])) : 1;
+  let stopReading;
   let id,
-    offset = key && /^\d{1,7}$/.test(args[2]) ? Number(args[2]) : 0,
+    offset = key && /^\d{1,7}$/.test(args[2]) ? Number(args[2]) : (listPage - 1) * size,
     busy = false,
     admin = false;
   id = voterId();
@@ -103,6 +107,31 @@ export async function community(
     compose = $("[data-compose]");
   const owner = $("[data-owner]");
 
+  if (filter && args[1] === "page") {
+    const values = new URLSearchParams(args[3]);
+    for (const field of filter.elements)
+      if (field.name && values.has(field.name)) field.value = values.get(field.name).slice(0,90);
+  }
+  const pageUrl = n => {
+    if (key) return path + "/" + key + "/" + (n-1)*size;
+    const params = new URLSearchParams();
+    if (filter) for (const [k,v] of new FormData(filter)) if(v) params.set(k,v);
+    return path + (n===1 && !params.size ? "" : "/page/" + n + (params.size ? "/" + encodeURIComponent(params.toString()) : ""));
+  };
+  function resetPage() {
+    offset = 0;
+    window.history.replaceState(null,"",pageUrl(1));
+    execute();
+  }
+  function resume(row) {
+    if (manage || key || !row.latest) return "";
+    const last = reading(handle, row.id).last();
+    const base = path + "/" + row.id + "/0/";
+    const read = last ? `<a class="pg-last" href="${base}${last}">${t("Последнее прочитанное","Last read","上次阅读")}</a>` : "";
+    const next = last < row.latest ? `<a class="pg-new" href="${base}${last}/unread">${t("Первое непрочитанное","First unread","首条未读")} ↓</a>` : "";
+    return read + next;
+  }
+
   function options(current) {
     return Object.entries(statuses)
       .filter(([k]) => idea || ["open", "closed"].includes(k))
@@ -128,7 +157,7 @@ export async function community(
  <small>${poll ? t("Предыдущий опрос закроется, результаты сохранятся", "Previous poll will close and keep its results", "上一次投票将结束，保留结果") : privacy}</small>
  <div class="fr-line"><button class="btn primary">${t("Опубликовать", "Publish", "发布")}</button>${reply ? "" : button("cancel", t("Отмена", "Cancel", "取消"))}</div></form>`;
   }
-  function card(row, reply = false) {
+  function card(row, reply = false, index = 0) {
     const by = row.admin
       ? "@itnitro · " + t("Автор проекта", "Maintainer", "项目作者")
       : /^[a-f0-9]{8}$/.test(row.author)
@@ -145,13 +174,13 @@ export async function community(
         esc(initial) +
         "</span>";
     return `<article class="fr-card" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
- ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time></div>
+ ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
  ${key && !row.hidden && !threadData.hidden ? media(row, reply ? row.id : 0, t, !handle || threadData.status === "closed", esc) : ""}
  <div class="fr-line">
  ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
- ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>` : ""}
+ ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>${resume(row)}` : ""}
  ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
  ${admin && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${options(row.status)}</select>` : ""}
  ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
@@ -261,6 +290,10 @@ export async function community(
           root
             .querySelector('[data-editor="' + payload.action + '"]')
             ?.forumEditor?.clear();
+        if (payload.action === "reply" && result.id) {
+          location.hash = path + "/" + key + "/0/" + result.id;
+          return;
+        }
         if (payload.action === "new") {
           location.hash = path + "/" + result.id;
           return;
@@ -278,6 +311,8 @@ export async function community(
           kind,
           key,
           offset,
+          ...(key && !payload && /^\d+$/.test(args[3])
+            ? { [args[4] === "unread" ? "after" : "anchor"]: Number(args[3]) } : {}),
           search: f.search,
           status: f.status,
           hiddenOnly: f.visibility === "hidden",
@@ -311,6 +346,11 @@ export async function community(
         showLogin(admin, handle);
       }
       rows = data.rows;
+      if (key && Number.isSafeInteger(data.offset)) offset = data.offset;
+      if (!key && offset && !rows.length) {
+        location.replace(pageUrl(1));
+        return;
+      }
       if (admin || manage) forgetRecent();
       else if (
         !profile &&
@@ -364,17 +404,21 @@ export async function community(
           return;
         }
         html =
-          `<a href="${path}">← ${tabs[kind]}</a>` +
+          (manage ? `<a href="${path}">← ${tabs[kind]}</a>` : "") +
           card(thread) +
           `<h3>${t("Ответы", "Replies", "回复")}</h3>` +
-          rows.map((r) => card(r, true)).join("");
+          rows.map((r,i) => card(r, true, i)).join("");
         if (handle && thread.status !== "closed" && !thread.hidden)
           html += editor(true);
       } else html = rows.map((r) => card(r)).join("");
-      list.innerHTML =
+      const pages = pager(t,data.total || 0,offset,size,pageUrl);
+      stopReading?.();
+      list.innerHTML = pages +
         (html ||
           `<div class="fr-card">${offset || f.search || f.status || f.visibility ? t("Ничего не найдено", "No results", "没有结果") : idea ? t("Пока нет идей, предложите первую", "Start by suggesting an idea", "提出第一个建议") : t("Начните обсуждение, здесь пока нет тем", "No topics yet, start the first one", "暂无讨论，欢迎发起话题")}</div>`) +
-        `<div class="fr-line">${offset ? button("prev", t("Назад", "Previous", "上一页")) : ""}${data.more ? button("next", t("Дальше", "Next", "下一页")) : ""}</div>`;
+        pages;
+      bindPages(list,pageUrl);
+      if (key && !data.recovery) stopReading = reading(handle,key).watch(list,signal);
       if (
         draft &&
         payload?.action !== "reply" &&
@@ -393,8 +437,10 @@ export async function community(
         next.dataset.author = handle || "";
         mount(next);
       }
-      if (!payload && /^\d+$/.test(args[3])) {
-        const target = list.querySelector('[data-post="' + args[3] + '"]');
+      if (!payload && key && /^\d+$/.test(args[3])) {
+        const focus = data.focus || (args[4] === "unread" ? 0 : Number(args[3]));
+        if (focus && !data.recovery) window.history.replaceState(null,"",pageUrl(1+offset/size)+"/"+focus);
+        const target = list.querySelector('[data-post="' + focus + '"]');
         target?.classList.add("bb-target");
         target?.scrollIntoView({ block: "center" });
       }
@@ -460,8 +506,7 @@ export async function community(
       if (!form.matches("[data-editor],[data-filter]")) return;
       e.preventDefault();
       if (form === filter) {
-        offset = 0;
-        return execute();
+        return resetPage();
       }
       const d = Object.fromEntries(new FormData(form)),
         action = form.dataset.editor;
@@ -514,8 +559,7 @@ export async function community(
           key: +e.target.dataset.status,
         });
       else if (filter?.contains(e.target) && e.target.matches("select")) {
-        offset = 0;
-        execute();
+        resetPage();
       }
     },
     { signal },
@@ -593,8 +637,7 @@ export async function community(
         compose.innerHTML = "";
         return;
       }
-      if (act === "prev" || act === "next")
-        offset += (act === "next" ? 1 : -1) * (poll ? 5 : key ? 30 : 15);
+
       if (
         act === "close" &&
         !confirm(t("Завершить опрос?", "Close poll?", "结束投票？"))
@@ -662,7 +705,10 @@ export async function community(
     line.querySelector("p").textContent = tabs[kind];
     line.append($("[data-act=reload]"));
     top.remove();
-    if (key) line.querySelector("p").hidden = true;
+    if (key) {
+      line.querySelector("p").hidden = true;
+      line.insertAdjacentHTML("afterbegin", `<a href="${path}">← ${tabs[kind]}</a>`);
+    }
     if (filter) {
       filter.querySelector("input").autocomplete = "off";
       filter.querySelector("button").classList.add("run-search");
@@ -680,6 +726,16 @@ export async function community(
     confirmed = false;
   function showLogin(isAdmin, username, info) {
     if (manage || signal.aborted) return;
+    // A signed-in forum response also works when the methods lookup was delayed.
+    const account = document.querySelector("#account");
+    if (username && account?.origin === location.origin && account.querySelector("b")) {
+      const label = t("Профиль","Profile","个人资料");
+      account.querySelector("b").textContent = label;
+      account.setAttribute("aria-label",label+" @"+username);
+      account.title = "@"+username;
+      account.removeAttribute("aria-haspopup");
+      account.onclick = null;
+    }
     const key = (isAdmin ? "owner/" : "member/") + (username || "");
     if (rendered === key) return;
     rendered = key;
@@ -793,13 +849,11 @@ export async function community(
                 `<a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}"><small>${new Date(r.created * 1000).toLocaleString(lang)}</small><b>${esc(r.title)} ↗</b><span class="fr-preview">${esc(r.body.slice(0, 140))}</span></a>`,
             )
             .join("") || t("Здесь пока пусто", "Nothing here yet", "暂无消息");
-        const page = (n, title) =>
-          `<button type="button" class="btn" data-section="${section}" data-offset="${n}">${title}</button>`;
-        box.insertAdjacentHTML(
-          "beforeend",
-          (offset ? page(offset - 15, t("Назад", "Previous", "上一页")) : "") +
-            (data.more ? page(offset + 15, t("Дальше", "Next", "下一页")) : ""),
-        );
+        const url = n => "#community/profile/"+section+"/"+n;
+        const controls = pager(t,data.total,offset,15,url);
+        box.insertAdjacentHTML("afterbegin", controls);
+        box.insertAdjacentHTML("beforeend", controls);
+        bindPages(box,url);
       } catch {
         if (seq === generation)
           box.textContent = t(
@@ -827,11 +881,15 @@ export async function community(
       history.open = true;
     }
     history.ontoggle = () => {
-      if (history.open) load();
+      if (history.open) load(profile && Object.hasOwn(labels,args[1]) ? args[1] : "mine",
+        profile && /^\d{1,7}$/.test(args[2]) ? Math.max(0,Number(args[2])-1)*15 : 0);
     };
     history.onclick = (e) => {
       const b = e.target.closest("[data-section]");
-      if (b) load(b.dataset.section, Number(b.dataset.offset) || 0);
+      if (b) {
+        if(profile) window.history.replaceState(null,"","#community/profile/"+b.dataset.section+"/1");
+        load(b.dataset.section);
+      }
     };
   }
   if (!profile && !manage && !key && !poll && !offset) restoreRecent();
