@@ -892,14 +892,20 @@ function renderExtra(view, names, title, info, list) {
         jump("status/logs/dmesg"),
       );
       break;
-    case "credits":
-      box(
-        "Beam WRT",
-        "Timofey Maykov · OpenWrt · LuCI",
-        E("p", {}, profile.repo),
-        jump("system/be7000-update"),
-      );
+    case "credits": {
+      const output = E("div", {role:"status"}, tr("Загрузка…", "Loading…", "加载中…"));
+      view.append(output);
+      import("../credits.js?v=" + profile.credits).then(({default: renderCredits}) => {
+        output.removeAttribute("role");
+        output.replaceChildren(renderCredits(profile.version));
+      }).catch(() => {
+        output.replaceChildren(
+          tr("Не удалось загрузить благодарности", "Could not load credits", "无法加载致谢页面"),
+          action(tr("Повторить", "Retry", "重试"), () => location.reload()),
+        );
+      });
       break;
+    }
     case "be7000-update":
     case "flash": {
       const status = E(
