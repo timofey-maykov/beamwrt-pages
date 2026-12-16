@@ -1,3 +1,4 @@
+import {pollView} from "./polls.js";
 import {pager, bindPages, reading} from "./forum-pages.js";
 import { voterId, forumRead } from "./forum-read.js";
 import { media, reactions } from "./media.js";
@@ -151,10 +152,10 @@ export async function community(
   function editor(reply = false) {
     const title = t("Заголовок", "Title", "标题"),
       body = t("Сообщение", "Message", "正文");
-    return `<form class="fr-card" data-editor="${reply ? "reply" : poll ? "publish" : "new"}"><strong>${reply ? t("Ваш ответ", "Your reply", "回复") : create}</strong>
- ${reply ? "" : `<label>${poll ? t("Вопрос", "Question", "问题") : title}<input required name="title" minlength="5" maxlength="100"></label>`}
- <label>${poll ? t("От 2 до 8 вариантов, каждый с новой строки", "2 to 8 options, one per line", "每行一个选项，共 2 至 8 项") : body}<textarea required name="body" rows="4" minlength="${reply ? 1 : poll ? 3 : 5}" maxlength="2000"></textarea></label>
- <small>${poll ? t("Предыдущий опрос закроется, результаты сохранятся", "Previous poll will close and keep its results", "上一次投票将结束，保留结果") : privacy}</small>
+    return `<form class="fr-card" data-editor="${reply ? "reply" : "new"}"><strong>${reply ? t("Ваш ответ", "Your reply", "回复") : create}</strong>
+ ${reply ? "" : `<label>${title}<input required name="title" minlength="5" maxlength="100"></label>`}
+ <label>${body}<textarea required name="body" rows="4" minlength="${reply ? 1 : 5}" maxlength="2000"></textarea></label>
+ <small>${privacy}</small>
  <div class="fr-line"><button class="btn primary">${t("Опубликовать", "Publish", "发布")}</button>${reply ? "" : button("cancel", t("Отмена", "Cancel", "取消"))}</div></form>`;
   }
   function card(row, reply = false, index = 0) {
@@ -186,23 +187,8 @@ export async function community(
  ${admin ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
  </div></article>`;
   }
-  function ballot(p) {
-    const total = p.votes.reduce((a, b) => a + b.n, 0);
-    return `<article class="fr-card"><div class="fr-line fr-meta">${p.closed ? t("Архив", "Closed", "已结束") : t("Идёт голосование", "Active", "进行中")} · ${t("Голосов", "Votes", "票数")} ${total}
- ${admin && !p.closed ? button("close", t("Завершить", "Close poll", "结束投票"), p.id) : ""}</div>
- <h3>${p.id === 1 ? t("Что сделать дальше?", "What should we work on next?", "下一步做什么？") : esc(p.title)}</h3><div class="poll">${p.options
-   .map((v, i) => {
-     const vote = p.votes.find((r) => r.choice === v),
-       n = vote?.n || 0;
-     return button(
-       "vote",
-       `<span>${vote?.mine ? "✓ " : ""}${esc(p.id === 1 ? labels[v] : v)}</span><b>${n}</b>`,
-       p.id,
-       `data-option="${i}" aria-pressed="${!!vote?.mine}" style="--share:${total ? (100 * n) / total : 0}%" ${p.closed || manage || !handle ? "disabled" : ""}`,
-     );
-   })
-   .join("")}</div></article>`;
-  }
+  const ballots = poll ? pollView({t,esc,labels}) : null;
+  if (poll) list.classList.add("poll-list");
   async function api(payload, retry = true) {
     if (!manage && ["list", "detail", "polls"].includes(payload.action))
       return forumRead({ ...payload, id }, signal);
@@ -301,6 +287,7 @@ export async function community(
         if (payload.action === "publish") {
           compose.innerHTML = "";
           offset = 0;
+          window.history.replaceState(null,"",path);
         }
       }
       const f = filter ? Object.fromEntries(new FormData(filter)) : {};
@@ -381,12 +368,12 @@ export async function community(
       }
 
       $('[data-act="new"]').hidden = !handle || !!key || (poll && !admin);
-      join.hidden = !!handle || manage || !!data.recovery;
+      join.hidden = poll || !!handle || manage || !!data.recovery;
       if (!handle) compose.replaceChildren();
       const previous = $('[data-editor="reply"]');
       const draft = previous?.querySelector("textarea")?.value;
       let html = "";
-      if (poll) html = rows.map(ballot).join("");
+      if (poll) html = ballots.render(rows,{admin,manage,handle,offset});
       else if (key) {
         const thread = (threadData = data.thread);
         people = [
@@ -413,10 +400,12 @@ export async function community(
       } else html = rows.map((r) => card(r)).join("");
       const pages = pager(t,data.total || 0,offset,size,pageUrl);
       stopReading?.();
+      const prior = ballots?.snapshot(list);
       list.innerHTML = pages +
         (html ||
           `<div class="fr-card">${offset || f.search || f.status || f.visibility ? t("Ничего не найдено", "No results", "没有结果") : idea ? t("Пока нет идей, предложите первую", "Start by suggesting an idea", "提出第一个建议") : t("Начните обсуждение, здесь пока нет тем", "No topics yet, start the first one", "暂无讨论，欢迎发起话题")}</div>`) +
         pages;
+      ballots?.animate(list,prior);
       bindPages(list,pageUrl);
       if (key && !data.recovery) stopReading = reading(handle,key).watch(list,signal);
       if (
@@ -447,7 +436,7 @@ export async function community(
       note.textContent = data.recovery
         ? t("Проверяем вход…", "Checking sign-in…", "正在检查登录状态…")
         : saved
-          ? t("Сохранено", "Saved", "已保存")
+          ? payload?.action === "vote" ? t("Голос учтён","Vote saved","已投票") : t("Сохранено", "Saved", "已保存")
           : "";
     } catch (e) {
       if (list.dataset.recent && !payload) {
@@ -511,15 +500,14 @@ export async function community(
       const d = Object.fromEntries(new FormData(form)),
         action = form.dataset.editor;
       if (action === "publish") {
-        d.options = d.body
-          .split("\n")
-          .map((x) => x.trim())
-          .filter(Boolean);
-        delete d.body;
+        delete d.option;
+        d.options = new FormData(form).getAll("option")
+          .map((x) => x.trim());
+
         if (
           d.options.length < 2 ||
           d.options.length > 8 ||
-          d.options.some((o) => o.length > 80) ||
+          d.options.some((o) => !o || o.length > 80) ||
           new Set(d.options.map((o) => o.toLowerCase())).size !==
             d.options.length
         ) {
@@ -532,7 +520,6 @@ export async function community(
         }
       }
       if (
-        manage &&
         action === "publish" &&
         !confirm(
           t(
@@ -601,8 +588,11 @@ export async function community(
       }
       if (act === "new") {
         if (!compose.firstChild) {
-          compose.innerHTML = editor();
-          mount(compose.querySelector("form"));
+          if (poll) ballots.compose(compose);
+          else {
+            compose.innerHTML = editor();
+            mount(compose.querySelector("form"));
+          }
         }
         compose.querySelector("input").focus();
         return;
@@ -643,6 +633,8 @@ export async function community(
         !confirm(t("Завершить опрос?", "Close poll?", "结束投票？"))
       )
         return;
+      if (act === "join-poll") return document.querySelector("#account")?.click();
+      if (act === "pick") return ballots.pick(b);
       if (act === "vote")
         return execute({
           action: act,
@@ -894,4 +886,24 @@ export async function community(
   }
   if (!profile && !manage && !key && !poll && !offset) restoreRecent();
   if (!profile) await execute();
+  if (poll && !manage && !offset && !signal.aborted) {
+    // Refresh only an idle poll. Never interrupt a choice or an open archive.
+    const idle = () => !busy && !signal.aborted && !document.hidden &&
+      !compose.firstChild && !list.contains(document.activeElement) &&
+      !list.querySelector('details[open],[data-act="vote"]:enabled') &&
+      !document.querySelector("dialog[open]");
+    let pending=false;
+    const timer = setInterval(async () => {
+      if (pending || !idle()) return;
+      const seq=generation;
+      pending=true;
+      try {
+        const data=await api({action:"polls",kind,offset});
+        if (!data.recovery && idle() && seq===generation &&
+          JSON.stringify(data.rows)!==JSON.stringify(rows)) await execute(null,data);
+      } catch { /* Keep the last successful result during an outage. */ }
+      finally {pending=false}
+    },45000);
+    signal.addEventListener("abort",()=>clearInterval(timer),{once:true});
+  }
 }
