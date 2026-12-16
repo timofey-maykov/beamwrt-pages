@@ -45,20 +45,6 @@ const channels = [
 ];
 function renderExtra(view, names, title, info, list) {
   const route = path.slice(6);
-  if (
-    (route === "services/hybrid-failover" &&
-      opts["appHybrid Failover"] === false) ||
-    (route === "services/be7000-docker" && opts.appDocker === false)
-  ) {
-    view.append(
-      E(
-        "a",
-        { class: "cbi-button", href: url("admin/services/be7000-addons") },
-        t("Установить в Дополнениях", "Install from Add-ons", "前往扩展安装"),
-      ),
-    );
-    return true;
-  }
   const [group, part, tab] = route.split("/");
   if (["overview", "clients"].includes(part) || route === "network/wireless")
     return false;
@@ -215,23 +201,6 @@ function renderExtra(view, names, title, info, list) {
             .join("\n"));
         search.oninput();
         box(tab === "dmesg" ? "dmesg" : "logread", search, pre);
-        break;
-      }
-      case "processes": {
-        show(
-          title,
-          ["PID", name, "RAM", "CPU", ""],
-          ["netifd", "dnsmasq", "uhttpd", "hostapd", "logd"].map((n, i) => [
-            String(421 + i),
-            n,
-            2 + i + " MB",
-            opts["stop" + n] ? "-" : i + ".2%",
-            action(opts["stop" + n] ? tr("▶ Запустить", "▶ Start", "▶ 启动") : tr("Ⅱ Пауза", "Ⅱ Pause", "Ⅱ 暂停"), () => {
-              opts["stop" + n] = !opts["stop" + n];
-              save();
-            }),
-          ]),
-        );
         break;
       }
       case "channel_analysis": {
@@ -412,14 +381,6 @@ function renderExtra(view, names, title, info, list) {
         ["203.0.113.0/24", "198.51.100.1", "WAN", "20"],
       );
       break;
-    case "offload":
-      form([
-        ["ppe", "PPE", true],
-        ["bridge", tr("Мост PPE", "PPE bridge", "PPE 桥接"), true],
-        ["bql", "BQL", true],
-        ["aql", "AQL", true],
-      ]);
-      break;
     case "diagnostics": {
       const host = input(tr("Узел", "Host", "主机"), "example.org"),
         result = E("pre", { class: "simlog" });
@@ -498,7 +459,6 @@ function renderExtra(view, names, title, info, list) {
       }
       break;
     }
-    case "beam-store":
     case "package-manager": {
       const src = E("script", { src: "../packages.js" }),
         output = E("div"),
@@ -509,9 +469,9 @@ function renderExtra(view, names, title, info, list) {
         offset = 0;
       const update = () => {
         const rows = catalogRows.filter(
-          ([pkg, , ready]) =>
-            (!installed || state.packages.includes(pkg)) &&
-            (part === "beam-store" ||
+          ([pkg, , ready, , , ,base]) =>
+            (!installed || base || state.packages.includes(pkg)) &&
+            (base ||
               ready ||
               state.built?.includes(pkg) ||
               state.packages.includes(pkg)) &&
@@ -528,11 +488,11 @@ function renderExtra(view, names, title, info, list) {
         output.replaceChildren(
           ...rows
             .slice(offset, offset + 12)
-            .map(([pkg, version, ready, allowed, size, deps]) => {
+            .map(([pkg, version, ready, allowed, size, deps,base]) => {
               ready = ready || state.built?.includes(pkg);
-              const has = state.packages.includes(pkg);
+              const has = base || state.packages.includes(pkg);
               const button = action(
-                has
+                base ? tr("В образе","Built in","已内置") : has
                   ? del
                   : ready
                     ? tr("Установить", "Install", "安装")
@@ -558,7 +518,7 @@ function renderExtra(view, names, title, info, list) {
                   persist("+ " + pkg);
                 },
               );
-              button.disabled = !has && !allowed && !ready;
+              button.disabled = base || (!has && !allowed && !ready);
               return E("div", { class: "pkgrow" }, [
                 E("div", {}, [
                   E("strong", {}, pkg),
@@ -624,109 +584,6 @@ function renderExtra(view, names, title, info, list) {
       document.head.append(src);
       break;
     }
-    case "be7000-addons":
-    case "plugins": {
-      const enabled = tr("Включить", "Enable", "启用");
-      const port = tr("Порт", "Port", "端口");
-      const configs = {
-        OpenVPN: [
-          ["vpnProto", tr("Протокол", "Protocol", "协议"), ["UDP", "TCP"]],
-          ["vpnPort", port, 1194],
-        ],
-        AmneziaWG: [
-          ["awgPort", port, 51820],
-          ["awgMtu", "MTU", 1420],
-        ],
-        roamd: [
-          [
-            "roamSignal",
-            tr("Порог сигнала", "Signal threshold", "信号阈值"),
-            ["-75 dBm", "-70 dBm", "-80 dBm"],
-          ],
-        ],
-        "AdGuard Home": [
-          [
-            "aghFilter",
-            tr("Фильтрация DNS", "DNS filtering", "DNS 过滤"),
-            true,
-          ],
-          ["aghStats", tr("Статистика", "Statistics", "统计"), false],
-        ],
-        Netdata: [
-          ["netPort", port, 19999],
-          [
-            "netInterval",
-            tr("Интервал, с", "Interval, s", "间隔（秒）"),
-            ["1", "5", "10"],
-          ],
-        ],
-        Vantage: [
-          [
-            "vantageRefresh",
-            tr("Обновление, с", "Refresh, s", "刷新（秒）"),
-            ["5", "10", "30"],
-          ],
-        ],
-      };
-      const apps = [
-        "Hybrid Failover",
-        "Docker",
-        "OpenVPN",
-        "AmneziaWG",
-        "roamd",
-        "AdGuard Home",
-        "Netdata",
-        "Vantage",
-      ];
-      show(
-        title,
-        [name, ""],
-        apps.map((n) => {
-          const has =
-            opts["app" + n] ?? (n === "Hybrid Failover" || n === "Docker");
-          return [
-            n,
-            action(has ? del : tr("Установить", "Install", "安装"), () => {
-              opts["app" + n] = !has;
-              if (n === "Hybrid Failover") state.hf = !has;
-              persist(n + (has ? " −" : " +"));
-            }),
-          ];
-        }),
-      );
-      for (const [app, rows] of Object.entries(configs)) {
-        if (opts["app" + app])
-          form(
-            [["enabled" + app.replaceAll(" ", ""), enabled, false], ...rows],
-            app,
-          );
-      }
-      for (const [app, page] of [
-        ["Docker", "be7000-docker"],
-        ["Hybrid Failover", "hybrid-failover"],
-      ]) {
-        if (opts["app" + app] !== false) add(jump("services/" + page, app));
-      }
-      break;
-    }
-    case "be7000-docker":
-      form([
-        ["docker", "Docker", true],
-        ["dockerRoot", tr("Каталог данных", "Root", "数据目录"), "/mnt/usb/docker"],
-      ]);
-      rules(
-        "stacks",
-        [name, tr("Образ", "Image", "镜像"), port],
-        [],
-        ["Web", "nginx:alpine", "8080"],
-      );
-      break;
-    case "nfc":
-      form([
-        ["nfc", "NFC", false],
-        ["nfcBand", "Wi-Fi", state.ssid],
-      ]);
-      break;
     case "system":
       form([
         ["hostname", tr("Имя хоста", "Hostname", "主机名"), "BeamWRT"],
@@ -778,27 +635,6 @@ function renderExtra(view, names, title, info, list) {
           }),
         );
       break;
-    case "startup":
-      show(
-        title,
-        [name, tr("Авто","Auto","自动"), ""],
-        ["dnsmasq", "network", "firewall", "uhttpd", "cron", "dropbear"].map(
-          (n) => [
-            n,
-            action(opts["svc" + n] === false ? "OFF" : "ON", () => {
-              opts["svc" + n] = opts["svc" + n] === false;
-              save();
-            }),
-            action(tr("Перезапустить", "Restart", "重启"), () =>
-              persist(n + " ↻"),
-            ),
-          ],
-        ),
-      );
-      break;
-    case "crontab":
-      rules("tasks", ["Cron", name], [], ["0 3 * * *", tr("Резервная копия","Backup","备份")]);
-      break;
     case "mounts":
       show(
         title,
@@ -822,76 +658,6 @@ function renderExtra(view, names, title, info, list) {
         ["ledTo", tr("Конец", "End", "结束"), "07:00"],
       ]);
       break;
-    case "storage":
-      box(
-        "USB 3.0 · sda1",
-        E("progress", { max: 32, value: 9 }),
-        " 9 / 32 GiB",
-        jump("system/mounts"),
-      );
-      form([
-        ["extroot", "Extroot · sda1", false],
-        ["automount", tr("Автомонтирование", "Auto mount", "自动挂载"), true],
-      ]);
-      break;
-    case "slots":
-      show(
-        "A / B",
-        [tr("Слот", "Slot", "槽位"), tr("Система", "System", "系统"), ""],
-        [0, 1].map((i) => [
-          String(i),
-          i ? "Beam WRT " + profile.version : "Stock",
-          (opts.slot ?? 1) === i
-            ? "● " + tr("Активен", "Active", "当前")
-            : launch(tr("Выбрать", "Select", "选择"), () => (opts.slot = i)),
-        ]),
-      );
-      break;
-    case "beam-profile": {
-      box(profile.name, E("p", {}, "Beam WRT " + profile.version + " · Linux " + profile.kernel),
-        E("p", {}, opts.beamLinked
-          ? tr("Привязан к профилю", "Linked to profile", "已关联账户")
-          : tr("Роутер не привязан", "Router not linked", "尚未关联路由器")),
-        launch(opts.beamLinked
-          ? tr("Отвязать", "Unlink", "解除关联")
-          : tr("Привязать к профилю", "Link to profile", "关联账户"),
-          () => { opts.beamLinked = !opts.beamLinked; }),
-        E("p", {}, tr("В демо привязка и статистика сохраняются только в этом браузере, данные на сайт не отправляются",
-          "Demo linking and statistics stay in this browser. No data is sent to the website.",
-          "演示绑定和统计设置仅保存在本浏览器中，不会向网站发送数据。")));
-      form([["beamStats", tr("Участвовать в статистике", "Share installation statistics", "参与安装统计"), false]],
-        tr("Статистика установок", "Installation statistics", "安装统计"));
-      box(tr("Быстрые ссылки", "Quick links", "快捷链接"),
-        jump("services/beam-store"), jump("system/be7000-update"),
-        E("a", {class:"cbi-button", href:"https://beamwrt.cc/#routers", target:"_blank", rel:"noopener noreferrer"},
-          tr("Мои роутеры", "My routers", "我的路由器")));
-      break;
-    }
-    case "crash":
-      form(
-        [
-          ["send", tr("Отправлять отчёты", "Send reports", "发送报告"), false],
-          ["full", tr("Полный лог", "Full log", "完整日志"), false],
-        ],
-        "Crashstash",
-        () => {
-          if (!opts.send) opts.full = false;
-        },
-      );
-      box(
-        tr("Демо", "Demo", "演示"),
-        E(
-          "p",
-          {},
-          tr(
-            "Отчёты не отправляются",
-            "No reports leave this browser",
-            "不会发送任何报告",
-          ),
-        ),
-        jump("status/logs/dmesg"),
-      );
-      break;
     case "credits": {
       const output = E("div", {role:"status"}, tr("Загрузка…", "Loading…", "加载中…"));
       view.append(output);
@@ -906,7 +672,6 @@ function renderExtra(view, names, title, info, list) {
       });
       break;
     }
-    case "be7000-update":
     case "flash": {
       const status = E(
         "p",
@@ -960,17 +725,6 @@ function renderExtra(view, names, title, info, list) {
       );
       break;
     }
-    case "reboot":
-      box(
-        profile.name,
-        launch(
-          tr("Имитировать перезагрузку", "Simulate reboot", "模拟重启"),
-          () => {
-            state.boot = Date.now();
-          },
-        ),
-      );
-      break;
     default:
       throw Error("No demo for " + route);
   }

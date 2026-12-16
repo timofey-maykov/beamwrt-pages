@@ -1,0 +1,3 @@
+
+export const strings={};
+export const fields=[["anon_swap",["Неизвестный swap","Anonymous Swap","自动挂载未配置的 Swap 分区"]],["anon_mount",["Неизвестный раздел","Anonymous Mount","自动挂载未配置的磁盘分区"]],["auto_swap",["Hotplug раздела подкачки","Automount Swap","自动挂载交换分区"]],["auto_mount",["Hotplug раздела","Automount Filesystem","自动挂载磁盘"]],["check_fs",["Проверка файловых систем перед монтированием","Check filesystems before mount","在挂载前检查文件系统"]],["enabled",["Включено","Enabled","已启用"]],["uuid",["UUID","UUID","UUID"]],["label",["Метка","Label","卷标"]],["device",["Устройство","Device","设备"]],["target",["Точка монтирования","Mount point","挂载点"]],["fstype",["Файловая система","Filesystem","文件系统"]],["options",["Опции монтирования","Mount options","挂载选项"]]];

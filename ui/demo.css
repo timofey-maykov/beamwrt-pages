@@ -82,3 +82,9 @@ main:has(.livepanel) .path {
 #demo-skin{background:var(--panel);color:inherit;font:inherit;border:1px solid var(--line);border-radius:10px;min-height:38px;padding:4px 10px}
 .more-skins{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px;margin:24px 0}
 .more-skins img{display:block;width:100%;border-radius:9px;margin-bottom:12px}
+@media(max-width:680px) {
+  .livebar .flow { flex-wrap:wrap }
+  .livebar .lab-link { width:100% }
+  .livebar .lab-link a { width:100% }
+}
+.wide-demo .lab-link { display:none }

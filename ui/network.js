@@ -139,7 +139,11 @@ String.format = (_, sec) =>
   Math.floor((sec % 3600) / 60) +
   t(" мин", " min", " 分钟");
 String.prototype.format = function (...args) {
-  return this.replace(/%s/g, () => args.shift());
+  return this.replace(/%(?:0?\d+)?(?:\.(\d+))?([sdf%])/g, (_,decimals,type) => {
+    if(type==="%")return "%";
+    const value=args.shift();
+    return type==="f" ? Number(value).toFixed(Number(decimals||0)) : String(value);
+  });
 };
 const labels = {};
 for (const row of `Crash reports|Отчёты о падениях|崩溃报告
@@ -228,7 +232,8 @@ for (const [route, [label]] of entries.sort(
   )
     continue;
   const group = groups[route.split("/")[1]];
-  const title = labels[label] || label;
+  const translated = profile.titles[route]?.[["ru","en","zh"].indexOf(lang)];
+  const title = translated && translated !== label ? translated : labels[label] || label;
   const parent = tab ? group.children[page] : group;
   if (parent) {
     parent.children[name] = { name, title, children: {}, satisfied: true };
@@ -323,7 +328,7 @@ function renderPage(view) {
     ),
   ]);
   const title = routes.get(path);
-  if (path !== home) view.append(E("h2", {}, title));
+  if (path !== home && !profile.views[path]?.[1]) view.append(E("h2", {}, title));
   if (params.has("saved"))
     view.append(
       E(
@@ -336,6 +341,35 @@ function renderPage(view) {
         ),
       ),
     );
+  const spec = profile.views[path];
+  if (spec) {
+    const output=E("div",{class:"firmware-view"});
+    const task=import("../"+spec[0]);
+    if (spec[1]) {
+      view.append(output);
+      Promise.all([task,import("../simulate.js?v="+profile.simulator)])
+        .then(([module,sim])=>sim.mount(module,output))
+        .catch(e=>{
+          console.error(e);
+          output.replaceChildren(action(t("Повторить загрузку","Retry","重试"),()=>location.reload()));
+        });
+      if(path===home)view.append(info,list);
+      return;
+    }
+    task.then(({fields})=>{
+      if(!fields.length)return;
+      const search=E("input",{type:"search",placeholder:t("Поиск","Search","搜索")});
+      const list=E("dl");
+      for(const [id,text] of fields)list.append(E("div",{},[E("dt",{},t(...text)),E("dd",{},E("code",{},id))]));
+      search.oninput=()=>{for(const row of list.children)row.hidden=!row.textContent.toLowerCase().includes(search.value.trim().toLowerCase())};
+      const label=t("Параметры в прошивке","Firmware options","固件参数");
+      search.setAttribute("aria-label",label);
+      view.append(E("details",{class:"firmware-options"},[
+        E("summary",{},label+" · "+fields.length),
+        E("p",{},t("Поля из LuCI, часть видна только при определённых настройках","Fields from LuCI, some depend on your settings","部分 LuCI 参数仅在特定设置下显示")),search,list
+      ]));
+    });
+  }
   if (renderExtra(view, names, title, info, list)) return;
   switch (path.split("/").pop()) {
     case "wireless": {

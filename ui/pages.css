@@ -91,3 +91,20 @@
     overflow-wrap: anywhere;
   }
 }
+
+.firmware-view, .firmware-options { min-width:0; max-width:100%; overflow-wrap:anywhere }
+.firmware-view .cbi-section { overflow-x:auto }
+.firmware-view :is(input,select,textarea) { max-width:100%; box-sizing:border-box }
+.firmware-options { margin:1rem 0; padding:1rem; border:1px solid #8885; border-radius:.7rem }
+.firmware-options summary { cursor:pointer; font-weight:600 }
+.firmware-options input { margin:1rem 0; width:100%; box-sizing:border-box }
+.firmware-options dl { max-height:55vh; overflow:auto; margin:0 }
+.firmware-options dl>div:not([hidden]) { display:flex; flex-wrap:wrap; gap:.4rem; justify-content:space-between; padding:.6rem 0; border-top:1px solid #8884 }
+.firmware-options dd { margin:0 }
+.demo-dialog { max-width:min(90vw,45rem); box-sizing:border-box; border:1px solid #8886; border-radius:1rem; overflow-wrap:anywhere }
+.demo-dialog::backdrop { background:#0008 }
+.demo-dialog>button:first-child { float:right }
+#view .firmware-view { overflow-x:auto }
+#view .firmware-view [hidden] { display:none!important }
+#view .firmware-view .table button, .demo-tabs button { margin:.2rem }
+#view .firmware-view .cbi-section[data-tab]:not([hidden]) { display:block!important; height:auto!important; max-height:none!important; opacity:1!important; visibility:visible!important; position:static!important }

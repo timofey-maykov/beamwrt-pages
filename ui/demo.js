@@ -10,6 +10,7 @@ export function render(root, { args, lang, t, icon, device, signal }) {
     page = args.slice(1).join("/");
   const { id: theme, name } = themes.find((x) => x.id === args[0]) ?? themes[0];
   root.innerHTML = `<div class="livebar"><h1>LuCI · ${name}</h1><div class="flow">
+ <span class="lab-link"><a class="btn primary" title="${t('OpenWrt с LuCI и консолью · Nimbus · 15 МБ','OpenWrt with LuCI and console · Nimbus · 15 MB','OpenWrt · LuCI 和终端 · Nimbus · 15 MB')}" href="https://lab.beamwrt-site.pages.dev/?lang=${lang}&amp;start=1" target="_blank" rel="noopener noreferrer">${icon("play")}${t("Запустить роутер","Start router","启动路由器")}</a></span>
  <select aria-label="${t("Тема LuCI", "LuCI theme", "LuCI 主题")}" id="demo-skin">${themes.map((x) => `<option value="${x.id}" ${x.id === theme ? "selected" : ""}>${x.name}</option>`).join("")}</select>
  <button class="btn" id="resetDemo">${icon("rotate-ccw")}${t("Сбросить", "Reset", "重置")}</button>
  <button class="btn" id="expandDemo">${icon("monitor")}${t("Развернуть", "Expand", "全屏")}</button></div></div>
