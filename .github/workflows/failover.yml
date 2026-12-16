@@ -1,0 +1,32 @@
+name: Beam DNS watchdog
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        default: inspect
+        type: choice
+        options: [inspect, auto, pages, prepare]
+permissions:
+  contents: read
+concurrency:
+  group: beam-dns
+  cancel-in-progress: false
+jobs:
+  monitor:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DNS_ENABLED == 'yes')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: production-dns
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Check both HTTPS origins and reconcile apex records
+        env:
+          KEY: ${{ secrets.CF_DNS_TOKEN }}
+          ZONE: ${{ vars.CF_ZONE }}
+          MODE: ${{ inputs.mode || 'auto' }}
+        run: python3 .github/watch.py
