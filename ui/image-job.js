@@ -9,6 +9,7 @@ export function imageJob(root, { t, device, signal }) {
  <small>${t("Образ подходит только для обновления Beam WRT, список пакетов будет виден в журнале GitHub, тему нужно включить вручную в LuCI", "For Beam WRT upgrades only. Package names appear in the public GitHub log. Switch themes manually in LuCI.", "仅适用于升级 Beam WRT。软件包名称会显示在 GitHub 公开日志中。请在 LuCI 中手动切换主题。")}</small>
  <button type="button" class="btn primary" data-build></button>
  <div role="status" aria-live="polite"></div>
+ <div data-after hidden></div>
  <progress hidden></progress>
  <a class="btn primary" data-image hidden></a>
  <small data-hash></small>
@@ -19,6 +20,7 @@ export function imageJob(root, { t, device, signal }) {
     file = $("[data-image]"),
     hash = $("[data-hash]"),
     run = $("[data-run]"),
+    panel = $("[data-after]"),
     bar = $("progress");
   const start = t("Собрать прошивку", "Build firmware", "构建固件");
   const messages = {
@@ -29,9 +31,9 @@ export function imageJob(root, { t, device, signal }) {
       "正在构建并验证固件",
     ),
     too_large: t(
-      "Образ не помещается в раздел прошивки, уберите крупные пакеты и соберите заново, их можно установить отдельно через магазин LuCI, если хватит места",
-      "The image exceeds the firmware partition size. Remove large packages and rebuild. Install them separately in the LuCI store if storage permits.",
-      "固件分区空间不足，请移除较大的软件包后重新构建。如果存储空间足够，可稍后通过 LuCI 商店单独安装。",
+      "Образ не помещается в раздел прошивки, часть пакетов можно установить после обновления",
+      "The firmware partition is too small. Install some packages after upgrading.",
+      "固件分区空间不足，部分软件包可在升级后安装。",
     ),
     failed: t(
       "Сборка не удалась, посмотрите журнал, возможно, не хватило места, повторить можно через две минуты",
@@ -69,6 +71,8 @@ export function imageJob(root, { t, device, signal }) {
     timer;
   const reset = () => {
     clearTimeout(timer);
+    panel.replaceChildren();
+    panel.hidden = true;
     bar.hidden = run.hidden = file.hidden = true;
     file.removeAttribute("href");
     hash.textContent = result.textContent = "";
@@ -102,9 +106,63 @@ export function imageJob(root, { t, device, signal }) {
       kit.version +
       "-" +
       kit.packages.join(",");
+    const choices = kit.packages.filter(n => !n.startsWith("kmod-"));
+    const storage = key + ":after";
+    function valid(a) {
+      return a && ["extroot", "overlay"].includes(a.target) &&
+        Array.isArray(a.packages) && a.packages.length &&
+        a.packages.every(n => choices.includes(n));
+    }
+    function offer() {
+      if (!choices.length) {
+        result.textContent = t("Модули ядра должны остаться в образе, уменьшите список", "Kernel modules must stay in the image. Reduce your selection.", "内核模块必须保留在固件中，请减少选择。");
+        return;
+      }
+      panel.hidden = false;
+      panel.innerHTML = `<strong>${t("Установить после прошивки", "Install after upgrading", "升级后安装")}</strong>
+        <small>${t("Отметьте, что скачать позже, модули ядра и нужные для сборки зависимости останутся в образе", "Choose what to download later. Kernel modules and required dependencies stay in the image.", "选择稍后下载的软件包，内核模块和构建所需依赖将保留在固件中。")}</small>
+        <div class="after-list"></div>
+        <label>${t("Куда установить","Install to","安装位置")}
+          <select><option value="extroot">${t("Только на extroot","Extroot only","仅限 extroot")}</option>
+          <option value="overlay">${t("Активный раздел, включая внутренний","Active storage, including internal flash","当前存储（包括内置闪存）")}</option></select>
+        </label><small data-hint></small>
+        <button class="btn primary" type="button" data-rebuild></button>`;
+      const list = $(".after-list"), select = $("[data-after] select"), submit = $("[data-rebuild]");
+      select.value = kit.after?.target || "extroot";
+      for (const name of choices) {
+        const label = document.createElement("label"), input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = kit.after ? kit.after.packages.includes(name) : true;
+        input.value = name;
+        label.append(input, name);
+        list.append(label);
+      }
+      const selected = () => [...list.querySelectorAll(":checked")].map(x => x.value);
+      const update = () => {
+        const packages = selected();
+        submit.disabled = !packages.length || (select.value === kit.after?.target &&
+          JSON.stringify(packages) === JSON.stringify(kit.after.packages));
+        submit.textContent = t("Пересобрать образ","Rebuild firmware","重新构建") + " · " +
+          t("после загрузки","after boot","启动后") + " " + packages.length;
+        $("[data-hint]").textContent = (select.value === "extroot"
+          ? t("Сначала настройте extroot, пока диск не подключён, установка будет ждать", "Set up extroot first. Installation waits for the disk.", "请先配置 extroot，挂载前不会安装。")
+          : t("Если extroot не настроен, пакеты займут внутреннюю память", "Without extroot, packages use internal storage.", "未配置 extroot 时会使用内置存储。")) +
+          t(", нужен интернет и свободное место, ход установки в системном журнале по метке beam-after", " Internet and free space required. See beam-after in the system log.", "需要网络和可用空间，请在系统日志中查看 beam-after。");
+      };
+      panel.onchange = update;
+      update();
+      submit.onclick = () => {
+        kit.after = {target: select.value, packages: selected()};
+        id = "";
+        reset();
+        check();
+      };
+    }
     let id = "";
     try {
       id = localStorage.getItem(key) || "";
+      const saved = JSON.parse(localStorage.getItem(storage));
+      if (id && saved?.id === id && valid(saved.after)) kit.after = saved.after;
     } catch {}
     if (!/^[a-f0-9]{64}$/.test(id)) id = "";
     const active = () => token === serial && !signal?.aborted;
@@ -146,6 +204,8 @@ export function imageJob(root, { t, device, signal }) {
         retries = 0;
         id = data.id;
         try {
+          if (kit.after) localStorage.setItem(storage, JSON.stringify({ id, after: kit.after }));
+          else localStorage.removeItem(storage);
           localStorage.setItem(key, id);
         } catch {}
         if (Number.isSafeInteger(data.run)) {
@@ -183,6 +243,13 @@ export function imageJob(root, { t, device, signal }) {
           result.textContent =
             t("Скачать до ", "Available until ", "下载截止 ") +
             new Date(data.expires * 1000).toLocaleString(document.documentElement.lang);
+          if (kit.after) {
+            panel.hidden = false;
+            panel.textContent = (kit.after.target === "extroot"
+              ? t("После подключения extroot","Once extroot is mounted","挂载 extroot 后")
+              : t("После загрузки на активный раздел","After boot on active storage","启动后安装至当前存储")) +
+              " · " + kit.after.packages.join(", ");
+          }
           file.href = api + "/" + id + "/download";
           file.textContent = t(
             "Скачать sysupgrade.bin",
@@ -199,6 +266,7 @@ export function imageJob(root, { t, device, signal }) {
         } catch {}
         if (data.state === "too_large") {
           result.textContent = messages.too_large;
+          offer();
           btn.hidden = bar.hidden = true;
           return;
         }
