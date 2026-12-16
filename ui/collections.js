@@ -44,7 +44,7 @@ export function collections(t) {
     ],
   ].map(([icon, title, names]) => ({ icon, title, names: names.split(" ") }));
 }
-export function plan(packages, index, abi) {
+export function plan(packages, index, abi, base = new Set()) {
   const visited = new Set(),
     pending = [...packages],
     unknown = new Set(),
@@ -53,7 +53,7 @@ export function plan(packages, index, abi) {
     download = 0,
     known = 0;
   for (const name of pending) {
-    if (visited.has(name)) continue;
+    if (visited.has(name) || base.has(name)) continue;
     visited.add(name);
     const p = index.get(name),
       a = p?.ready && p.apk;

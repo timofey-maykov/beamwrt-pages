@@ -6,7 +6,7 @@ export function imageJob(root, { t, device, signal }) {
     return () => {};
   }
   box.innerHTML = `<h3>${t("Персональная прошивка", "Personal firmware", "自定义固件")}</h3>
- <small>${t("Образ подходит только для обновления Beam WRT, список пакетов будет виден в журнале GitHub, тему нужно включить вручную в LuCI", "For Beam WRT upgrades only. Package names appear in the public GitHub log. Switch themes manually in LuCI.", "仅适用于升级 Beam WRT。软件包名称会显示在 GitHub 公开日志中。请在 LuCI 中手动切换主题。")}</small>
+ <small data-dispatch-note>${t("Образ подходит только для обновления Beam WRT, список пакетов будет виден в журнале GitHub, тему нужно включить вручную в LuCI", "For Beam WRT upgrades only. Package names appear in the public GitHub log. Switch themes manually in LuCI.", "仅适用于升级 Beam WRT。软件包名称会显示在 GitHub 公开日志中。请在 LuCI 中手动切换主题。")}</small>
  <button type="button" class="btn primary" data-build></button>
  <div role="status" aria-live="polite"></div>
  <div data-after hidden></div>
@@ -78,12 +78,30 @@ export function imageJob(root, { t, device, signal }) {
     hash.textContent = result.textContent = "";
     btn.hidden = false;
     btn.disabled = true;
+    btn.onclick = null;
     btn.textContent = start;
   };
   signal?.addEventListener("abort", () => clearTimeout(timer), { once: true });
   return (r) => {
     const token = ++serial;
     reset();
+    $("h3").textContent = r.allIncluded
+      ? t("Официальная прошивка", "Official firmware", "官方固件")
+      : t("Персональная прошивка", "Personal firmware", "自定义固件");
+    $("[data-dispatch-note]").hidden = r.allIncluded;
+    if (r.allIncluded) {
+      btn.hidden = true;
+      result.textContent = t(
+        "Все выбранные пакеты уже в образе. Файл подходит для обновления Beam WRT.",
+        "All selected packages are included. Use this file to upgrade Beam WRT.",
+        "已包含所有选中的软件包。此文件仅用于升级 Beam WRT。",
+      );
+      file.href = device.latest.bin;
+      file.textContent = t("Скачать Beam WRT", "Download official image", "下载官方固件") + " " + device.version;
+      hash.textContent = "SHA-256 · " + device.latest.sha256;
+      file.hidden = false;
+      return;
+    }
     if (!r.file) {
       result.textContent = t(
         "Выберите доступные пакеты",

@@ -8,9 +8,17 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+function bundled(device) {
+  return device.latest?.version === device.version ? device.latest?.included ?? [] : [];
+}
 export function kit(names, index, device) {
-  const packages = validate(names, index);
-  const details = plan(packages, index, device.status?.kernel);
+  const selected = validate(names, index);
+  const sizes = selected.map(n => index.get(n).apk?.["installed-size"]);
+  const knownSizes = sizes.filter(x => Number.isSafeInteger(x) && x >= 0);
+  const base = new Set(bundled(device));
+  const included = selected.filter(n => base.has(n));
+  const packages = selected.filter(n => !base.has(n));
+  const details = plan(packages, index, device.status?.kernel, base);
   const unavailable = packages.filter(
     (name) => !index.get(name).ready && !index.get(name).allowed,
   );
@@ -21,6 +29,11 @@ export function kit(names, index, device) {
     details.conflicts.length || unavailable.length || !packages.length;
   return {
     ...details,
+    selectedBytes: knownSizes.reduce((sum, x) => sum + x, 0),
+    selectedKnown: knownSizes.length,
+    imageBytes: device.latest?.version === device.version ? device.latest?.imageBytes : undefined,
+    included,
+    allIncluded: included.length > 0 && !packages.length,
     unavailable,
     request,
     file: blocked
@@ -61,7 +74,9 @@ export async function render(root, ctx) {
       ? (n / 1024).toLocaleString(lang, { maximumFractionDigits: 1 }) + " KiB"
       : (n / 1048576).toLocaleString(lang, { maximumFractionDigits: 1 }) +
         " MiB";
+  const inImage = t("Уже в образе", "Already included", "已包含");
   const tag = (name) => {
+    if (bundled(device).includes(name)) return inImage;
     const p = index.get(name);
     return p.ready
       ? p.apk?.["installed-size"] != null
@@ -150,18 +165,29 @@ export async function render(root, ctx) {
     for (const input of root.querySelectorAll("[data-kit-pkg]"))
       input.checked = selected.includes(input.dataset.kitPkg);
     const r = kit(selected, index, device);
+    const size = (bytes, known, partial = false) => {
+      if (!known) return t("Нет данных", "Unknown", "未知");
+      return (partial ? "≥ " : "") + (bytes ? mb(bytes) : "0 B");
+    };
+    const empty = !selected.length;
+    const extra = bytes => size(bytes, empty || r.allIncluded || r.known, r.unknown.length > 0);
+    const metric = (label, value) => `<div><small>${label}</small><strong>${value}</strong></div>`;
     $(".kit-stats").innerHTML =
       `<small>${t("Выбрано", "Selected", "已选择")} · ${selected.length} / 64</small>
    <div class="kit-metrics">
-     <div><small>${t("На диске","Installed","磁盘占用")}</small><strong>${r.known ? mb(r.installed) : "-"}</strong></div>
-     <div><small>${t("Загрузка","Download","下载")}</small><strong>${r.known ? mb(r.download) : "-"}</strong></div>
+     ${metric(t("Базовый образ","Base image","基础固件"), size(r.imageBytes, Number.isSafeInteger(r.imageBytes) && r.imageBytes > 0))}
+     ${metric(t("Выбранные пакеты","Selected packages","已选软件包"), size(r.selectedBytes, empty || r.selectedKnown, r.selectedKnown < selected.length))}
+     ${metric(t("Добавится на диске","Extra disk space","新增磁盘占用"), extra(r.installed))}
+     ${metric(t("Докачать пакетов","Package download","需下载的软件包"), extra(r.download))}
    </div>
-   <small>${t("Оценка с зависимостями, включая уже установленные пакеты","Estimate includes dependencies and installed packages","估算包括依赖项及已安装软件包")}</small>`;
+   <small>${r.allIncluded
+     ? t("Все выбранные пакеты уже в прошивке, дополнительное место не нужно", "All selected packages are included. No extra storage is needed.", "所选软件包均已内置，无需额外空间。")
+     : t("Размер пакетов указан без зависимостей, для новых учитываем и зависимости. Размер готового образа зависит от сжатия.", "Selected sizes exclude dependencies. Extra space and downloads include new dependencies. Final image size depends on the build.", "已选软件包大小不含依赖，新增占用和下载量包含新增依赖。最终固件大小以构建结果为准。")}</small>`;
     $(".kit-details").open = true;
     $(".kit-selected").innerHTML = selected
       .map(
         (n) =>
-          `<div><a href="${link("store/" + n)}">${esc(n)}</a><button data-kit-delete="${esc(n)}" aria-label="${t("Убрать", "Remove", "移除")} ${esc(n)}">${icon("x")}</button></div>`,
+          `<div><a href="${link("store/" + n)}">${esc(n)}${r.included.includes(n) ? " · " + inImage : ""}</a><button data-kit-delete="${esc(n)}" aria-label="${t("Убрать", "Remove", "移除")} ${esc(n)}">${icon("x")}</button></div>`,
       )
       .join("");
     $(".kit-report").innerHTML =
@@ -191,12 +217,14 @@ export async function render(root, ctx) {
           )
         : "";
     updateBuild(r);
-    download.disabled = !r.file;
+    const exportFile = r.file || (r.allIncluded
+      ? { schema: "beam-packages-v1", device: device.id, version: device.version } : null);
+    download.disabled = !exportFile;
     download.onclick = () => {
-      if (!r.file) return;
+      if (!exportFile) return;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
-        new Blob([JSON.stringify(r.file, null, 2)], {
+        new Blob([JSON.stringify({ ...exportFile, packages: selected }, null, 2)], {
           type: "application/json",
         }),
       );
