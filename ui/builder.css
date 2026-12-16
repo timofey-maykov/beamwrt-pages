@@ -306,3 +306,29 @@
 }
 .kit-more h3 { margin-top: 16px; }
 .kit-more summary { font-weight: 700; }
+.kit [hidden] { display:none!important }
+.kit [data-kit-tabs],.ready-search {display:flex;align-items:end;gap:10px;margin:18px 0;flex-wrap:wrap}
+.kit [data-kit-tabs] [aria-pressed=true] {background:var(--blue);color:white}
+.ready-search label {flex:1 1 230px;font-weight:700}
+.ready-search input {display:block;width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;margin-top:6px}
+.ready-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px;margin-bottom:16px}
+.ready-list article {display:flex;flex-direction:column;gap:14px;min-width:0}
+.ready-list h3 {margin:0}
+.ready-list article>small {overflow-wrap:anywhere}
+.ready-list .tags {display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ready-list code {font-size:13px;white-space:normal;max-width:100%}
+.ready-list button {margin-top:auto}
+.ready-after,.ready-diff {border-left:3px solid #d69228;padding-left:12px}
+.kit-themes {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.kit-themes label {cursor:pointer}
+.kit-themes span {padding:9px 8px 4px;gap:6px;font-size:14px}
+.kit-themes label small {display:block;padding:0 9px 10px;font-size:12px}
+.theme-sample {aspect-ratio:2;display:grid;grid-template-columns:1fr 1fr;gap:5%;padding:14% 6% 6% 27%;background:linear-gradient(90deg,var(--side) 21%,transparent 21%),linear-gradient(var(--top) 16%,var(--paper) 16%);--side:#283d50;--top:#4094ca;--paper:#edf3fb;--tile:white}
+.theme-sample i {background:var(--tile);border-radius:3px;box-shadow:0 1px 4px #0002;border-top:3px solid var(--top)}
+.theme-sample i:first-child {grid-column:span 2}
+.sample-maofan {--side:#131c30;--paper:#253559;--tile:#364875;--top:#6f9aec}
+.sample-bootstrap,.sample-openwrt,.sample-footstrap {--side:transparent;padding-left:6%;--top:#252525}
+.sample-footstrap {--top:#567379;--paper:#dce7eb}
+.sample-material {--top:#009688;--side:#fff;--paper:#eee}
+.sample-openwrt {--top:#467baa;--paper:#e8eef5}
+@media(max-width:530px){.kit-themes{grid-template-columns:repeat(2,minmax(0,1fr))}.kit [data-kit-tabs] .btn{padding:9px;font-size:13px;flex:1}}

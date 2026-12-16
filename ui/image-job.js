@@ -6,7 +6,7 @@ export function imageJob(root, { t, device, signal }) {
     return () => {};
   }
   box.innerHTML = `<h3>${t("Персональная прошивка", "Personal firmware", "自定义固件")}</h3>
- <small data-dispatch-note>${t("Образ подходит только для обновления Beam WRT, список пакетов будет виден в журнале GitHub, тему нужно включить вручную в LuCI", "For Beam WRT upgrades only. Package names appear in the public GitHub log. Switch themes manually in LuCI.", "仅适用于升级 Beam WRT。软件包名称会显示在 GitHub 公开日志中。请在 LuCI 中手动切换主题。")}</small>
+ <small data-dispatch-note>${t("Образ подходит только для обновления Beam WRT, состав сборки будет виден в готовых образах и журнале GitHub, тему нужно включить вручную в LuCI", "For Beam WRT upgrades only. Package selections appear in Ready images and public GitHub logs. Switch themes manually in LuCI.", "仅适用于升级 Beam WRT。软件包列表将在现成固件和 GitHub 公开日志中显示。请在 LuCI 中手动切换主题。")}</small>
  <button type="button" class="btn primary" data-build></button>
  <div role="status" aria-live="polite"></div>
  <div data-after hidden></div>

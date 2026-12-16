@@ -1,3 +1,4 @@
+import { gallery } from "./ready-images.js";
 import { siteRoot } from "./site-path.js";
 import { imageJob } from "./image-job.js";
 import { collections, plan, validate } from "./collections.js";
@@ -54,12 +55,21 @@ export async function render(root, ctx) {
   const index = new Map(list.map((p) => [p.name, p]));
   const key = "beam-packages-" + device.id;
   const themeKey = "beam-theme-plan-" + device.id;
-  let theme = "Arrakis",
+  const themes = [
+    ["Arrakis","arrakis","overview.jpg"], ["Nimbus","nimbus","nimbus-dark.webp"],
+    ["MaoFan","maofan"], ["Bootstrap","bootstrap"], ["Material","material"],
+    ["Footstrap","footstrap"], ["OpenWrt","openwrt"], ["OpenWrt 2020","openwrt-2020"],
+  ].map(([name,id,src])=>({name,id,src,pkg:"luci-theme-"+id}))
+    .filter(x=>bundled(device).includes(x.pkg)||index.get(x.pkg)?.ready||index.get(x.pkg)?.allowed);
+  const defaultTheme = themes[0]?.name ?? "";
+  const autoKey = themeKey + "-added";
+  let autoTheme = "", theme = defaultTheme,
     selected = [],
     stored = true,
     discarded = false;
   try {
-    theme = localStorage.getItem(themeKey) === "Nimbus" ? "Nimbus" : "Arrakis";
+    theme = themes.find(x=>x.name===localStorage.getItem(themeKey))?.name ?? defaultTheme;
+    autoTheme = localStorage.getItem(autoKey) || "";
     const raw = JSON.parse(localStorage.getItem(key) || "[]");
     selected = validate(
       raw.filter((x) => index.has(x)),
@@ -92,23 +102,29 @@ export async function render(root, ctx) {
     .filter((x) => x.names.length);
   const pick = (name) =>
     `<label><input type="checkbox" data-kit-pkg="${esc(name)}"><span>${esc(name)}</span><small>${tag(name)}</small></label>`;
-  const showTheme = device.demo;
+  const showTheme = device.demo && themes.length;
+  function currentTheme() {
+    return themes.find(x=>x.name===theme);
+  }
+  function syncTheme() {
+    const pkg=currentTheme()?.pkg;
+    if(!bundled(device).includes(pkg) && !selected.includes(pkg)) theme=defaultTheme;
+    if(currentTheme()?.pkg!==autoTheme || bundled(device).includes(autoTheme)) autoTheme="";
+  }
+  syncTheme();
   root.innerHTML = `<div class="kit">
  <div class="kit-base panel"><img src="${siteRoot}assets/${esc(device.art)}" alt=""><div><small>${esc(device.name)} · ${esc(device.model)}</small><h2>Beam WRT ${esc(device.version)}</h2><p>${t("Выберите пакеты для прошивки или сохраните список, чтобы установить их позже через LuCI", "Select packages for your image or save a list for LuCI.", "请选择软件包构建镜像，或保存列表以便在 LuCI 中安装。")}</p></div><a href="#devices">${t("Сменить модель", "Change device", "切换设备")}${icon("chevron-right")}</a></div>
+ ${device.id==="rc06" ? `<div data-kit-tabs><button class="btn" aria-pressed="true">${t("Свой образ","Custom image","自定义固件")}</button><button class="btn" data-browse aria-pressed="false">${t("Готовые образы","Ready images","现成固件")}</button></div><section data-gallery hidden></section>` : ""}
  <div class="kit-grid"><div>
  ${
    showTheme
      ? `<h2>${t("Оформление LuCI", "LuCI appearance", "LuCI 外观")}</h2>
- <div class="kit-themes">${[
-   ["Arrakis", "overview.jpg"],
-   ["Nimbus", "nimbus-dark.webp"],
- ]
-   .map(
-     ([name, src]) =>
-       `<label><img src="${siteRoot}assets/${src}" alt=""><span><input type="radio" name="kit-theme" value="${name}" ${theme === name ? "checked" : ""}>${name}</span></label>`,
-   )
-   .join("")}</div>
- <p><small>${t("Браузер запомнит ваш выбор, после установки включите тему в LuCI вручную", "Your preference stays in this browser. Switch themes manually in LuCI after installation.", "偏好保存在浏览器中，安装后请在 LuCI 手动切换主题。")}</small></p>`
+ <div class="kit-themes">${themes.map(({name,id,src,pkg}) =>
+       `<label>${src ? `<img src="${siteRoot}assets/${src}" alt="">` : `<div aria-hidden="true" class="theme-sample sample-${id}"><i></i><i></i><i></i></div>`}
+       <span><input type="radio" name="kit-theme" value="${name}" ${theme===name?"checked":""}>${name}</span>
+       <small>${bundled(device).includes(pkg)?inImage:index.get(pkg)?.ready?t("Добавить из фида","Add from feed","从软件源添加"):t("По запросу","On request","按需构建")}</small></label>`
+   ).join("")}</div>
+ <p><small>${t("Для Arrakis и Nimbus доступно демо, остальные темы показаны схематично. Недостающую тему добавим в сборку, включить её можно в LuCI после обновления.","Arrakis and Nimbus have demos. Other previews are schematic. Missing themes are added to your build. Activate in LuCI after upgrading.","Arrakis 和 Nimbus 提供演示，其他为示意图。缺少的主题将加入固件，升级后请在 LuCI 启用。")}</small></p>`
      : ""
  }
  <h2>${t("Пакеты", "Packages", "软件包")}</h2>
@@ -137,6 +153,7 @@ export async function render(root, ctx) {
       ? `<details><summary>${label} · ${items.length}</summary><div class="tags">${items.map((n) => (index.has(n) ? `<a href="${link("store/" + n)}">${esc(n)}</a>` : `<code>${esc(n)}</code>`)).join("")}</div></details>`
       : "";
   const updateBuild = imageJob(root, ctx);
+  gallery(root, ctx, () => selected, esc);
   const hits = $(".kit-hits");
   $(".kit-find input").oninput = (ev) => {
     const q = ev.target.value.trim().toLowerCase();
@@ -162,6 +179,8 @@ export async function render(root, ctx) {
       input.checked = selected.includes(input.dataset.kitPkg);
   };
   function draw() {
+    syncTheme();
+    for (const el of root.querySelectorAll('[name="kit-theme"]')) el.checked = el.value === theme;
     for (const input of root.querySelectorAll("[data-kit-pkg]"))
       input.checked = selected.includes(input.dataset.kitPkg);
     const r = kit(selected, index, device);
@@ -191,7 +210,7 @@ export async function render(root, ctx) {
       )
       .join("");
     $(".kit-report").innerHTML =
-      (showTheme
+      (showTheme && currentTheme()?.src
         ? `<a href="#demo/${theme.toLowerCase()}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a>`
         : "") +
       (r.conflicts.length
@@ -237,6 +256,7 @@ export async function render(root, ctx) {
     try {
       localStorage.setItem(key, JSON.stringify(selected));
       localStorage.setItem(themeKey, theme);
+      localStorage.setItem(autoKey, autoTheme);
       stored = true;
     } catch {
       stored = false;
@@ -245,7 +265,20 @@ export async function render(root, ctx) {
   }
   $(".kit").onchange = (e) => {
     const el = e.target;
-    if (el.name === "kit-theme") theme = el.value;
+    if (el.name === "kit-theme") {
+      const next = themes.find(x=>x.name===el.value);
+      if(!next)return;
+      const keep = selected.filter(n=>n!==autoTheme);
+      const add = !bundled(device).includes(next.pkg) && !keep.includes(next.pkg);
+      if(add && keep.length>=64) {
+        draw();
+        status.textContent=t("Максимум 64 пакета","Limit of 64 packages","最多 64 个软件包");
+        return;
+      }
+      theme=next.name;
+      autoTheme=add?next.pkg:"";
+      selected=add?[...keep,next.pkg]:keep;
+    }
     else if (el.dataset.kitPkg) {
       const n = el.dataset.kitPkg;
       if (el.checked && selected.length >= 64) {
