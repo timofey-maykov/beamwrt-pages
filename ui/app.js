@@ -535,7 +535,7 @@ function status(root) {
 }
 function support(root) {
   root.innerHTML = `<p class="description">${t("Beam WRT бесплатна, если хотите помочь, попробуйте новую версию, расскажите об ошибке или поддержите проект", "Beam WRT is free. You can test a release, report a bug or donate to support development.", "Beam WRT 免费提供。欢迎测试版本、报告问题或捐赠。")}</p>
- <div class="acts"><a class="btn" href="https://pay.cloudtips.ru/p/aac5d03c">${icon("heart")} CloudTips · ₽</a><a class="btn" href="https://web.tribute.tg/d/WhK">${icon("heart")} Tribute · €</a><a class="btn" href="#docs/support/crypto">USDT · ETH · SOL · BTC</a></div>
+ <div class="acts"><a class="btn primary" href="https://web.tribute.tg/d/WhK">${icon("heart")} Tribute · ${t("Карта или СБП", "Card or SBP", "银行卡或 SBP")}</a><a class="btn" href="#docs/support/crypto">USDT · ETH · SOL · BTC</a></div>
  ${row("help", t("Подготовить отчёт об ошибке", "Prepare a bug report", "准备问题报告"))}`;
 }
 function releases(root) {

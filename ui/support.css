@@ -245,3 +245,6 @@
 }
 .gs form input[type="checkbox"] { flex: none; margin: 0; }
 .gs .gs-grid + h2 { margin: 32px 0 16px; font-size: clamp(1.25rem, 3vw, 1.9rem); }
+.gs details.gs-tribute { display:block; margin:20px 0; }
+.gs .gs-tribute summary { cursor:pointer; font-weight:750; }
+.gs .gs-tribute form { margin-top:16px; display:grid; gap:14px; max-width:540px; }

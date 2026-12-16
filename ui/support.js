@@ -93,7 +93,7 @@ export async function gifts(root, ctx) {
       el.innerHTML = `<div class="gs-grid"><div class="gs-card"><div class="gs-pair"><b>${t("Собрано", "Raised", "已筹集")}</b><div class="gs-tabs"><button aria-pressed="${!all}">${t("За месяц", "This month", "本月")}</button><button aria-pressed="${all}">${t("За всё время", "All time", "全部")}</button></div></div><div class="gs-money"></div><div class="gs-count"></div><div class="gs-chart"></div></div>
  <div class="gs-card"><b class="gs-title">${icon(d.goal ? "target" : "heart")}${d.goal ? t("Цель сбора", "Funding goal", "筹款目标") : t("Поддержать разработку", "Support development", "支持开发")}</b>
  ${goal(d.goal, ctx) || "<p>" + t("Средства идут на развитие прошивки и тестирование новых устройств", "Help fund development and testing on new hardware", "用于固件开发和新设备测试") + "</p>"}
- <div class="gs-pay"><a class="btn primary" href="https://pay.cloudtips.ru/p/aac5d03c">${icon("heart")} CloudTips · ₽</a><a class="btn" href="https://web.tribute.tg/d/WhK">${icon("send")} Tribute · €</a></div><a href="#docs/support/crypto">USDT · ETH · SOL · BTC ↗</a></div></div>
+ <div class="gs-pay"><a class="btn primary" href="https://web.tribute.tg/d/WhK">${icon("send")} Tribute · ${t("Карта или СБП", "Card or SBP", "银行卡或 SBP")}</a></div><a href="#docs/support/crypto">USDT · ETH · SOL · BTC ↗</a></div></div>
  ${d.gifts.length ? `<h2>${t("Спасибо за поддержку", "Thank you for your support", "感谢支持")}</h2><div class="gs-card">${d.gifts.map((x) => `<div class="gs-donor"><span>${esc(Array.from(x.nickname)[0] || "♡")}</span><b>${esc(x.nickname) || t("Анонимно", "Anonymous", "匿名")}</b><div>${esc(x.message)}</div><strong>${x.amount ? cash(x.amount, x.currency, lang) : t("Сумма скрыта", "Private amount", "金额保密")}</strong><time>${new Date(x.day + "T12:00Z").toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "UTC" })}</time></div>`).join("")}</div>${pager(d, page, t)}` : ""}
  <small>${icon("lock-keyhole")}${t("Имена, суммы отдельных переводов и комментарии публикуем только с разрешения отправителей", "Individual details are published only with permission", "仅经捐赠者同意才公开个人信息、金额和留言")}</small>`;
       const update = () => {
@@ -179,8 +179,10 @@ export async function manage(root, ctx) {
  ${field("title", t("Название", "Title", "标题"), 80)}
  ${field("description", t("Описание", "Description", "说明"), 160)}
  <label>${t("Модель роутера", "Router model", "路由器型号")}<select name="model"><option value="">${t("Без привязки к модели", "No model", "不指定型号")}</option>${[...choices].map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></label>
- ${unit}${amount("target", t("Нужно собрать", "Target", "目标金额"))}${amount("current", t("Уже выделено на эту цель", "Allocated to this goal", "已分配给此目标"))}
- <small>${t("Прогресс цели задаётся отдельно от общей суммы переводов", "Goal progress is independent of donation totals", "目标进度与捐赠总额分开设置")}</small>
+ ${unit}${amount("target", t("Нужно собрать", "Target", "目标金额"))}${amount("current", t("Начальная сумма", "Starting amount", "起始金额"))}
+ <label>${t("Автоматически учитывать переводы с", "Include donations starting on", "自动计入捐赠的起始日期")}<input type="date" name="since" value="${d.goal?.since ?? (d.goal ? "" : d.today)}"></label>
+ <small>${t("К начальной сумме прибавятся переводы в валюте цели с указанного дня по Москве. Для ручного учёта очистите дату.", "Matching donations from that date (Moscow time) are added to the starting amount. Clear the date for manual tracking.", "从该日（莫斯科时间）起计入同币种捐赠。清空日期可手动记录。")}</small>
+ ${d.goal?.since ? `<b>${t("Сейчас собрано", "Raised", "已筹集")} · ${cash(d.goal.current + d.goal.received, d.goal.currency, lang)}</b>` : ""}
  <button class="btn primary">${save}</button></form>
  <form class="gs-card" data-gift><h3>${t("Учёт переводов", "Record donations", "记录捐赠")}</h3>
  <small>${t("Внесите подтверждённый перевод вручную, в общий итог он попадёт сразу", "Enter a confirmed payment manually. Totals update immediately.", "手动录入已确认的捐赠，立即计入总额")}</small>
@@ -191,8 +193,13 @@ export async function manage(root, ctx) {
  ${field("message", t("Публичный комментарий", "Public comment", "公开留言"), 160)}
  ${check("showAmount", t("Показать сумму", "Show amount", "显示金额"))}</fieldset>
  <button class="btn primary">${t("Добавить перевод", "Add payment", "添加捐赠")}</button><button type="reset" hidden>${t("Отменить", "Cancel", "取消")}</button></form></div>
+ <details class="gs-card gs-tribute"><summary>Tribute · ${d.tribute ? (d.tribute.last_seen ? t("Получен перевод", "Donation received", "已收到捐赠") + " · " + new Date(d.tribute.last_seen * 1000).toLocaleString(lang) : t("Ключ сохранён, ждём первый перевод", "Key saved, awaiting first payment", "密钥已保存，等待首笔捐赠")) : t("Подключить автоучёт", "Connect automatic tracking", "连接自动记录")}</summary>
+ <p>${t("В кабинете автора Tribute откройте настройки API, укажите адрес для уведомлений и сохраните ключ здесь. Засчитываем только новые донаты Beam WRT, без имён и комментариев.", "Set the webhook URL in Tribute creator API settings and save the key here. Only new Beam WRT donations are counted, without names or comments.", "在 Tribute 创作者 API 设置中填写通知地址，在此保存密钥。仅计入新增的 Beam WRT 捐赠，不包含姓名和留言。")}</p>
+ <code>${api}/tribute</code>
+ <form data-tribute><label>${t("Ключ API Tribute", "Tribute API key", "Tribute API 密钥")}<input name="key" autocomplete="off" type="password" required minlength="16" maxlength="512"></label><button class="btn primary">${save}</button>
+ ${d.tribute ? `<button type="button" data-disconnect>${t("Отключить", "Disconnect", "断开")}</button>` : ""}</form></details>
  <h3>${t("Все переводы", "All donations", "所有捐赠")} · ${total(d, lang, true)}</h3>
- ${d.gifts.map((x, i) => `<div class="gs-entry"><span>${x.day} · ${cash(x.amount, x.currency, lang)} · ${x.listed ? esc(x.nickname) || t("Анонимно", "Anonymous", "匿名") : t("Только в итогах", "Totals only", "仅计入总额")}</span><button type="button" data-edit="${i}">${edit}</button><button type="button" data-remove="${i}">${remove}</button></div>`).join("")}
+ ${d.gifts.map((x, i) => `<div class="gs-entry"><span>${x.imported ? "Tribute · " : ""}${x.day} · ${cash(x.amount, x.currency, lang)} · ${x.listed ? esc(x.nickname) || t("Анонимно", "Anonymous", "匿名") : t("Только в итогах", "Totals only", "仅计入总额")}</span><button type="button" data-edit="${i}">${edit}</button><button type="button" data-remove="${i}">${remove}</button></div>`).join("")}
  ${pager(d, page, t)}`;
     const goalForm = root.querySelector("[data-goal]"),
       gift = root.querySelector("[data-gift]");
@@ -238,6 +245,26 @@ export async function manage(root, ctx) {
         busy = false;
       }
     }
+    const provider = root.querySelector("[data-tribute]");
+    provider.onsubmit = (e) => {
+      e.preventDefault();
+      const key = provider.elements.namedItem("key").value.trim();
+      provider.reset();
+      submit({ action: "tribute", key });
+    };
+    if (d.tribute)
+      provider.querySelector("[data-disconnect]").onclick = () => {
+        if (
+          confirm(
+            t(
+              "Отключить автоучёт Tribute?",
+              "Disconnect Tribute?",
+              "断开 Tribute？",
+            ),
+          )
+        )
+          submit({ action: "disconnect" });
+      };
     for (const f of [goalForm, gift])
       f.onsubmit = (e) => {
         e.preventDefault();
