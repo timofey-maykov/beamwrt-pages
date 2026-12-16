@@ -1,0 +1,1 @@
+export const wizards={"wizard.js":()=>import('./wizard.js')};

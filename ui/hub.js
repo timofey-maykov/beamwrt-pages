@@ -395,35 +395,44 @@ export async function render(root, { route, t, device, signal, lang, args, icon 
       })
       .catch(() => {});
     const box = root.querySelector(".issues");
-    try {
-      const r = await fetch(
-        "https://api.github.com/repos/" +
-          device.repo +
-          "/issues?state=open&per_page=40",
-        { signal },
-      );
-      if (!r.ok) throw Error();
-      const items = (await r.json()).filter((j) => !j.pull_request);
-      for (const j of items) {
-        const a = document.createElement("a");
-        a.className = "rowlink";
-        a.href = repo + "/issues/" + Number(j.number);
-        a.textContent = "#" + j.number + " · " + j.title + " ↗";
-        box.append(a);
-      }
-      if (!items.length)
-        box.textContent = t(
-          "Нет открытых вопросов в выборке",
-          "No open reports in this sample",
-          "当前没有公开问题",
+    box.textContent = t("Загружаю вопросы с GitHub…","Loading GitHub issues…","正在加载 GitHub 问题…");
+    box.setAttribute("aria-busy","true");
+    async function showIssues() {
+      try {
+        const r = await fetch(
+          "https://api.github.com/repos/" +
+            device.repo +
+            "/issues?state=open&per_page=40",
+          { signal: AbortSignal.any([signal,AbortSignal.timeout(6000)]) },
         );
-    } catch {
-      box.textContent = t(
-        "Откройте список на GitHub",
-        "View issues on GitHub",
-        "请在 GitHub 查看问题",
-      );
+        if (!r.ok) throw Error();
+        const items = (await r.json()).filter((j) => !j.pull_request);
+        if (signal.aborted) return;
+        box.replaceChildren();
+        for (const j of items) {
+          const a = document.createElement("a");
+          a.className = "rowlink";
+          a.href = repo + "/issues/" + Number(j.number);
+          a.textContent = "#" + j.number + " · " + j.title + " ↗";
+          box.append(a);
+        }
+        if (!items.length)
+          box.textContent = t(
+            "Нет открытых вопросов в выборке",
+            "No open reports in this sample",
+            "当前没有公开问题",
+          );
+      } catch {
+        box.textContent = t(
+          "Откройте список на GitHub",
+          "View issues on GitHub",
+          "请在 GitHub 查看问题",
+        );
+      } finally {
+        box.removeAttribute("aria-busy");
+      }
     }
+    void showIssues();
     return;
   }
   return (await import("./community.js")).community(root, {
@@ -469,7 +478,8 @@ export function offlineInfo(root, t) {
       message(
         Boolean(
           r &&
-            (await caches.match(siteRoot+"ui/academy.js")) &&
+            (await caches.match(import.meta.url)) &&
+            (await caches.match(document.querySelector('link[rel="stylesheet"][href*="ui/app.css"]').href)) &&
             (await caches.match(siteRoot+"index.html")),
         ),
       ),
