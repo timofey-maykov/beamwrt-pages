@@ -31,7 +31,7 @@ export function imageJob(root, { t, device, signal }) {
       "正在构建并验证固件",
     ),
     too_large: t(
-      "Образ не помещается в раздел прошивки, часть пакетов можно установить после обновления",
+      "Образ не помещается в раздел прошивки",
       "The firmware partition is too small. Install some packages after upgrading.",
       "固件分区空间不足，部分软件包可在升级后安装。",
     ),
@@ -118,13 +118,15 @@ export function imageJob(root, { t, device, signal }) {
         result.textContent = t("Модули ядра должны остаться в образе, уменьшите список", "Kernel modules must stay in the image. Reduce your selection.", "内核模块必须保留在固件中，请减少选择。");
         return;
       }
+      root.querySelector(".kit-details").open = false;
       panel.hidden = false;
       panel.innerHTML = `<strong>${t("Установить после прошивки", "Install after upgrading", "升级后安装")}</strong>
-        <small>${t("Отметьте, что скачать позже, модули ядра и нужные для сборки зависимости останутся в образе", "Choose what to download later. Kernel modules and required dependencies stay in the image.", "选择稍后下载的软件包，内核模块和构建所需依赖将保留在固件中。")}</small>
+        <small>${t("Отметьте пакеты, которые роутер скачает сам после обновления", "Select packages to download automatically after upgrading.", "选择升级后自动下载的软件包")}</small>
         <div class="after-list"></div>
+        <small data-kept></small>
         <label>${t("Куда установить","Install to","安装位置")}
           <select><option value="extroot">${t("Только на extroot","Extroot only","仅限 extroot")}</option>
-          <option value="overlay">${t("Активный раздел, включая внутренний","Active storage, including internal flash","当前存储（包括内置闪存）")}</option></select>
+          <option value="overlay">${t("Активный раздел","Active storage","当前存储（包括内置闪存）")}</option></select>
         </label><small data-hint></small>
         <button class="btn primary" type="button" data-rebuild></button>`;
       const list = $(".after-list"), select = $("[data-after] select"), submit = $("[data-rebuild]");
@@ -134,7 +136,9 @@ export function imageJob(root, { t, device, signal }) {
         input.type = "checkbox";
         input.checked = kit.after ? kit.after.packages.includes(name) : true;
         input.value = name;
-        label.append(input, name);
+        const title = document.createElement("span");
+        title.textContent = name;
+        label.append(input, title);
         list.append(label);
       }
       const selected = () => [...list.querySelectorAll(":checked")].map(x => x.value);
@@ -142,12 +146,14 @@ export function imageJob(root, { t, device, signal }) {
         const packages = selected();
         submit.disabled = !packages.length || (select.value === kit.after?.target &&
           JSON.stringify(packages) === JSON.stringify(kit.after.packages));
-        submit.textContent = t("Пересобрать образ","Rebuild firmware","重新构建") + " · " +
-          t("после загрузки","after boot","启动后") + " " + packages.length;
-        $("[data-hint]").textContent = (select.value === "extroot"
-          ? t("Сначала настройте extroot, пока диск не подключён, установка будет ждать", "Set up extroot first. Installation waits for the disk.", "请先配置 extroot，挂载前不会安装。")
-          : t("Если extroot не настроен, пакеты займут внутреннюю память", "Without extroot, packages use internal storage.", "未配置 extroot 时会使用内置存储。")) +
-          t(", нужен интернет и свободное место, ход установки в системном журнале по метке beam-after", " Internet and free space required. See beam-after in the system log.", "需要网络和可用空间，请在系统日志中查看 beam-after。");
+        submit.textContent = t("Пересобрать образ","Rebuild firmware","重新构建");
+        const kept = kit.packages.filter(n => !packages.includes(n));
+        $("[data-kept]").textContent = kept.length
+          ? t("В образе", "In image", "保留在固件中") + " · " + kept.join(", ")
+          : t("В образе останется базовый набор", "Base image only", "固件仅保留基础软件包");
+        $("[data-hint]").textContent = select.value === "extroot"
+          ? t("Установка начнётся, когда подключится extroot и появится интернет", "Installation waits for extroot and internet access.", "挂载 extroot 并联网后开始安装")
+          : t("Без настроенного extroot пакеты займут внутреннюю память", "Without extroot, packages use internal storage.", "未配置 extroot 时会使用内置存储");
       };
       panel.onchange = update;
       update();
@@ -244,6 +250,7 @@ export function imageJob(root, { t, device, signal }) {
             t("Скачать до ", "Available until ", "下载截止 ") +
             new Date(data.expires * 1000).toLocaleString(document.documentElement.lang);
           if (kit.after) {
+            root.querySelector(".kit-details").open = false;
             panel.hidden = false;
             panel.textContent = (kit.after.target === "extroot"
               ? t("После подключения extroot","Once extroot is mounted","挂载 extroot 后")

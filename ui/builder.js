@@ -103,15 +103,17 @@ export async function render(root, ctx) {
  <div class="kit-bundles">${bundles.map(({ names, title, icon: i }) => `<section class="panel"><h3>${icon(i)}${title}</h3>${names.map(pick).join("")}</section>`).join("")}</div>
  <a class="btn" href="#store">${icon("search")}${t("Весь каталог", "Full catalog", "全部目录")}</a></div>
  <div><section class="panel kit-total"><div class="kit-stats" aria-live="polite"></div>
+ <details class="kit-details" open><summary>${t("Состав сборки", "Selection", "已选软件包")}</summary>
  <div class="kit-selected"></div>
- <div class="kit-report"></div>
+ <div class="kit-report"></div></details>
  <output role="status"></output>
  <div class="image-job"></div>
+ <details class="kit-more"><summary>${t("Экспорт и инструкции", "Export and guides", "导出与指南")}</summary>
  <button class="btn" data-kit-export>${icon("download")}${t("Скачать список JSON", "Download JSON list", "下载 JSON 清单")}</button>
  <p><small>${t("В файле только модель, версия и названия пакетов, если в LuCI нет импорта, найдите их по имени и проверьте план установки", "The file holds package names, release and device only. If LuCI has no import option, search by name. Review the plan on your router before installing.", "文件仅含包名、版本与型号。若 LuCI 商店不支持导入，请按名称搜索。安装前请在路由器上检查计划。")}</small></p>
  <h3>${t("Официальный образ", "Official image", "官方镜像")}</h3>
  <div class="kit-links"><a href="#install">${t("Первая установка", "First install", "首次安装")}${icon("chevron-right")}</a><a href="#update">${t("Обновление", "Upgrade", "升级")}${icon("chevron-right")}</a><a href="#docs/store">${t("Установка пакетов", "Install packages", "安装软件包")}${icon("chevron-right")}</a></div>
- </section></div></div></div>`;
+ </details></section></div></div></div>`;
   const $ = (selector) => root.querySelector(selector);
   const status = $(".kit output");
   const download = $("[data-kit-export]");
@@ -150,9 +152,12 @@ export async function render(root, ctx) {
     const r = kit(selected, index, device);
     $(".kit-stats").innerHTML =
       `<small>${t("Выбрано", "Selected", "已选择")} · ${selected.length} / 64</small>
-   <h2>${r.known ? mb(r.installed) : "-"} <small>${t("на диске", "on disk", "磁盘占用")}</small></h2>
-   <small>${t("Загрузка", "Download", "下载")} · ${r.known ? mb(r.download) : "-"}</small>
-   <p><small>${t("Размер примерный, зависимости учтены, уже установленные пакеты тоже входят в расчёт", "Estimate includes known dependencies and does not subtract installed packages.", "仅统计已知大小与依赖，未扣除已安装包。")}</small></p>`;
+   <div class="kit-metrics">
+     <div><small>${t("На диске","Installed","磁盘占用")}</small><strong>${r.known ? mb(r.installed) : "-"}</strong></div>
+     <div><small>${t("Загрузка","Download","下载")}</small><strong>${r.known ? mb(r.download) : "-"}</strong></div>
+   </div>
+   <small>${t("Оценка с зависимостями, включая уже установленные пакеты","Estimate includes dependencies and installed packages","估算包括依赖项及已安装软件包")}</small>`;
+    $(".kit-details").open = true;
     $(".kit-selected").innerHTML = selected
       .map(
         (n) =>

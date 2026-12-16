@@ -111,10 +111,7 @@
   color: var(--blue);
 }
 .kit-total {
-  position: sticky;
-  top: 90px;
-  max-height: calc(100dvh - 105px);
-  overflow: auto;
+  min-width: 0;
   padding: 20px;
 }
 .kit-total .btn {
@@ -226,9 +223,9 @@
 .image-job [data-after] {
   display: grid;
   gap: 12px;
-  padding: 14px;
-  margin: 12px 0;
-  border: 1px solid var(--line);
+  padding: 0;
+  margin: 14px 0;
+  border: none;
   border-radius: 14px;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -236,8 +233,6 @@
 .after-list {
   display: grid;
   gap: 4px;
-  max-height: 240px;
-  overflow: auto;
 }
 .image-job .after-list label {
   display: flex;
@@ -266,3 +261,48 @@
   background: transparent;
   border: 1px solid var(--line);
 }
+
+.kit-grid > div { min-width: 0; }
+.kit-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,112px),1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+.kit-metrics > div {
+  background: color-mix(in srgb,var(--blue) 7%,var(--panel));
+  border-radius: 10px;
+  padding: 10px;
+}
+.kit-metrics strong { display: block; font-size: 17px; margin-top: 3px; }
+.kit-details { margin-top: 12px; font-size: 14px; }
+.kit-details > summary { font-weight: 750; }
+.image-job:has([data-rebuild]) [role=status] {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb,#efac40 12%,var(--panel));
+  border-left: 3px solid #d89324;
+}
+.image-job .after-list label {
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 14px;
+  background: color-mix(in srgb,var(--muted) 7%,var(--panel));
+}
+.image-job .after-list label:has(:checked) {
+  background: color-mix(in srgb,var(--blue) 10%,var(--panel));
+}
+.image-job .after-list label:focus-within { outline: 2px solid var(--blue); }
+.image-job [data-after] > label { font-size: 14px; font-weight: 700; min-width: 0; }
+.image-job [data-after] select { background: var(--panel); font: inherit; }
+.image-job [data-after] .btn { margin-top: 0; }
+.image-job [data-run] { display: inline-flex; padding-block: 5px; }
+
+.kit-more {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.kit-more h3 { margin-top: 16px; }
+.kit-more summary { font-weight: 700; }
