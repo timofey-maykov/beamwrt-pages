@@ -181,15 +181,9 @@
   margin: 12px 0;
 }
 @media (max-width: 620px) {
-  .pack-collections {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-  }
-  .pack-collections details {
-    flex: 0 0 86%;
-    scroll-snap-align: start;
-  }
+  .collection-picker {border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:0 15px}
+  .collection-picker .pack-collections {margin:0 0 12px}
+  .collection-picker .pack-collections details {padding:0 10px}
   .shop .packageRows .rowlink > div {
     flex: 1 1 175px;
     min-width: 0;
@@ -201,3 +195,10 @@
     max-width: 30%;
   }
 }
+.shop-intro {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.shop-intro h1 {font-size:clamp(30px,4vw,46px);margin-bottom:8px}
+.shop-intro small {color:var(--muted);font-size:14px}
+.shop-intro .quickjump {margin:0;gap:8px 17px}
+
+.collection-picker > summary {padding:12px 0;font-size:15px;font-weight:750}
+.collection-picker[open] > .pack-collections {margin-top:0}

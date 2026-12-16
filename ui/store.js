@@ -113,7 +113,7 @@ export async function render(root, ctx) {
       panel +
       back +
       `
-   <div class="shop-head"><div><small>${model}</small><h1>${esc(p.name)}</h1><p>${esc(p.description)}</p></div>
+   <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a></div><div class="shop-head"><div><small>${model}</small><h1>${esc(p.name)}</h1><p>${esc(p.description)}</p></div>
    <div class="flow"><button class="btn" data-select-pkg="${esc(p.name)}"></button><button class="btn" data-copy>${t("Копировать имя", "Copy name", "复制名称")}</button></div></div>
    ${planPanel(t)}
    <div class="panel"><b class="shop-status">${mismatch ? t("ABI не совпадает", "ABI mismatch", "ABI 不匹配") : availability(p)}</b>
@@ -183,9 +183,10 @@ export async function render(root, ctx) {
   ];
   root.innerHTML =
     panel +
-    `<small>${model}</small><h1>${label}</h1><a class="textlink" href="#status">${t("Сборки магазина", "Store runs", "商店构建")} ↗</a>
+    `<div class="shop-intro"><div><h1>${label}</h1><small>${model}</small></div>
+ <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a><a href="#status">${t("Сборки магазина", "Store runs", "商店构建")} ↗</a></div></div>
  <p>${t("Выберите пакет здесь, совместимость проверит магазин на роутере", "Browse packages here. Use the store on your router to check compatibility and install.", "在此查找软件包。兼容性检查和安装请在路由器商店中进行。")} ${help}</p>
- <div class="pack-collections"></div>
+ <details class="collection-picker" ${matchMedia("(min-width:621px)").matches ? "open" : ""}><summary>${t("Подборки пакетов","Package collections","软件包合集")}</summary><div class="pack-collections"></div></details>
  ${planPanel(t)}
  <div class="filters"><input type="search" autocomplete="off" spellcheck="false" aria-label="${search}" placeholder="${search}…">
  <select aria-label="${t("Категория", "Category", "分类")}"><option value="">${t("Все категории", "All categories", "全部分类")}</option>${cats.map((c) => '<option value="' + esc(c) + '">' + esc(category(c, t)) + "</option>").join("")}</select>

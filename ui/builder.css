@@ -215,3 +215,11 @@
   border-radius: 12px;
   font: inherit;
 }
+@media(max-width:620px){
+  .kit-base {display:grid;grid-template-columns:minmax(0,1fr) 24%;align-items:center}
+  .kit-base img {width:100%;height:auto;grid-column:2;grid-row:1}
+  .kit-base div {grid-column:1;grid-row:1}
+  .kit-base h2 {font-size:clamp(20px,5vw,26px)}
+  .kit-base p {font-size:14px}
+  .kit-base > a {grid-column:1/-1;justify-self:start}
+}

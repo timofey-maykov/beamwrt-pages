@@ -1,3 +1,4 @@
+import {portrait, showAuthor, editAuthor} from "./forum-profile.js";
 import {pollView} from "./polls.js";
 import {pager, bindPages, reading} from "./forum-pages.js";
 import { voterId, forumRead } from "./forum-read.js";
@@ -44,6 +45,11 @@ export async function community(
     idea = kind === "idea",
     path = (manage ? "#admin/" : "#community/") + kind;
   let handle = null;
+  let authors = new Map();
+  root.addEventListener("click", e=>{
+    const name=e.target.closest("[data-person]")?.dataset.person;
+    if(name && authors.has(name)) showAuthor(authors.get(name),t);
+  },{signal});
   const draftKey = "beam-draft:" + kind + ":" + key + ":" + manage;
   let people = [];
   const mount = (form) =>
@@ -164,20 +170,23 @@ export async function community(
       : /^[a-f0-9]{8}$/.test(row.author)
         ? t("Гость", "Guest", "访客") + " · " + esc(row.author)
         : "@" + esc(row.author);
+    const person = !manage && !row.hidden && authors.get(row.admin ? "itnitro" : row.author);
     const initial = row.admin
       ? "B"
       : String(row.author || "?")[0].toUpperCase();
     const avatar = manage
       ? ""
-      : '<span aria-hidden="true" class="author-chip chip-' +
+      : (person ? `<button type="button" data-person="${esc(person.handle)}" aria-label="@${esc(person.handle)}"` : '<span aria-hidden="true"') +
+        ' class="author-chip chip-' +
         (String(row.author || "a").charCodeAt(0) % 5) +
         '">' +
-        esc(initial) +
-        "</span>";
+        (person?.avatar ? `<img alt="" width="40" height="40" src="data:image/jpeg;base64,${esc(person.avatar)}">` : esc(initial)) +
+        (person ? "</button>" : "</span>");
     return `<article class="fr-card" data-post="${reply ? row.id : 0}" ${row.hidden ? 'data-hidden="yes"' : ""}>
- ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}<span>${by}</span><time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
+ ${avatar}<div class="fr-line fr-meta">${row.hidden ? t("Скрыто", "Hidden", "已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${person ? `<button type="button" class="person-link" data-person="${esc(person.handle)}">${by}</button>` : `<span>${by}</span>`}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
+ ${key && person?.signature && !threadData.hidden ? `<p class="post-signature">${esc(person.signature)}</p>` : ""}
  ${key && !row.hidden && !threadData.hidden ? media(row, reply ? row.id : 0, t, !handle || threadData.status === "closed", esc) : ""}
  <div class="fr-line">
  ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
@@ -332,6 +341,7 @@ export async function community(
         confirmed = true;
         showLogin(admin, handle);
       }
+      authors = new Map((data.profiles || []).map(person=>[person.handle,person]));
       rows = data.rows;
       if (key && Number.isSafeInteger(data.offset)) offset = data.offset;
       if (!key && offset && !rows.length) {
@@ -733,6 +743,10 @@ export async function community(
     rendered = key;
     const activityBox = $(".bb-history");
     if (activityBox) activityBox.hidden = !username && !isAdmin;
+    if (profile) {
+      memberBox.after(owner);
+      memberBox.classList.toggle("account-guest", !username && !isAdmin);
+    }
     memberBox.replaceChildren();
     owner.replaceChildren();
     if (!profile && !username && !isAdmin) {
@@ -752,20 +766,47 @@ export async function community(
         "登录或注册",
       );
       login.onclick = () => document.querySelector("#account")?.click();
-      memberBox.append(login);
+      const intro = document.createElement("p");
+      intro.textContent = t("Войдите, чтобы видеть свои сообщения, ответы и упоминания на всех устройствах", "Sign in to see your posts, replies and mentions across devices", "登录后即可跨设备查看帖子、回复和提及");
+      memberBox.append(intro, login);
     } else {
-      if (!isAdmin && username) memberPanel(memberBox, t, username);
-      socialPanel(memberBox, t, username, isAdmin, info);
+      let settings = memberBox;
       if (profile && (username || isAdmin)) {
+        const card = document.createElement("div");
+        card.className = "account-card";
+        const initial = document.createElement("span");
+        initial.className = "account-initial";
+        initial.setAttribute("aria-hidden","true");
+        initial.textContent = (username || "itnitro")[0].toUpperCase();
+        const identity = document.createElement("div");
+        identity.className = "account-id";
+        card.append(initial, identity);
+        if (isAdmin) identity.append(...owner.childNodes);
+        else memberPanel(identity, t, username);
+        const actions = document.createElement("div");
+        actions.className = "account-actions";
         const routers = document.createElement("a");
         routers.className = "btn";
         routers.href = "#routers";
-        routers.textContent = t("Мои роутеры", "My routers", "我的路由器");
-        memberBox.append(routers);
-      }
+        routers.innerHTML = icon("router") + t("Мои роутеры", "My routers", "我的路由器");
+        actions.append(routers);
+        const manageLink = identity.querySelector('a[href="#admin"]');
+        if (manageLink) actions.append(manageLink);
+        card.append(actions);
+        if (isAdmin) owner.append(card);
+        memberBox.append(isAdmin ? owner : card);
+        if (isAdmin || username !== "itnitro") {
+          settings = document.createElement("details");
+          settings.className = "account-settings";
+          settings.open = returning;
+          settings.innerHTML = `<summary>${icon("settings-2")}${t("Способы входа","Sign-in methods","登录方式")}${icon("chevron-down")}</summary>`;
+          memberBox.append(settings);
+        }
+      } else if (!isAdmin && username) memberPanel(memberBox, t, username);
+      socialPanel(settings, t, username, isAdmin, info);
       if (profile && username && !isAdmin && username !== "itnitro") {
         const box = document.createElement("div");
-        memberBox.append(box);
+        settings.append(box);
         Promise.resolve(info || methods()).then((state) => {
           if (box.isConnected && state?.handle === username)
             passwordPanel(box, t, post, true, state.password);
@@ -773,11 +814,9 @@ export async function community(
       }
     }
     if (profile) {
-      const title = username
-        ? t("Мой профиль", "My profile", "个人资料")
-        : returning
+      const title = !username && returning
           ? t("Завершение входа", "Finish signing in", "完成登录")
-          : t("Моя активность", "My activity", "我的动态");
+          : t("Мой профиль", "My profile", "个人资料");
       const h = root.closest("main")?.querySelector("h1");
       if (h) h.textContent = title;
       if (!username) {
@@ -809,6 +848,11 @@ export async function community(
       replies: t("Ответы в моих темах", "Replies to my topics", "我的主题回复"),
       mentions: t("Упоминания", "Mentions", "提及"),
     };
+    const compact = {
+      mine: t("Мои", "Mine", "我的"),
+      replies: t("Ответы", "Replies", "回复"),
+      mentions: labels.mentions,
+    };
     const box = history.querySelector("section");
     let generation = 0;
     async function load(section = "mine", offset = 0) {
@@ -816,9 +860,10 @@ export async function community(
       history.querySelector(".fr-line").innerHTML = Object.entries(labels)
         .map(
           ([k, v]) =>
-            `<button type="button" data-section="${k}" aria-pressed="${k === section}">${v}</button>`,
+            `<button type="button" data-section="${k}" aria-label="${v}" aria-pressed="${k === section}"><span>${v}</span><span class="short-tab">${compact[k]}</span></button>`,
         )
         .join("");
+      box.setAttribute("aria-live","polite");
       box.textContent = t("Загрузка…", "Loading…", "加载中…");
       try {
         const data = await api({ action: "history", section, offset });
@@ -826,7 +871,39 @@ export async function community(
         if (profile) {
           confirmed = true;
           admin = data.admin;
-          showLogin(admin, data.handle);
+          handle = data.handle || null;
+          showLogin(admin, handle);
+          const card=memberBox.querySelector(".account-card");
+          if (card && handle && Object.hasOwn(data,"profile")) {
+            const account=handle;
+            const draw = data => {
+              const person={...data,handle:account};
+              portrait(card.querySelector(".account-initial"),person.avatar,account);
+              let edit=card.querySelector("[data-edit-profile]");
+              if (!edit) {
+                edit=document.createElement("button");
+                edit.className="btn";
+                edit.dataset.editProfile="";
+                edit.textContent=t("Изменить профиль","Edit profile","编辑资料");
+                card.querySelector(".account-actions").prepend(edit);
+              }
+              edit.onclick=()=>editAuthor(person,t,async values=>{
+                const saved=await api({action:"saveProfile",...values,asMember:account});
+                if (!saved.ok) throw Error();
+                draw(values);
+              });
+              card.querySelector(".public-summary")?.remove();
+              const bio=[person.city,person.gear].filter(Boolean).join(" · ");
+              if (bio || person.bio || person.signature || person.avatar) {
+                const summary=document.createElement("button");
+                summary.className="public-summary";
+                summary.textContent=bio || person.bio || person.signature || t("Посмотреть профиль","View profile","查看资料");
+                summary.onclick=()=>showAuthor(person,t);
+                card.append(summary);
+              }
+            };
+            draw(data.profile);
+          }
         }
         if (!data.handle && !data.admin) return;
         history.querySelector("small").textContent =
@@ -838,9 +915,13 @@ export async function community(
           data.rows
             .map(
               (r) =>
-                `<a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}"><small>${new Date(r.created * 1000).toLocaleString(lang)}</small><b>${esc(r.title)} ↗</b><span class="fr-preview">${esc(r.body.slice(0, 140))}</span></a>`,
+                `<a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}"><small>${esc(tabs[r.kind] || "")} · ${new Date(r.created * 1000).toLocaleString(lang,{dateStyle:"medium",timeStyle:"short"})}</small><b>${esc(r.title)} ↗</b><span class="fr-preview">${esc(r.body.slice(0, 140))}</span></a>`,
             )
-            .join("") || t("Здесь пока пусто", "Nothing here yet", "暂无消息");
+            .join("") || (section === "mentions"
+              ? t("Когда вас упомянут в сообщении, оно появится здесь", "Posts mentioning you will appear here", "提及您的帖子将显示在这里")
+              : section === "replies"
+                ? t("Здесь появятся ответы других участников в ваших темах", "Replies to your topics will appear here", "其他人对您主题的回复将显示在这里")
+                : t("Здесь появятся ваши темы и ответы", "Your topics and replies will appear here", "您的主题和回复将显示在这里"));
         const url = n => "#community/profile/"+section+"/"+n;
         const controls = pager(t,data.total,offset,15,url);
         box.insertAdjacentHTML("afterbegin", controls);
@@ -856,11 +937,7 @@ export async function community(
       }
     }
     if (profile) {
-      history.querySelector("summary").textContent = t(
-        "Мой профиль",
-        "My profile",
-        "个人资料",
-      );
+      history.querySelector("summary").textContent = t("Активность", "Activity", "动态");
       for (const el of [
         filter,
         list,

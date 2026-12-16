@@ -78,9 +78,9 @@ const routeNames = () => ({
   update: t("Обновление", "Upgrade", "升级"),
 });
 let names = routeNames();
-const sections = ["devices", "store", "demo", "docs", "community", "help"];
+const sections = ["devices", "build", "store", "demo", "docs", "community"];
 const logo =
-  '<a class="brand" href="#home"><img alt="" src="./assets/logo.svg">Beam WRT</a>';
+  '<a class="brand" href="#home"><img alt="" width="36" height="36" src="./assets/logo.svg"><span translate="no">Beam WRT</span></a>';
 const modal = $("dialog");
 let device = models.find((m) => m.id === params.get("device")) || models[0],
   controller;
@@ -118,6 +118,7 @@ function toggle(dark) {
   document.querySelector('meta[name="theme-color"]').content = dark
     ? "#070d18"
     : "#fafbfc";
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
   $("#tone").innerHTML = icon(dark ? "sun" : "moon");
   $("#tone").setAttribute("aria-pressed", dark);
 }
@@ -132,16 +133,41 @@ function chrome(route) {
           "Beam WRT · OpenWrt 固件",
         )
       : names[route] + " · Beam WRT";
+  const groups = [
+    [t("Прошивка","Firmware","固件"),["devices","routers","build","store","releases"]],
+    [t("Начало работы","Get started","入门"),["install","update","demo","themes","learn"]],
+    [t("Помощь","Help","帮助"),["docs","help","sos","stability","status"]],
+    [t("Проект","Project","项目"),["about","community","support"]]
+  ];
+  const navLink = (k, label = names[k]) =>
+    `<a href="#${k}"${k === route ? ' aria-current="page"' : ''}>${label}</a>`;
+  const group = ([title, keys], extra = "") =>
+    `<div class="site-group"><strong>${title}</strong>${keys.map(k => navLink(k)).join("")}${extra}</div>`;
+  const language = id => `<select id="${id}" aria-label="${t("Язык","Language","语言")}"><option value="ru">RU</option><option value="en">EN</option><option value="zh">中文</option></select>`;
+  const menuLabel = t("Все разделы","All sections","所有栏目");
   $("header").innerHTML =
-    `<div class="wrap line">${logo}<nav>${sections.map((key) => '<a href="#' + key + '" ' + (key === route ? 'aria-current="page"' : "") + ">" + names[key] + "</a>").join("")}</nav>
- <div class="tools"><button id="search" aria-label="${t("Поиск", "Search", "搜索")}">${icon("search")}<kbd>⌘ K</kbd></button>
- <select aria-label="Language" id="language"><option value="ru">RU</option><option value="en">EN</option><option value="zh">中文</option></select>
- <button id="tone" aria-label="${t("Тёмная тема", "Dark mode", "深色模式")}"></button>
- <a class="github" href="${repo()}" aria-label="GitHub">${icon("github")}</a>
+    `<div class="wrap line">${logo}
+    <nav aria-label="${t("Основные разделы","Main navigation","主导航")}">${sections.map(k => navLink(k,k==="build"?t("Конструктор","Builder","构建"):names[k])).join("")}</nav>
+    <button id="menu" popovertarget="site-map" aria-label="${menuLabel}"><span>${t("Ещё","More","更多")}</span>${icon("chevron-down")}${icon("menu")}</button>
+    <div id="site-map" popover="auto">
+      <div class="map-head"><strong>${menuLabel}</strong>${language("menu-language")}<button popovertarget="site-map" popovertargetaction="hide" aria-label="${t("Закрыть","Close","关闭")}">${icon("x")}</button></div>
+      <div class="map-links">${groups.map(g=>group(g)).join("")}</div>
+      <a class="source" href="${repo()}">${icon("github")} GitHub ${icon("arrow-up-right")}</a>
+    </div>
+    <div class="tools"><button id="search" aria-label="${t("Поиск", "Search", "搜索")}" aria-keyshortcuts="Control+k Meta+k">${icon("search")}</button>
+    <button id="tone" aria-label="${t("Тёмная тема", "Dark mode", "深色模式")}"></button>
+    ${language("language")}
  <a id="account" href="${location.hostname==='beamwrt.cc'||['localhost','127.0.0.1'].includes(location.hostname)?'':'https://beamwrt.cc/'}#community/profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0116 0v2" stroke-linecap="round"/></svg><b>${t("Войти","Sign in","登录")}</b></a>
- <button id="menu" aria-label="${t("Меню", "Menu", "菜单")}">${icon("menu")}</button></div></div>`;
-  $("footer").innerHTML =
-    `<div class="wrap links">${logo}${["about", "themes", "releases", "status", "support", "community", "stability", "sos"].map((k) => '<a href="#' + k + '">' + names[k] + "</a>").join("")}<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a><a href="./privacy.html">${t("Конфиденциальность","Privacy","隐私")}</a></div>`;
+ </div></div>`;
+  const map = $("#site-map");
+  map.addEventListener("click", e => {
+    if (e.target.closest("a")) map.hidePopover();
+  });
+  $("footer").innerHTML = `<div class="wrap site-foot">
+    <div class="foot-mark">${logo}<a href="${repo()}">${icon("github")} GitHub</a></div>
+    ${groups.map((g,i)=>group(g,i===3?`<a href="${device.forum}">4PDA</a><a href="${repo()}/issues">GitHub Issues</a>`:"")).join("")}
+    <div class="legal"><a href="./privacy.html">${t("Конфиденциальность","Privacy","隐私")}</a></div>
+  </div>`;
   const account=$("#account")
   if(account.origin===location.origin){
     account.setAttribute("aria-haspopup","dialog")
@@ -162,8 +188,8 @@ function chrome(route) {
       if(!account.isConnected||!info?.handle)return
       showProfile(info.handle)
     }).catch(()=>{})
-  $("#language").value = lang;
-  $("#language").onchange = (e) => {
+  $("#menu-language").value = $("#language").value = lang;
+  $("#menu-language").onchange = $("#language").onchange = (e) => {
     lang = e.target.value;
     names = routeNames();
     save("lang", lang);
@@ -177,13 +203,6 @@ function chrome(route) {
     toggle(dark);
   };
   $("#search").onclick = search;
-  $("#menu").onclick = () =>
-    openPopup(
-      "Beam WRT",
-      Object.keys(names)
-        .map((k) => row(k, names[k]))
-        .join(""),
-    );
   $("#close").innerHTML = icon("x");
   $("#close").ariaLabel = t("Закрыть", "Close", "关闭");
 }
@@ -206,6 +225,7 @@ modal.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") {
     e.preventDefault();
+    $("#site-map")?.hidePopover();
     if (!$("dialog[open]") || modal.open) search();
   }
 });
@@ -544,12 +564,11 @@ async function render() {
       ? '<div id="view"></div>'
       : `<section class="page wrap-inner"><div class="path"><a href="#home">Beam WRT</a>${icon("chevron-right")}<a href="#devices">${device.name} · ${device.model}</a>${icon("chevron-right")}${names[route]}</div>${["docs", "demo", "store"].includes(route) ? "" : "<h1>" + names[route] + "</h1>"}<div id="view" aria-busy="true">…</div></section>`;
   const root = $("#view");
-  if(route === "devices" && (!args.length || args[0] === "request")) {
+  const general = ["admin","community","routers","about","support","status"].includes(route) ||
+    (route === "devices" && (!args.length || args[0] === "request"));
+  if (general || (lib.current && !selected)) {
     const crumb = main.querySelector(".path a[href='#devices']");
-    crumb.nextElementSibling.remove(); crumb.remove();
-  } else if (route === "admin" || route === "community" || route === "routers" || (lib.current && !selected)) {
-    const crumb = main.querySelector(".path a[href='#devices']");
-    if (crumb && (route === "routers" || route === "admin" || route === "community")) {
+    if (crumb && general) {
       crumb.nextElementSibling?.remove();
       crumb.remove();
     } else if (crumb) {
@@ -602,7 +621,7 @@ async function render() {
   } finally {
     if (
       !(route === "devices" && args[0] === "request") && !blocked &&
-      ["help", "docs", "devices", "store", "status", "releases"].includes(
+      ["help", "docs", "devices", "status", "releases"].includes(
         route,
       ) &&
       root.isConnected
@@ -611,7 +630,6 @@ async function render() {
         help: ["sos", "routers"],
         docs: ["learn", "sos"],
         devices: ["routers", "build"],
-        store: ["build"],
         status: ["stability"],
         releases: ["stability"],
       };

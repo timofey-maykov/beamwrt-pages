@@ -1,6 +1,3 @@
-header #menu {
-  display: inline-flex;
-}
 .quickjump,
 .push-box {
   display: flex;
@@ -29,11 +26,6 @@ header #menu {
   color: #241804;
   padding: 10px;
   text-align: center;
-}
-@media (max-width: 1220px) {
-  header nav {
-    display: none;
-  }
 }
 @media (max-width: 480px) {
   .quickjump a {
@@ -849,3 +841,95 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
   .forum.commons:has(.poll-list) .forum-rail :is([data-member],[data-owner],.my-feed){order:2}
   .forum.commons:has(.poll-list) .forum-rail nav{order:-1}
 }
+.commons .topic-area [data-join]:not([hidden]) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:14px;
+  align-items:center;
+  padding:14px 16px;
+  margin-bottom:18px;
+  color:var(--muted);
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;
+  font-size:14px;
+}
+.commons .topic-area [data-join] .btn {min-height:40px;padding:8px 14px;font-size:14px}
+@media(max-width:700px){
+  .commons .topic-head:has([data-act=new][hidden]) p {display:block;font-size:19px}
+}
+
+/* Community account */
+.account-view .topic-area > [data-member] {
+  border:1px solid var(--line);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--blue) 6%,var(--panel)),var(--panel) 58%);
+  border-radius:18px;
+  overflow-wrap:anywhere;
+}
+.account-view .topic-area [data-owner] {display:block}
+.account-card {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:22px;gap:16px}
+.account-initial {display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:linear-gradient(140deg,#146bf1,#413dcc);font-size:24px;font-weight:800;color:white}
+.account-card .account-id .fr-line,.account-card .account-id {display:grid;gap:2px;justify-items:start;min-width:0}
+.account-id strong,.account-id [role=alert] {font-size:18px;font-weight:750;line-height:1.4;color:var(--ink)}
+.account-id [role=status]:empty {display:none}
+.account-card .account-id button:not(:disabled) {padding:4px 0;min-height:28px;font-size:14px;font-weight:600;color:var(--muted);background:none;border:none;box-shadow:none}
+.account-card .account-id button:hover {color:var(--blue)}
+.account-actions {display:flex;flex-wrap:wrap;gap:8px}
+.account-actions .btn,.account-settings .btn {padding:10px 14px;min-height:42px;font-size:14px}
+.account-settings {border-top:1px solid var(--line);padding:0 22px}
+.account-settings summary {display:flex;align-items:center;gap:10px;font-weight:700;padding:15px 0;font-size:15px;list-style:none}
+.account-settings summary::-webkit-details-marker {display:none}
+.account-settings summary svg:last-child {margin-left:auto}
+.account-settings[open] summary svg:last-child {transform:rotate(180deg)}
+.account-settings .login-methods {border:0;padding:0;margin:0 0 16px}
+.account-settings .login-methods a {justify-self:start;color:var(--blue)}
+.account-settings .login-methods button {margin:0}
+.account-settings .password-box,.account-settings .login-methods strong {font-size:14px;font-weight:550;color:var(--muted);margin:0 0 18px}
+.account-guest {display:grid;gap:18px;justify-items:start;padding:24px}
+.account-view .bb-history {background:var(--panel);padding:20px}
+.account-view .bb-history summary {color:var(--ink);font-weight:750}
+.account-view .bb-history > small {display:none}
+.account-view .bb-history .ad-event {display:grid;justify-items:start;gap:6px;padding:17px 0;margin:0;text-align:left;overflow-wrap:anywhere}
+.account-view .bb-history .ad-event b {font-size:16px}
+.account-view .bb-history .ad-event:hover b {color:var(--blue)}
+.account-view .bb-history .ad-event small {font-size:13px;color:var(--muted)}
+.account-view .bb-history section {color:var(--muted);font-size:15px}
+.account-view .bb-history .ad-event {color:var(--ink)}
+@media(max-width:1080px){
+  .account-card {grid-template-columns:auto minmax(0,1fr);gap:12px;padding:16px}
+  .account-actions {grid-column:1/-1}
+  .account-initial {width:46px;height:46px;border-radius:14px;font-size:20px}
+  .account-id [role=alert],.account-id strong {font-size:16px}
+  .account-settings {padding:0 16px}
+}
+@media(max-width:640px){
+  .account-actions .btn,.account-settings .login-methods .fr-line button {flex:auto}
+  .account-view .bb-history>.fr-line {gap:4px}
+  .account-view .bb-history>.fr-line button {font-size:13px;flex:auto;padding:9px 5px}
+  .account-view .account-guest {padding:16px}
+  .account-guest .btn {width:100%;padding:10px}
+}
+
+.bb-history .short-tab {display:none}
+@media(max-width:640px){
+  .account-view .bb-history button[data-section] span:first-child {display:none}
+  .account-view .bb-history button[data-section] .short-tab {display:inline}
+}
+
+.account-actions {max-width:100%}
+.account-card:has([data-edit-profile]) .account-actions {grid-column:1/-1}
+.account-initial img,.author-chip img {border-radius:inherit;width:100%;height:100%;object-fit:cover}
+.account-card .public-summary {grid-column:1/-1;text-align:left;justify-content:start;color:var(--blue);font-size:14px;overflow-wrap:anywhere}
+.public-profile {width:min(490px,96vw);padding:24px;overflow-wrap:anywhere;overscroll-behavior:contain;background:var(--panel);color:var(--ink)}
+.public-profile .profile-close {position:absolute;right:12px;top:12px;width:40px;height:40px;font-size:25px}
+.public-profile h2 {font-size:23px;margin:6px 34px 14px 0}
+.public-profile p,.public-profile small {font-size:14px;line-height:1.5;white-space:pre-line}
+.public-profile strong,.public-profile label {display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+.public-profile :is(input,textarea) {display:block;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;font:inherit;font-weight:500;width:100%;padding:9px;font-size:16px}
+.public-profile textarea {min-height:76px;resize:vertical}
+.public-profile .photo-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:16px 0 6px}
+.public-profile .btn {padding:10px 14px;font-size:14px;min-height:42px}
+.public-profile form > button {width:100%;margin-top:14px}
+.public-profile [role=status]:not(:empty) {padding:10px 0;font-weight:700;color:var(--ink)}
+.commons .fr-meta button.person-link {padding:0;background:none;font-size:inherit;color:var(--blue)}
+.commons .post-signature {padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}

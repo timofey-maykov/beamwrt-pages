@@ -54,11 +54,12 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
     (handle === "itnitro" && !owner)
   )
     return;
-  const page = location.hash === "#community/profile";
+  const page = location.hash.split("/").slice(0,2).join("/") === "#community/profile";
   if (handle && !page) return;
   const panel = document.createElement("section");
   panel.className = "login-methods";
-  el.prepend(panel);
+  if (el.matches(".account-settings")) el.append(panel);
+  else el.prepend(panel);
   const names = {
     google: "Google",
     yandex: t("Яндекс ID", "Yandex ID", "Yandex ID"),
@@ -80,9 +81,9 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
     "隐私说明",
   );
   panel.append(title, line, stage, note, privacy);
+  if (handle && el.matches(".account-settings")) title.hidden = !owner;
   if (owner)
-    title.textContent +=
-      " · " +
+    title.textContent =
       t(
         "Управление сайтом только через GitHub",
         "Administration requires GitHub",
