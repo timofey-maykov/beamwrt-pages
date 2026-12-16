@@ -156,16 +156,11 @@ function chrome(route) {
       }catch{location.hash="community/profile"}
     }
   }
-  const signed=t("Профиль","Profile","个人资料")
   account.setAttribute("aria-label", t("Войти или создать профиль","Sign in or create profile","登录或注册"))
   if (location.hostname==="beamwrt.cc")
     import("./social.js").then(m=>m.methods()).then(info=>{
       if(!account.isConnected||!info?.handle)return
-      account.querySelector("b").textContent=signed
-      account.setAttribute("aria-label",signed+" @"+info.handle)
-      account.title="@"+info.handle
-      account.removeAttribute("aria-haspopup")
-      account.onclick=null
+      showProfile(info.handle)
     }).catch(()=>{})
   $("#language").value = lang;
   $("#language").onchange = (e) => {
@@ -288,6 +283,16 @@ function search() {
   input.focus();
   input.oninput();
 }
+function showProfile(handle) {
+  const account = $("#account");
+  if (!handle || account?.origin !== location.origin) return;
+  const signed=t("Профиль","Profile","个人资料");
+  account.querySelector("b").textContent=signed
+  account.setAttribute("aria-label",signed+" @"+handle)
+  account.title="@"+handle
+  account.removeAttribute("aria-haspopup")
+  account.onclick=null
+}
 function devices() {
   return models
     .map(
@@ -308,11 +313,24 @@ function home(root) {
   draw(shadow.querySelector("canvas"));
   dashboard(shadow, { device, lang, t, icon, names });
 }
-function details(root, args) {
+async function details(root, args, signal) {
+  if (!args.length || args[0] === "request") {
+    const request = args[0] === "request";
+    root.innerHTML = `<nav class="model-tabs" aria-label="${names.devices}">
+      <a href="#devices" ${request ? "" : 'aria-current="page"'}>${t("Поддерживаемые","Supported","已支持")}</a>
+      <a href="#devices/request" ${request ? 'aria-current="page"' : ""}>${t("Предложить модель","Request a model","申请适配")}</a>
+    </nav><div data-models></div>`;
+    const panel = root.querySelector("[data-models]");
+    if (request) {
+      const {requests} = await import("./model-requests.js");
+      if (!signal.aborted) requests(panel,{models,t,icon,esc,signal,showProfile});
+    } else {
+      panel.innerHTML = devices() + `<aside class="model-tip">${icon("router")}<div><strong>${t("Не нашли свой роутер?","Missing your router?","没有您的路由器？")}</strong><p>${t("Сверьте модель и ревизию на наклейке, прошивка от другой модели не подойдёт","Check the model and revision on the label. Never flash another model’s firmware.","请核对标签上的型号和硬件版本，请勿刷入其他型号的固件。")}</p></div><a class="btn" href="#devices/request">${t("Посмотреть заявки","View requests","查看申请")}${icon("arrow-right")}</a></aside>`;
+    }
+    return;
+  }
   const d = device;
-  root.innerHTML =
-    args[0] === d.id
-      ? `<article class="device"><img alt="${d.name}" src="./assets/${d.art}"><div><h3>${d.name} · ${d.model}</h3><p>${d.specs.join(" · ")}</p><p>Beam WRT ${d.version}</p></div><div class="flow"><a class="btn primary" href="#install">${names.install}</a><a class="btn" href="#update">${names.update}</a></div></article>
+  root.innerHTML = `<article class="device"><img alt="${d.name}" src="./assets/${d.art}"><div><h3>${d.name} · ${d.model}</h3><p>${d.specs.join(" · ")}</p><p>Beam WRT ${d.version}</p></div><div class="flow"><a class="btn primary" href="#install">${names.install}</a><a class="btn" href="#update">${names.update}</a></div></article>
  <h2 class="subhead">${t("Совместимость", "Compatibility", "兼容性")}</h2>
  ${
    d.id === "rc06"
@@ -348,10 +366,7 @@ function details(root, args) {
  }
  <h2 class="subhead">${t("Перед установкой", "Before installation", "安装前")}</h2>
  ${row("docs/mtd-backup", t("Резервная копия", "Backup", "备份"), "MTD · MIBIB", "hard-drive")}${row("docs/3-rollback-and-problems", t("Восстановление", "Recovery", "恢复"), "", "rotate-ccw")}${row("releases", names.releases, d.version, "git-branch")}
- <div class="acts"><a href="${repo()}/issues?q=is%3Aissue+is%3Aopen">${t("Открытые вопросы на GitHub", "Open GitHub issues", "GitHub 未解决问题")} ↗</a></div>`
-      : devices() +
-        `<h2 class="subhead">${t("В планах", "Planned devices", "计划支持")}</h2><p>${t("Какой роутер добавить следующим? Напишите модель, ревизию и сможете ли вы проверить прошивку", "No new device has been selected yet. Include the model, revision and whether you can test a build.", "尚未确定下一款设备，请提交型号、硬件版本及是否愿意测试。")}</p>` +
-        `<p class="description">${t("Если вашей модели нет в списке, не ставьте прошивку от другой ревизии", "Device not listed? Do not install firmware for another revision.", "没有您的设备？请勿刷入其他版本的固件。")}</p><a class="textlink" href="${repo()}/issues/new">${t("Предложить модель", "Request a device", "申请适配设备")} ↗</a>`;
+ <div class="acts"><a href="${repo()}/issues?q=is%3Aissue+is%3Aopen">${t("Открытые вопросы на GitHub", "Open GitHub issues", "GitHub 未解决问题")} ↗</a></div>`;
 }
 function themes(root) {
   root.className = "themes";
@@ -502,7 +517,7 @@ async function render() {
       }
     });
   const route = Object.hasOwn(names, key) ? key : "home";
-  if (route === "devices" && args[0]) {
+  if (route === "devices" && args[0] && args[0] !== "request") {
     const selected = models.find((d) => d.id === args[0]);
     if (selected) {
       device = selected;
@@ -516,7 +531,7 @@ async function render() {
     lib.current &&
     args.length &&
     route === "devices" &&
-    args[0] !== selected?.id
+    args[0] !== "request" && args[0] !== selected?.id
   )
     args.length = 0;
   const blocked = restricted(route, lib.current, selected);
@@ -529,7 +544,10 @@ async function render() {
       ? '<div id="view"></div>'
       : `<section class="page wrap-inner"><div class="path"><a href="#home">Beam WRT</a>${icon("chevron-right")}<a href="#devices">${device.name} · ${device.model}</a>${icon("chevron-right")}${names[route]}</div>${["docs", "demo", "store"].includes(route) ? "" : "<h1>" + names[route] + "</h1>"}<div id="view" aria-busy="true">…</div></section>`;
   const root = $("#view");
-  if (route === "admin" || route === "community" || route === "routers" || (lib.current && !selected)) {
+  if(route === "devices" && (!args.length || args[0] === "request")) {
+    const crumb = main.querySelector(".path a[href='#devices']");
+    crumb.nextElementSibling.remove(); crumb.remove();
+  } else if (route === "admin" || route === "community" || route === "routers" || (lib.current && !selected)) {
     const crumb = main.querySelector(".path a[href='#devices']");
     if (crumb && (route === "routers" || route === "admin" || route === "community")) {
       crumb.nextElementSibling?.remove();
@@ -552,7 +570,7 @@ async function render() {
     if (blocked || (route === "routers" && lib.current && !selected))
       root.replaceChildren();
     else if (route === "home") home(root);
-    else if (route === "devices") details(root, args);
+    else if (route === "devices") await details(root, args, signal);
     else if (route === "themes") themes(root);
     else if (route === "status") {
       status(root);
@@ -583,7 +601,7 @@ async function render() {
       '</p><a class="btn" href="./">Beam WRT ↗</a>';
   } finally {
     if (
-      !blocked &&
+      !(route === "devices" && args[0] === "request") && !blocked &&
       ["help", "docs", "devices", "store", "status", "releases"].includes(
         route,
       ) &&
