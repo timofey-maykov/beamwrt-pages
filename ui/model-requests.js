@@ -1,8 +1,9 @@
 import {catalog,lookup,norm,photoData} from "./model-catalog.js";
 import {voterId} from "./forum-read.js";
+import {translator} from "./translation.js";
 import {signIn} from "./signin.js";
 
-export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}) {
+export function requests(root,{models,lang,t,icon,esc,signal,showProfile,modelSearch}) {
   const state = {
     open:t("На обсуждении","Open","讨论中"),
     doing:t("В работе","In progress","进行中"),
@@ -88,10 +89,10 @@ export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}
   }
   const preview=$("[data-preview]"),custom=$("[data-custom]"),confirm=$("[data-confirm]");
   let selected="",photo="",busy=false,photoSeq=0,brandKey="";
-  const summary=(r,src,specs)=>`<div class="router-summary">
+  const summary=(r,src,specs,translateSpecs=false)=>`<div class="router-summary">
     ${src?`<img width="104" height="68" loading="lazy" alt="${r?t("Иллюстрация","Illustration","示意图"):""}" src="${esc(src)}">`:""}
     <div>${r?`<a href="${r.link}" target="_blank" rel="noopener noreferrer">${r.brand} ${r.model} ↗</a>`:""}
-    <small>${esc(specs)}</small></div></div>`;
+    <small ${translateSpecs?"data-translation-body":""}>${esc(specs)}</small></div></div>`;
   if(!mirror)$("input[type=file]").onchange=async e=>{
     const n=++photoSeq,file=e.target.files[0];
     photo="";busy=!!file;$("[data-photo]").hidden=true;$("[data-error]").textContent="";check();
@@ -159,14 +160,17 @@ export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}
     form.scrollIntoView({block:"start"});
     form.elements.revision.focus({preventScroll:true});
   };
+  const translation = translator({lang,t,signal,list:board});
+  const userSpecs = r => r.body?.split("\n").find(line=>line.startsWith("⚙ "))?.slice(2) || "";
   function card(r){
     const closed=r.status==="closed";
     const match=lookup(r.title);
     const src=r.photo?"https://api.beamwrt.cc/site/file/"+encodeURIComponent(r.photo):match?.art;
-    const specs=match?.specs||r.body?.split("\n").find(line=>line.startsWith("⚙ "))?.slice(2)||"";
+    const specs=match?.specs||userSpecs(r);
+    const translateSpecs=!match?.specs&&!!specs&&!r.hidden;
     const label=r.mine?t("Убрать голос","Remove vote","取消投票"):t("Поддержать","Vote","支持");
-    return `<article><button type="button" data-vote="${r.id}" aria-label="${label} · ${esc(r.title)}" title="${label}" aria-pressed="${!!r.mine}" ${closed?"disabled":""}>${icon("arrow-up")}<b>${r.score}</b></button>
-      <div><a href="${url(r.id)}">${esc(r.title)}</a>${src||specs?summary(match,src,specs):""}<div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a>${funded.has(r.id)?`<a class="btn" href="#support/model/${r.id}">${t("Сбор на роутер","Router fund","路由器筹款")} ↗</a>`:""}${!mirror?`<button type="button" class="btn" data-watch="${r.id}" aria-pressed="${!!r.watching}">${r.watching?t("В подписках","Following","已关注"):t("Подписаться","Follow","关注")}</button>`:""}</div></div>
+    return `<article ${translateSpecs?'data-translation="'+r.id+'"':""}><button type="button" data-vote="${r.id}" aria-label="${label} · ${esc(r.title)}" title="${label}" aria-pressed="${!!r.mine}" ${closed?"disabled":""}>${icon("arrow-up")}<b>${r.score}</b></button>
+      <div><a href="${url(r.id)}">${esc(r.title)}</a>${src||specs?summary(match,src,specs,translateSpecs):""}${translateSpecs?'<div class="translation-controls"><small data-translation-note hidden></small><button type="button" data-original-toggle hidden></button></div>':""}<div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a>${funded.has(r.id)?`<a class="btn" href="#support/model/${r.id}">${t("Сбор на роутер","Router fund","路由器筹款")} ↗</a>`:""}${!mirror?`<button type="button" class="btn" data-watch="${r.id}" aria-pressed="${!!r.watching}">${r.watching?t("В подписках","Following","已关注"):t("Подписаться","Follow","关注")}</button>`:""}</div></div>
       <a class="model-open" aria-label="${esc(r.title)}" href="${url(r.id)}">${icon("chevron-right")}</a></article>`;
   }
   async function load(start=0){
@@ -181,6 +185,14 @@ export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}
       if(start&&!data.rows.length)return load();
       board.innerHTML=data.rows.length ? data.rows.map(card).join("") :
         `<div class="model-none">${icon("router")}<strong>${term?t("Такой заявки пока нет","No matching requests","未找到申请"):t("Заявок пока нет","No requests yet","暂无申请")}</strong><button type="button" data-add>${t("Предложить свою модель","Suggest a model","申请适配")} →</button></div>`;
+      const articles = [...board.querySelectorAll("[data-translation]")].map(node=>{
+        const id = Number(node.dataset.translation);
+        const body = userSpecs(data.rows.find(row=>row.id===id));
+        const renderBody = (target,value)=>{target.textContent=value;};
+        translation.apply(node,id,"",body,"specs",renderBody);
+        return {node,id,title:"",body,field:"specs",renderBody};
+      });
+      translation.observe(articles);
       if(start||data.more)board.insertAdjacentHTML("beforeend",`<div class="model-pages">${start?`<button data-step="-15">‹ ${t("Назад","Previous","上一页")}</button>`:""}<span>${start+1}–${start+data.rows.length} / ${data.total}</span>${data.more?`<button data-step="15">${t("Дальше","Next","下一页")} ›</button>`:""}</div>`);
     }catch{
       if(signal.aborted||seq!==n)return;

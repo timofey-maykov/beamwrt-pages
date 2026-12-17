@@ -1,7 +1,8 @@
 // Keep the live editor in place, including its selection, files and undo history.
-export function patchList(list,html,handle){
+export function patchList(list,html,handle,prepare){
   const tpl=document.createElement("template");
   tpl.innerHTML=html;
+  prepare?.(tpl.content);
   const editor=list.querySelector("[data-editor=reply]");
   const old=new Map([...list.querySelectorAll(":scope > article[data-entry]")].map(el=>[el.dataset.entry,el]));
   const anchor=editor?.contains(document.activeElement)?editor:
