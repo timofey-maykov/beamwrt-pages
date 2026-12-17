@@ -88,13 +88,6 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
   );
   panel.append(title, line, stage, note, privacy);
   if (handle && el.matches(".account-settings")) title.hidden = !owner;
-  if (owner)
-    title.textContent =
-      t(
-        "Управление сайтом только через GitHub",
-        "Administration requires GitHub",
-        "管理网站仍需 GitHub",
-      );
   const btn = (parent, label, fn) => {
     const b = document.createElement("button");
     b.type = "button";
