@@ -97,14 +97,19 @@ function modelCard(fund, {t,lang}) {
   const receive=currency=>currency==="RUB"?fund.rub:fund.eur;
   const title=t("Сбор на тестовый роутер","Test router fund","测试路由器筹款");
   if(fund.link){
+    const webDonation=fund.link.startsWith("https://web.tribute.tg/d/");
+    const received=receive(fund.currency);
+    const pct=Math.min(100,Math.floor(100*received/fund.target));
     return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
       <small>${title} · <a href="#community/idea/${fund.topic}">${t("Заявка","Request","申请")} ↗</a></small>
       <h3>${esc(fund.title)}</h3>
       <div class="gs-pair"><span>${t("Цель с комиссией","Goal including fees","含手续费的目标")}</span><strong>${cash(fund.target,fund.currency,lang)}</strong></div>
       <p>${t("На покупку роутера","Router budget","路由器预算")} · ${cash(fund.netAmount,fund.currency,lang)}</p>
+      ${webDonation?`<div class="gs-pair"><span>${t("Собрано","Raised","已筹集")} · ${cash(received,fund.currency,lang)}</span><strong>${pct}%</strong></div>
+      <progress value="${pct}" max="100" aria-label="${title}"></progress>`:""}
       ${fund.closed?`<p>${t("Сбор закрыт","Fund closed","筹款已关闭")}</p>`:
       `<a class="btn primary" href="${esc(fund.link)}" target="_blank" rel="noopener noreferrer">${t("Поддержать в Tribute","Support in Tribute","在 Tribute 支持")} ↗</a>
-      <p><small>${t("Tribute показывает актуальный прогресс и итоговую сумму перед оплатой.","Tribute shows the live progress and the final amount before payment.","Tribute 会显示实时进度和付款前的最终金额。")}</small></p>`}
+      ${webDonation?"":`<p><small>${t("Tribute показывает актуальный прогресс и итоговую сумму перед оплатой.","Tribute shows the live progress and the final amount before payment.","Tribute 会显示实时进度和付款前的最终金额。")}</small></p>`}`}
     </article>`;
   }
   const received=receive(fund.currency);
@@ -243,7 +248,7 @@ export async function manage(root, ctx) {
  <label>${t("Заявка на модель","Model request","设备申请")}<select name="topic">${options}</select></label>
  ${unit}${amount("target",t("Нужно собрать","Target","目标金额"),true)}
  ${check("active",t("Принимать переводы на эту модель","Accept donations for this model","为该设备接收捐赠"))}
- <label>${t("Ссылка на цель Tribute","Tribute goal link","Tribute 目标链接")}<input name="link" type="url" maxlength="100" placeholder="https://t.me/tribute/app?startapp=g…"></label>
+ <label>${t("Ссылка Tribute","Tribute link","Tribute 链接")}<input name="link" type="url" maxlength="100" placeholder="https://web.tribute.tg/d/…"></label>
  <div data-net hidden>${amount("netAmount",t("На покупку после комиссии","Router budget after fees","扣除手续费后的路由器预算"),true)}</div>
  <p data-fund-status></p><button class="btn primary">${save}</button>
  </form>`:""}
