@@ -210,7 +210,7 @@ export async function render(root, ctx) {
       .join("");
     $(".kit-report").innerHTML =
       (showTheme && currentTheme()?.src
-        ? `<a href="#demo/${currentTheme().id}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a> <a class="kit-live" href="https://lab.beamwrt-site.pages.dev/?lang=${lang}&amp;theme=${currentTheme().id}&amp;start=1" rel="noopener noreferrer" target="_blank">${t("Запустить Beam WRT в браузере","Run Beam WRT in browser","在浏览器中启动 Beam WRT")} ↗</a>`
+        ? `<a href="#demo/${currentTheme().id}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a> <a class="kit-live" href="https://lab.beamwrt.cc/?lang=${lang}&amp;theme=${currentTheme().id}&amp;start=1" rel="noopener noreferrer" target="_blank">${t("Запустить Beam WRT в браузере","Run Beam WRT in browser","在浏览器中启动 Beam WRT")} ↗</a>`
         : "") +
       (r.conflicts.length
         ? `<p>${t("Конфликт зависимостей или ABI", "Dependency or ABI conflict", "依赖或 ABI 冲突")} · ${esc(r.conflicts.join(", "))}</p>`
