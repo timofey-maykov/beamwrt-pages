@@ -60,10 +60,10 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
   let handle,seq=0,timer,offset=0,sending=false;
   const call=async(action,body)=>{
     if(mirror && action!=="list")throw Error("401");
-    const r=await fetch(mirror?"/public/community":"https://api.beamwrt.cc/site/community",{
+    const r=await fetch(mirror?"https://api.beamwrt.cc/site/public/community":"https://api.beamwrt.cc/site/community",{
       method:"POST",credentials:mirror?"omit":"include",signal:AbortSignal.any([signal,AbortSignal.timeout(10000)]),
       headers:{"Content-Type":action==="list"?"text/plain":"application/json"},
-      body:JSON.stringify({id:voterId(),kind:"idea",action,asMember:handle,...body}),
+      body:JSON.stringify({...(mirror?{}:{id:voterId(),asMember:handle}),kind:"idea",action,...body}),
     });
     if(!r.ok)throw Error(String(r.status));
     return r.json();
