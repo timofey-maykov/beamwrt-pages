@@ -1,3 +1,4 @@
+import {directory,selection} from "./admin-users.js";
 import {panel as moderation} from "./moderation.js";
 import { panel } from "./owner.js";
 import { community } from "./community.js";
@@ -11,6 +12,7 @@ export async function render(root, ctx) {
   const { t, args, signal, lang } = ctx;
   const pages = {
     overview: t("Обзор", "Overview", "概览"),
+    users:t("Пользователи","Users","用户"),
     support:t("Поддержка проекта","Donations","项目捐赠"),
     polls: t("Опросы", "Polls", "投票"),
     idea: t("Идеи", "Ideas", "建议"),
@@ -30,7 +32,7 @@ export async function render(root, ctx) {
     try {
       const r = await fetch(
         "https://api.beamwrt.cc/site/admin?" +
-          (overview ? "days=" + days : "view=session"),
+          (overview ? "days=" + days : tab==="users" ? selection(args).query : "view=session"),
         {
           credentials: "include",
           cache: "no-store",
@@ -51,10 +53,11 @@ export async function render(root, ctx) {
       box.innerHTML = `<nav>${Object.entries(pages)
         .map(
           ([k, v]) =>
-            `<a href="#admin${k === "overview" ? "" : "/" + k}" ${k === tab ? 'aria-current="page"' : ""}>${v}</a>`,
+            `<a href="#admin${k === "overview" ? "" : "/" + k}" ${k === tab ? 'aria-current="page"' : ""}>${v}${k==="users"&&overview&&Number.isInteger(data.totals?.accounts)?" · "+num(data.totals.accounts):""}</a>`,
         )
         .join("")}</nav><div data-work></div>`;
       const work = box.querySelector("[data-work]");
+      if(tab==="users")return directory(work,ctx,data);
       if(tab==="support") return (await import("./support.js")).manage(work,ctx);
       if(tab==="moderation")return moderation(work,ctx);
       if (!overview) {
