@@ -57,8 +57,8 @@ export async function render(root, ctx) {
   const index = new Map(list.map((p) => [p.name, p]));
   const key = "beam-packages-" + device.id;
   const themeKey = "beam-theme-plan-" + device.id;
-  const themes = availableThemes
-    .filter(x=>bundled(device).includes(x.pkg)||index.get(x.pkg)?.ready||index.get(x.pkg)?.allowed);
+  const selectable = pkg => bundled(device).includes(pkg)||index.get(pkg)?.ready||index.get(pkg)?.allowed;
+  const themes = availableThemes.filter(x=>selectable(x.pkg)||x.id==="volna");
   const defaultTheme = themes[0]?.name ?? "";
   const autoKey = themeKey + "-added";
   let autoTheme = "", theme = defaultTheme,
@@ -66,7 +66,7 @@ export async function render(root, ctx) {
     stored = true,
     discarded = false;
   try {
-    theme = themes.find(x=>x.name===localStorage.getItem(themeKey))?.name ?? defaultTheme;
+    theme = themes.find(x=>selectable(x.pkg)&&x.name===localStorage.getItem(themeKey))?.name ?? defaultTheme;
     autoTheme = localStorage.getItem(autoKey) || "";
     const raw = JSON.parse(localStorage.getItem(key) || "[]");
     selected = validate(
@@ -119,8 +119,8 @@ export async function render(root, ctx) {
      ? `<h2>${t("Оформление LuCI", "LuCI appearance", "LuCI 外观")}</h2>
  <div class="kit-themes">${themes.map(({name,id,src,pkg}) =>
        `<div class="theme-choice"><button type="button" data-enlarge-skin="${id}" aria-label="${t("Увеличить","Enlarge","放大")} ${name}"><img src="${siteRoot}assets/${src}" alt="">${icon("zoom-in")}</button><label>
-       <span><input type="radio" name="kit-theme" value="${name}" ${theme===name?"checked":""}>${name}</span>
-       <small>${bundled(device).includes(pkg)?inImage:index.get(pkg)?.ready?t("Добавить из фида","Add from feed","从软件源添加"):t("По запросу","On request","按需构建")}</small></label><a href="#demo/${id}">${icon("play")}${t("Демо","Demo","演示")}</a></div>`
+       <span><input type="radio" name="kit-theme" value="${name}" ${theme===name?"checked":""} ${selectable(pkg)?"":"disabled"}>${id==="volna"&&lang==="ru"?"Волна · Volna":name}</span>
+       <small>${!selectable(pkg)?t("Только в демо","Demo only","仅限演示"):bundled(device).includes(pkg)?inImage:index.get(pkg)?.ready?t("Добавить из фида","Add from feed","从软件源添加"):t("По запросу","On request","按需构建")}</small></label><a href="#demo/${id}">${icon("play")}${t("Демо","Demo","演示")}</a></div>`
    ).join("")}</div>
  <p><small>${t("Выберите тему и откройте демо под её карточкой. Недостающую тему добавим в сборку, включить её можно в LuCI после обновления.","Try each theme in the interactive demo. Missing themes are added to your build. Activate in LuCI after upgrading.","每个主题均可交互预览。缺少的主题将加入固件，升级后请在 LuCI 启用。")}</small></p>`
      : ""
@@ -210,7 +210,7 @@ export async function render(root, ctx) {
       .join("");
     $(".kit-report").innerHTML =
       (showTheme && currentTheme()?.src
-        ? `<a href="#demo/${currentTheme().id}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a>`
+        ? `<a href="#demo/${currentTheme().id}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a> <a class="kit-live" href="https://lab.beamwrt-site.pages.dev/?lang=${lang}&amp;theme=${currentTheme().id}&amp;start=1" rel="noopener noreferrer" target="_blank">${t("Запустить Beam WRT в браузере","Run Beam WRT in browser","在浏览器中启动 Beam WRT")} ↗</a>`
         : "") +
       (r.conflicts.length
         ? `<p>${t("Конфликт зависимостей или ABI", "Dependency or ABI conflict", "依赖或 ABI 冲突")} · ${esc(r.conflicts.join(", "))}</p>`
@@ -266,7 +266,7 @@ export async function render(root, ctx) {
     const el = e.target;
     if (el.name === "kit-theme") {
       const next = themes.find(x=>x.name===el.value);
-      if(!next)return;
+      if(!next||!selectable(next.pkg))return;
       const keep = selected.filter(n=>n!==autoTheme);
       const add = !bundled(device).includes(next.pkg) && !keep.includes(next.pkg);
       if(add && keep.length>=64) {

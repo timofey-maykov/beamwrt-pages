@@ -10,7 +10,7 @@
   if (device) url.searchParams.set("device", device);
   const hash = location.hash.slice(1);
   if (!route || route === "home") url.hash = hash;
-  else if (route === "themes" && ["arrakis","nimbus","bootstrap","maofan","material","footstrap","openwrt","openwrt-2020"].includes(hash))
+  else if (route === "themes" && ["arrakis","nimbus","volna","bootstrap","maofan","material","footstrap","openwrt","openwrt-2020"].includes(hash))
     url.hash = "demo/" + hash;
   else if (route === "docs" && /^[a-z0-9-]+$/.test(hash))
     url.hash = "docs/" + hash;

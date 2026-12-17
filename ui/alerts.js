@@ -53,6 +53,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   ${Object.entries(labels).map(([id,label])=>'<label><input type="checkbox" name="'+id+'">'+label+'</label>').join("")}
   <button type="button" class="btn" data-push disabled>Push</button>
   <small data-info>${t("На сайте уведомления хранятся 30 дней, push включается отдельно в каждом браузере до выхода из профиля","Notifications stay for 30 days. Enable push per browser until sign-out.","站内通知保留 30 天。请在每个浏览器中单独开启推送，退出登录后停止。")}</small></div>
+  <div data-email-panel hidden></div>
   <details data-watches><summary>${t("Мои подписки","Following","我的关注")} <span></span></summary><div></div></details>
   <div class="fr-line"><strong>${t("Последние события","Recent activity","最近通知")}</strong>
   <button type="button" data-refresh>${t("Обновить","Refresh","刷新")}</button>
@@ -60,6 +61,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   <div data-items></div><button class="btn" type="button" data-more-alerts hidden>${t("Показать ещё","Show more","显示更多")}</button></div>`;
   parent.append(panel);
   const $=s=>panel.querySelector(s), status=$("[role=status]"), push=$("[data-push]"), prefs=$("[data-prefs]"), items=$("[data-items]"), seen=$("[data-seen]"), more=$("[data-more-alerts]");
+  const showMail=mailPanel($("[data-email-panel]"),{api,t,lang});
   const checks=[...prefs.querySelectorAll("input")];
   const url=item=>"#community/"+item.kind+"/"+(item.topic||item.id)+(item.rid?"/0/"+item.rid:"");
   const supported="Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
@@ -130,6 +132,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
         newest=data.items[0]?.id||0;
         seen.hidden=!data.unread;
         prefs.hidden=false;
+        showMail(data.mail);
         for(const input of checks)input.checked=!!data.settings[input.name];
         const list=$("[data-watches] div");
         list.replaceChildren();
@@ -175,4 +178,64 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   panel.ontoggle=()=>{if(panel.open){load();syncPush(false)}};
   panel.open=open;
   if(open)panel.scrollIntoView({block:"nearest"});
+}
+
+function mailPanel(box,{api,t,lang}) {
+  box.innerHTML=`<label><input type="checkbox" data-email-toggle>${t("Получать уведомления на почту","Email notifications","接收邮件通知")}</label>
+    <small>${t("Только выбранные выше события, если вы ещё не прочитали их на сайте, не чаще одного письма в 15 минут","Only unread events selected above, at most one email every 15 minutes","仅发送上面已选择的未读事件，每 15 分钟最多一封")}</small>
+    <div data-verify hidden>
+      <small>${t("Подтвердите адрес для уведомлений, он будет храниться в зашифрованном виде до отключения писем","Verify your address. It stays encrypted until you turn off emails.","请验证邮箱。地址将加密保存，关闭通知时删除。")}</small>
+      <div class="flow"><input type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com" aria-label="${t("Электронная почта","Email","邮箱")}">
+      <button type="button" class="btn" data-send-code>${t("Получить код","Send code","发送验证码")}</button></div>
+      <div class="flow" data-code-row hidden><input type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required placeholder="${t("Код из письма","Email code","邮件验证码")}" aria-label="${t("Код из письма","Email code","邮件验证码")}">
+      <button type="button" class="btn primary" data-confirm-mail>${t("Подтвердить","Verify","确认")}</button></div>
+    </div><small role="status"></small>`;
+  const get=s=>box.querySelector(s),toggle=get("[data-email-toggle]"), verify=get("[data-verify]"), email=get("[type=email]"), code=get("[type=text]"), row=get("[data-code-row]"), send=get("[data-send-code]"), confirm=get("[data-confirm-mail]"), status=get("[role=status]");
+  let active=false,busy=false;
+  function reset(value){
+    active=toggle.checked=value;
+    verify.hidden=row.hidden=true;
+    email.value=code.value="";
+  }
+  async function update(action){
+    if(busy)return;
+    if(action!=="mailOff" && (!email.reportValidity() || (action==="mailConfirm"&&!code.reportValidity())))return;
+    busy=true;
+    for(const el of box.querySelectorAll("input,button"))el.disabled=true;
+    status.textContent=t("Подождите…","Please wait…","请稍候…");
+    try{
+      const res=await api({action,lang,...(action==="mailOff"?{}:{email:email.value}),...(action==="mailConfirm"?{code:code.value}:{})});
+      if(res.sent){
+        row.hidden=false;
+        code.value="";
+        status.textContent=t("Введите код из письма в течение 10 минут","Enter the code within 10 minutes","请在10分钟内输入验证码");
+      }else{
+        reset(res.active);
+        status.textContent=active?t("Письма включены","Email enabled","邮件通知已开启"):t("Письма отключены, адрес удалён","Email disabled, address removed","邮件通知已关闭，地址已删除");
+      }
+    }catch(e){
+      if(active)toggle.checked=true;
+      status.textContent=e.message==="429"?t("Слишком много запросов, попробуйте позже","Too many requests, try later","请求过多，请稍后再试"):
+        e.message==="400"||e.message==="403"?t("Проверьте адрес и код, возможно, нужен новый код","Check the address and code or request another code","请检查邮箱和验证码或重新获取"):
+        t("Не удалось обновить уведомления, попробуйте ещё раз","Could not update notifications, try again","更新失败，请重试");
+    }finally{
+      busy=false;
+      for(const el of box.querySelectorAll("input,button"))el.disabled=false;
+      if(!row.hidden)code.focus();
+    }
+  }
+  toggle.onchange=()=>{
+    status.textContent="";
+    if(active)return update("mailOff");
+    if(!toggle.checked)return reset(false);
+    verify.hidden=false;email.focus();
+  };
+  email.oninput=()=>{row.hidden=true;code.value="";status.textContent=""};
+  send.onclick=()=>update("mailSend");
+  confirm.onclick=()=>update("mailConfirm");
+  for(const el of [email,code])el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();(el===email?send:confirm).click()}};
+  return value=>{
+    box.hidden=typeof value!=="boolean";
+    if(!busy && (verify.hidden || value))reset(!!value);
+  };
 }

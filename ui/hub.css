@@ -1029,3 +1029,8 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
   .thread-view .topic-head {gap:4px;font-size:13px}
   .commons .topic-head .watch-topic :is(a,button) {width:32px;height:36px}
 }
+.alert-box [data-email-panel],.alert-box [data-verify]{display:grid;gap:10px;min-width:0}
+.alert-box [data-email-panel]{border:1px solid var(--line);border-radius:14px;padding:16px}
+.alert-box [data-email-panel] label{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700}
+.alert-box [data-email-panel] input:not([type=checkbox]){flex:1 1 180px;min-width:0;max-width:100%;width:100%}
+.alert-box [data-email-panel] .flow{flex-wrap:wrap;min-width:0}

@@ -10,11 +10,11 @@ export function render(root, { args, lang, t, icon, device, signal }) {
     page = args.slice(1).join("/");
   const { id: theme, name } = themes.find((x) => x.id === args[0]) ?? themes[0];
   root.innerHTML = `<div class="livebar"><h1>LuCI · ${name}</h1><div class="flow">
- <span class="lab-link"><a class="btn primary" title="${t('Beam WRT 1.6.8 с LuCI и консолью · Linux 7.3.8 · 24 МБ','Beam WRT 1.6.8 with LuCI and console · Linux 7.3.8 · 24 MB','Beam WRT 1.6.8 · LuCI 和终端 · Linux 7.3.8 · 24 MB')}" href="https://lab.beamwrt-site.pages.dev/?lang=${lang}&amp;theme=${theme}&amp;start=1" target="_blank" rel="noopener noreferrer">${icon("play")}${t("Запустить роутер","Start router","启动路由器")}</a></span>
- <select aria-label="${t("Тема LuCI", "LuCI theme", "LuCI 主题")}" id="demo-skin">${themes.map((x) => `<option value="${x.id}" ${x.id === theme ? "selected" : ""}>${x.name}</option>`).join("")}</select>
+ <span class="lab-link"><a class="btn primary" title="${t('Beam WRT 1.6.8 с LuCI и консолью · Linux 7.3.8 · 24 МБ','Beam WRT 1.6.8 with LuCI and console · Linux 7.3.8 · 24 MB','Beam WRT 1.6.8 · LuCI 和终端 · Linux 7.3.8 · 24 MB')}" href="https://lab.beamwrt-site.pages.dev/?lang=${lang}&amp;theme=${theme}&amp;start=1" target="_blank" rel="noopener noreferrer">${icon("play")}${t("Запустить прошивку","Start router","启动路由器")}</a></span>
+ <select aria-label="${t("Тема LuCI", "LuCI theme", "LuCI 主题")}" id="demo-skin">${themes.map((x) => `<option value="${x.id}" ${x.id === theme ? "selected" : ""}>${x.id==="volna"&&lang==="ru"?"Волна · Volna":x.name}</option>`).join("")}</select>
  <button class="btn" id="resetDemo">${icon("rotate-ccw")}${t("Сбросить", "Reset", "重置")}</button>
  <button class="btn" id="expandDemo">${icon("monitor")}${t("Развернуть", "Expand", "全屏")}</button></div></div>
- <p class="livenote">${t("Демо Beam WRT " + device.version + ", настройки меняются только в этой вкладке", "Beam WRT demo " + device.version + ". Simulated network and settings, saved in this tab only.", "Beam WRT " + device.version + " 主题。模拟网络和设置仅保存在当前标签页。")}</p>
+ <p class="livenote">${t("Ниже можно посмотреть интерфейс, кнопка запуска откроет Beam WRT 1.6.8 x86 с LuCI и консолью в новой вкладке, вход root без пароля", "Beam WRT demo " + device.version + ". Simulated network and settings, saved in this tab only.", "Beam WRT " + device.version + " 主题。模拟网络和设置仅保存在当前标签页。")}</p>
  <div class="demo-wait" role="status" hidden><span>${t("Демо загружается дольше обычного", "The demo is taking longer than usual", "演示加载时间较长")}</span> <button class="btn">${t("Повторить", "Retry", "重试")}</button></div>
  <iframe class="livepanel" title="LuCI · ${name}" src="${siteRoot}ui/${theme}/?lang=${lang}&amp;page=${encodeURIComponent(page)}"></iframe>`;
   root.querySelector("#demo-skin").onchange = (e) => {
@@ -24,7 +24,7 @@ export function render(root, { args, lang, t, icon, device, signal }) {
   const wait = root.querySelector(".demo-wait");
   const rendered = () =>
     frame.contentDocument?.querySelector(
-      "#view > *, .demo-login, .ar-login, .nb-login",
+      "#view > *, .demo-login, .ar-login, .nb-login, .v-login",
     );
   let timer;
   function watch() {

@@ -1,6 +1,7 @@
 export const themes = [
   ["Arrakis", "arrakis", "overview.jpg"],
   ["Nimbus", "nimbus", "nimbus-dark.webp"],
+  ["Volna", "volna"],
   ["MaoFan", "maofan"],
   ["Bootstrap", "bootstrap"],
   ["Material", "material"],

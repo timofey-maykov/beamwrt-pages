@@ -25,6 +25,7 @@ export function attachPreview(root, themes, t, icon) {
     pane.querySelector("strong").textContent = name;
     img.alt = name + " · LuCI";
     img.src = siteRoot + "assets/" + src;
+    choose.hidden = buttons[index].closest(".theme-choice").querySelector("input").disabled;
     link.href = "#demo/" + id;
     link.textContent = t("Открыть демо", "Open demo", "打开演示");
     zoom.setAttribute("aria-pressed", "false");

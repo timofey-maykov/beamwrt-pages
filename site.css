@@ -501,9 +501,16 @@ footer,
   margin-top: 24px;
   gap: 24px;
 }
+.browser-launch {
+  display:inline-flex; align-items:center; gap:8px; margin-top:18px;
+  font-weight:700; font-size:clamp(14px,1.4vw,16px); color:var(--cyan, #70dcff);
+}
+.browser-launch:hover { text-decoration:underline }
+.browser-launch svg { width:17px; height:17px; flex:none }
+:host([data-light]) .browser-launch {color:#1656bf}
 .duo {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3,minmax(0,1fr));
   gap: 26px;
 }
 .showcase {

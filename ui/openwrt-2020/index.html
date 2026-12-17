@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru" data-skin="openwrt-2020" ><head>
 <meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,follow"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Hb0esTmiRlEMsOy9W0fWTAOUlDTNu9R7DCc3LCDZF+M=' 'sha256-W8U9pZRSwrWFQ8CC8lFN1F7Z8lkw5bfPj68U75CiR4U=' 'sha256-FOh14ME7wqSF39ft8gS6szcgskEeqZpcdpIX+jTrReg=' 'sha256-pGwQcMwWGTfD4Achepk8OJr1tJ6fMPI/9Ll0XO9KY6k='; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Hb0esTmiRlEMsOy9W0fWTAOUlDTNu9R7DCc3LCDZF+M=' 'sha256-p+MmpicRhiW4PFPRhUL6Qs3/OdtyXdA3DKqbEwZkIV4=' 'sha256-FOh14ME7wqSF39ft8gS6szcgskEeqZpcdpIX+jTrReg=' 'sha256-pGwQcMwWGTfD4Achepk8OJr1tJ6fMPI/9Ll0XO9KY6k='; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; object-src 'none'; base-uri 'none'">
 <title>Beam WRT · OpenWrt 2020</title><link rel="icon" href="data:,">
 <style>:root {
 	--main-bright-color: #00B5E2;
@@ -2831,15 +2831,16 @@ function renderPage(view) {
       view.append(info);
   }
 }
-function start(menu, overview) {
+function start(menu, overview, skin) {
+  const wave = skin === "volna";
   document.body.className = "lang_" + lang;
   document.body.dataset.page = path.replaceAll("/", "-");
-  const arr = !overview;
+  const arr = !overview && !wave;
   if (path === "admin/logout") {
     const box = E(
       "form",
       {
-        class: arr ? "ar-auth" : "nb-login-card",
+        class: wave ? "v-auth" : arr ? "ar-auth" : "nb-login-card",
         submit: (e) => {
           e.preventDefault();
           location.href = url(home);
@@ -2850,12 +2851,12 @@ function start(menu, overview) {
         E("p", {}, "OpenWrt · LuCI · "+t("Демо","Demo","演示")),
         E(
           "button",
-          { class: arr ? "ar-primary" : "nb-login-submit", type: "submit" },
+          { class: wave ? "v-primary" : arr ? "ar-primary" : "nb-login-submit", type: "submit" },
           t("Войти в демо", "Enter demo", "进入演示"),
         ),
       ],
     );
-    if (!arr)
+    if (!arr && !wave)
       box.prepend(
         E("img", {
           class: "nb-login-logo",
@@ -2877,18 +2878,18 @@ function start(menu, overview) {
         autocomplete: "off",
       });
       box.lastChild.before(
-        E("label", { class: arr ? "" : "nb-login-field" }, [
+        E("label", { class: arr || wave ? "" : "nb-login-field" }, [
           E("span", {}, label),
           arr ? E("span", { class: "ar-field" }, field) : field,
         ]),
       );
     }
     document.body.append(
-      E("main", { class: arr ? "ar-login" : "nb-login" }, [
+      E("main", { class: wave ? "v-login" : arr ? "ar-login" : "nb-login" }, [
         E(
           "div",
-          { class: arr ? "ar-auth-art" : "nb-login-glow" },
-          arr
+          { class: wave ? "v-scenery" : arr ? "ar-auth-art" : "nb-login-glow" },
+          wave ? [E("div", {class:"v-logo"},[E("img",{src:"./logo.svg",width:42,alt:""}),"Volna"]), E("div",{class:"v-sign"},[E("strong",{},profile.name),E("span",{},"Beam WRT "+profile.version)])] : arr
             ? [
                 E("div", { class: "ar-corona" }, E("i")),
                 E("div", { class: "ar-sirocco" }, [E("i"), E("i"), E("i")]),
@@ -2907,11 +2908,11 @@ function start(menu, overview) {
     document.querySelector('[aria-label="'+key+'"]')?.setAttribute("aria-label",label);
   }
   const view = document.querySelector("#view");
-  document.querySelector(arr ? ".ar-emblem" : ".nb-brand").href = url(home);
+  document.querySelector(wave ? ".v-logo" : arr ? ".ar-emblem" : ".nb-brand").href = url(home);
   if (path === home) {
     const host = E(
       "section",
-      arr
+      wave ? { id:"v-home", hidden:true } : arr
         ? { id: "ar-home", hidden: true }
         : { id: "nb-overview", class: "nb-overview" },
     );

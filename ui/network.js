@@ -426,15 +426,16 @@ function renderPage(view) {
       view.append(info);
   }
 }
-function start(menu, overview) {
+function start(menu, overview, skin) {
+  const wave = skin === "volna";
   document.body.className = "lang_" + lang;
   document.body.dataset.page = path.replaceAll("/", "-");
-  const arr = !overview;
+  const arr = !overview && !wave;
   if (path === "admin/logout") {
     const box = E(
       "form",
       {
-        class: arr ? "ar-auth" : "nb-login-card",
+        class: wave ? "v-auth" : arr ? "ar-auth" : "nb-login-card",
         submit: (e) => {
           e.preventDefault();
           location.href = url(home);
@@ -445,12 +446,12 @@ function start(menu, overview) {
         E("p", {}, "OpenWrt · LuCI · "+t("Демо","Demo","演示")),
         E(
           "button",
-          { class: arr ? "ar-primary" : "nb-login-submit", type: "submit" },
+          { class: wave ? "v-primary" : arr ? "ar-primary" : "nb-login-submit", type: "submit" },
           t("Войти в демо", "Enter demo", "进入演示"),
         ),
       ],
     );
-    if (!arr)
+    if (!arr && !wave)
       box.prepend(
         E("img", {
           class: "nb-login-logo",
@@ -472,18 +473,18 @@ function start(menu, overview) {
         autocomplete: "off",
       });
       box.lastChild.before(
-        E("label", { class: arr ? "" : "nb-login-field" }, [
+        E("label", { class: arr || wave ? "" : "nb-login-field" }, [
           E("span", {}, label),
           arr ? E("span", { class: "ar-field" }, field) : field,
         ]),
       );
     }
     document.body.append(
-      E("main", { class: arr ? "ar-login" : "nb-login" }, [
+      E("main", { class: wave ? "v-login" : arr ? "ar-login" : "nb-login" }, [
         E(
           "div",
-          { class: arr ? "ar-auth-art" : "nb-login-glow" },
-          arr
+          { class: wave ? "v-scenery" : arr ? "ar-auth-art" : "nb-login-glow" },
+          wave ? [E("div", {class:"v-logo"},[E("img",{src:"./logo.svg",width:42,alt:""}),"Volna"]), E("div",{class:"v-sign"},[E("strong",{},profile.name),E("span",{},"Beam WRT "+profile.version)])] : arr
             ? [
                 E("div", { class: "ar-corona" }, E("i")),
                 E("div", { class: "ar-sirocco" }, [E("i"), E("i"), E("i")]),
@@ -502,11 +503,11 @@ function start(menu, overview) {
     document.querySelector('[aria-label="'+key+'"]')?.setAttribute("aria-label",label);
   }
   const view = document.querySelector("#view");
-  document.querySelector(arr ? ".ar-emblem" : ".nb-brand").href = url(home);
+  document.querySelector(wave ? ".v-logo" : arr ? ".ar-emblem" : ".nb-brand").href = url(home);
   if (path === home) {
     const host = E(
       "section",
-      arr
+      wave ? { id:"v-home", hidden:true } : arr
         ? { id: "ar-home", hidden: true }
         : { id: "nb-overview", class: "nb-overview" },
     );
