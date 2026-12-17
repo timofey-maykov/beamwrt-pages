@@ -2,7 +2,7 @@ import {catalog,lookup,norm,photoData} from "./model-catalog.js";
 import {voterId} from "./forum-read.js";
 import {signIn} from "./signin.js";
 
-export function requests(root,{models,t,icon,esc,signal,showProfile}) {
+export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}) {
   const state = {
     open:t("На обсуждении","Open","讨论中"),
     doing:t("В работе","In progress","进行中"),
@@ -165,7 +165,7 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
     const specs=match?.specs||r.body?.split("\n").find(line=>line.startsWith("⚙ "))?.slice(2)||"";
     const label=r.mine?t("Убрать голос","Remove vote","取消投票"):t("Поддержать","Vote","支持");
     return `<article><button type="button" data-vote="${r.id}" aria-label="${label} · ${esc(r.title)}" title="${label}" aria-pressed="${!!r.mine}" ${closed?"disabled":""}>${icon("arrow-up")}<b>${r.score}</b></button>
-      <div><a href="${url(r.id)}">${esc(r.title)}</a>${src||specs?summary(match,src,specs):""}<div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a></div></div>
+      <div><a href="${url(r.id)}">${esc(r.title)}</a>${src||specs?summary(match,src,specs):""}<div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a>${!mirror?`<button type="button" class="btn" data-watch="${r.id}" aria-pressed="${!!r.watching}">${r.watching?t("В подписках","Following","已关注"):t("Подписаться","Follow","关注")}</button>`:""}</div></div>
       <a class="model-open" aria-label="${esc(r.title)}" href="${url(r.id)}">${icon("chevron-right")}</a></article>`;
   }
   async function load(start=0){
@@ -195,7 +195,8 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
     if(!handle)return login();
     btn.disabled=true;
     try{
-      await call("star",{key:Number(btn.dataset.vote),value:btn.getAttribute("aria-pressed")!=="true"});
+      const action=btn.dataset.watch?"watch":"star";
+      await call(action,{key:Number(btn.dataset.watch||btn.dataset.vote),value:btn.getAttribute("aria-pressed")!=="true"});
       await load(offset);
     }catch(err){
       btn.disabled=false;
@@ -231,5 +232,6 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
       note.textContent=err.message==="400"?t("Проверьте название и ревизию","Check the model and revision","请检查型号和版本"):t("Заявку не удалось отправить, попробуйте ещё раз","Could not send request, try again","提交失败，请重试");
     }finally{sending=false;submit.disabled=false}
   };
+  search.value=(modelSearch||"").slice(0,80);
   load();
 }

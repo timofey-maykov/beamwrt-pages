@@ -68,7 +68,8 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
       fields.days.value="1";
       fields.reason.value="";
       sync();
-      steps.innerHTML=renderChoices("chooseScope",t("Где применяется","Applies to","适用范围"),fields.scope)
+      const hint=fields.action.value==="grant"?`<p>${t("Модератор сможет редактировать, скрывать и удалять публикации в выбранном разделе. Для опросов доступны правка и управление опросами.","Moderators can edit, hide and remove posts within their scope, or manage polls when assigned to polls.","版主可在授权范围内编辑、隐藏和移除帖子，或管理投票。")}</p>`:"";
+      steps.innerHTML=hint+renderChoices("chooseScope",t("Где применяется","Applies to","适用范围"),fields.scope)
         +(fields.action.value==="grant"?"":renderChoices("chooseDays",t("Срок","Duration","期限"),fields.days));
       form.querySelector('button[type="submit"]').textContent=memberActions[fields.action.value];
       steps.querySelector("input:checked")?.focus({preventScroll:true});
@@ -105,7 +106,7 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
     if(payload)submit.disabled=true;
     try{
       if(payload){await api(payload);note.textContent=t("Сохранено","Saved","已保存");}
-      const data=await api({action:"moderation"});
+      const data=await api({action:"moderation",...(memberTarget?{target:memberTarget}:{})});
       if(memberTarget){
         data.roles=data.roles.filter(r=>r.handle===memberTarget);
         data.measures=data.measures.filter(r=>r.target===memberTarget);
@@ -113,6 +114,9 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
       }
       section.innerHTML=(owner?`<h3>${t("Модераторы","Moderators","版主")}</h3>`+data.roles.map(r=>`<div class="fr-line">@${e(r.handle)} · ${scopeName(r.scope,t)} <button class="btn" data-revoke="${e(r.handle)}" data-scope="${r.scope}">${labels.revoke}</button></div>`).join("")+(memberTarget&&!data.roles.length?`<p>${t("Ролей модератора нет","No moderator roles","无版主角色")}</p>`:""):"")+
         `<h3>${t("Предупреждения и блокировки","Warnings and bans","警告和禁言")}</h3>`+list(data,t,lang,context?.handle||"itnitro")+(memberTarget&&!data.measures.length?`<p>${t("Действующих мер нет","No active measures","无有效措施")}</p>`:"")+
+        (memberTarget&&data.history?.length?`<details><summary>${t("История мер","Measure history","措施历史")}</summary>${data.history.map(m=>`<div class="mod-item"><strong>${labels[m.mode]} · ${scopeName(m.scope,t)}</strong><p>${e(m.reason)}</p>
+        <small>@${e(m.actor)} · ${new Date(m.created*1000).toLocaleString(lang)} · ${m.expires?t("До","Until","截止")+" "+new Date(m.expires*1000).toLocaleString(lang):t("Бессрочно","No expiry","长期有效")}</small>
+        ${m.lifted?`<p>${t("Снято","Lifted","已解除")} · ${new Date(m.lifted*1000).toLocaleString(lang)}${m.liftedBy?" · @"+e(m.liftedBy):""}</p>`:""}</div>`).join("")}</details>`:"")+
         (owner?`<details><summary>${t("Последние действия","Recent actions","近期操作")}</summary>`+data.log.map(l=>`<p>${new Date(l.created*1000).toLocaleString(lang)} · @${e(l.actor)} · ${labels[l.action.split(":")[0]]} ${l.action.includes(":")?"#"+e(l.action.split(":")[1]):""} · @${e(l.target)} · ${scopeName(l.scope,t)}</p>`).join("")+"</details>":"");
     }catch(x){note.textContent=error(t,x)}finally{busy=false;submit.disabled=false}
   }

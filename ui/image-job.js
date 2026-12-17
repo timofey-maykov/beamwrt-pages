@@ -9,6 +9,7 @@ export function imageJob(root, { t, device, signal }) {
  <small data-dispatch-note>${t("Образ подходит только для обновления Beam WRT, состав сборки будет виден в готовых образах и журнале GitHub, тему нужно включить вручную в LuCI", "For Beam WRT upgrades only. Package selections appear in Ready images and public GitHub logs. Switch themes manually in LuCI.", "仅适用于升级 Beam WRT。软件包列表将在现成固件和 GitHub 公开日志中显示。请在 LuCI 中手动切换主题。")}</small>
  <button type="button" class="btn primary" data-build></button>
  <div role="status" aria-live="polite"></div>
+ <small data-build-stage hidden></small>
  <div data-after hidden></div>
  <progress hidden></progress>
  <a class="btn primary" data-image hidden></a>
@@ -21,7 +22,8 @@ export function imageJob(root, { t, device, signal }) {
     hash = $("[data-hash]"),
     run = $("[data-run]"),
     panel = $("[data-after]"),
-    bar = $("progress");
+    bar = $("progress"),
+    stage = $("[data-build-stage]");
   const start = t("Собрать прошивку", "Build firmware", "构建固件");
   const messages = {
     queued: t("Заявка в очереди", "Build queued", "正在排队"),
@@ -36,7 +38,7 @@ export function imageJob(root, { t, device, signal }) {
       "固件分区空间不足，部分软件包可在升级后安装。",
     ),
     failed: t(
-      "Сборка не удалась, посмотрите журнал, возможно, не хватило места, повторить можно через две минуты",
+      "Сборка завершилась ошибкой. Подробности в журнале GitHub. Можно повторить с тем же списком пакетов через две минуты.",
       "Build failed. Check the log for package or space errors. Retry in two minutes.",
       "构建失败，请查看日志。请在两分钟后重试。",
     ),
@@ -72,7 +74,8 @@ export function imageJob(root, { t, device, signal }) {
   const reset = () => {
     clearTimeout(timer);
     panel.replaceChildren();
-    panel.hidden = true;
+    panel.hidden = stage.hidden = true;
+    stage.textContent = "";
     bar.hidden = run.hidden = file.hidden = true;
     file.removeAttribute("href");
     hash.textContent = result.textContent = "";
@@ -191,17 +194,43 @@ export function imageJob(root, { t, device, signal }) {
     if (!/^[a-f0-9]{64}$/.test(id)) id = "";
     const active = () => token === serial && !signal?.aborted;
     let retries = 0;
+    let lastProbe = {run:0, time:0};
+    async function showWorkflowStep(runId, failed) {
+      if(!Number.isSafeInteger(runId)||runId<=0)return;
+      const now=Date.now();
+      if(!failed&&lastProbe.run===runId&&now-lastProbe.time<30000)return;
+      lastProbe={run:runId,time:now};
+      try {
+        const response=await fetch("https://api.github.com/repos/timofey-maykov/be7000-openwrt/actions/runs/"+runId+"/jobs?per_page=30",{
+          credentials:"omit",
+          signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])
+        });
+        if(!response.ok||!active())return;
+        const {jobs}=await response.json();
+        if(!Array.isArray(jobs)||!active())return;
+        if(!failed && bar.hidden)return;
+        const steps=jobs.flatMap(job=>Array.isArray(job.steps)?job.steps:[]);
+        const step=steps.find(item=>failed?item.conclusion==="failure":item.status==="in_progress");
+        if(typeof step?.name!=="string")return;
+        stage.textContent=(failed?t("Ошибка на этапе","Failed step","失败步骤"):t("Сейчас","Current step","当前步骤"))+" · "+step.name.slice(0,180);
+        stage.hidden=false;
+      }catch{
+        // The build status still comes from the Beam WRT API.
+      }
+    }
     async function check() {
       if (!active()) return;
       clearTimeout(timer);
       btn.disabled = true;
       bar.hidden = false;
-      if (!id)
+      if (!id) {
+        stage.hidden=true;
         result.textContent = t(
           "Отправляем список пакетов…",
           "Submitting packages…",
           "正在提交软件包…",
         );
+      }
       try {
         const opts = id
           ? {}
@@ -240,6 +269,10 @@ export function imageJob(root, { t, device, signal }) {
         }
         if (["queued", "building"].includes(data.state)) {
           btn.hidden = true;
+          bar.hidden = false;
+          bar.removeAttribute("value");
+          bar.setAttribute("aria-label",messages[data.state]);
+          run.textContent=t("Открыть журнал сборки","Open build log","打开构建日志")+" ↗";
           result.textContent =
             (data.state === "building" && r.request.length
               ? t(
@@ -254,6 +287,7 @@ export function imageJob(root, { t, device, signal }) {
               "You can come back with this selection.",
               "可关闭页面，稍后使用相同列表返回。",
             );
+          if(data.state==="building")void showWorkflowStep(data.run,false);
           timer = setTimeout(check, 13000);
           return;
         }
@@ -263,7 +297,7 @@ export function imageJob(root, { t, device, signal }) {
           Number.isFinite(data.expires) &&
           data.expires > Date.now() / 1000
         ) {
-          btn.hidden = bar.hidden = true;
+          btn.hidden = bar.hidden = stage.hidden = true;
           result.textContent =
             t("Скачать до ", "Available until ", "下载截止 ") +
             new Date(data.expires * 1000).toLocaleString(document.documentElement.lang);
@@ -295,6 +329,8 @@ export function imageJob(root, { t, device, signal }) {
           btn.hidden = bar.hidden = true;
           return;
         }
+        stage.hidden=true;
+        if(data.state==="failed")void showWorkflowStep(data.run,true);
         throw Error(data.state);
       } catch (e) {
         if (!active()) return;
@@ -318,7 +354,7 @@ export function imageJob(root, { t, device, signal }) {
         btn.hidden = false;
         btn.textContent = id
           ? t("Проверить статус", "Check status", "查看进度")
-          : start;
+          : e.message==="failed"?t("Повторить с теми же пакетами","Retry with the same packages","使用同一软件包列表重试"):start;
       }
     }
     btn.onclick = check;

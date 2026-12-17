@@ -5,7 +5,7 @@ const text = (s, max) =>
   typeof s === "string" && s.length <= max && !/[\x00-\x1f\x7f]/.test(s);
 export function sanitizeRouter(item) {
   if (!item || typeof item !== "object") return null;
-  const { id, label, model, board, os, version } = item;
+  const { id, label, model, board, os, version, revision="" } = item;
   if (
     !text(id, 36) ||
     !/^[a-f0-9-]{36}$/.test(id) ||
@@ -15,7 +15,7 @@ export function sanitizeRouter(item) {
     !model.trim() ||
     !text(board, 48) ||
     !firmware.includes(os) ||
-    !text(version, 48)
+    !text(version, 48) || !text(revision,24)
   )
     return null;
   return {
@@ -25,6 +25,7 @@ export function sanitizeRouter(item) {
     board,
     os,
     version: version.trim(),
+    ...(revision.trim()?{revision:revision.trim()}:{}),
   };
 }
 export function library(storage) {
@@ -203,16 +204,20 @@ export function localPanel(
     const title = el("h3", card, r.label);
     title.insertAdjacentHTML("afterbegin", icon("router"));
     if (active) el("small", card, t("Выбран", "Selected", "已选择"));
-    el("strong", card, r.model);
+    el("strong", card, [r.model,r.revision].filter(Boolean).join(" · "));
     el("div", card, [options[r.os], r.version].join(" "));
     const d = matchModel(r, models);
     el("p", card, status(r, d, t));
     const actions = el("div", card, null, "local-actions");
     if (active && d)
-      for (const k of ["install", "update", "store", "build", "docs"]) {
+      for (const k of ["releases", "install", "update", "stability", "store", "build", "docs"]) {
         if (!restricted(k, r, d))
           el("a", actions, names[k] + " ↗").href = "#" + k;
       }
+    if (!d) {
+      const request=el("a", actions, t("Найти заявку и подписаться", "Find and follow a request", "查找并关注申请"));
+      request.href="#devices/request/"+new URLSearchParams({model:r.model});
+    }
     if (!active)
       btn(actions, t("Выбрать", "Select", "选择"), () => save(rows, r.id));
     btn(actions, t("Изменить", "Edit", "编辑"), () => edit(r));
@@ -258,7 +263,7 @@ export function localPanel(
           el("option", input, display).value = id;
       else {
         input.maxLength = max;
-        input.required = name !== "version";
+        input.required = !["version","revision"].includes(name);
       }
       if (r && Object.hasOwn(r, name)) input.value = r[name];
       return input;
@@ -287,6 +292,7 @@ export function localPanel(
       manual.parentElement.hidden = manual.disabled;
     };
     board.onchange();
+    const revision=field("revision",t("Ревизия, если известна","Hardware revision, if known","硬件版本（可选）"),24);
     const os = field("os", t("Прошивка", "Firmware", "固件"), 0, options);
     const version = field(
       "version",
@@ -310,6 +316,7 @@ export function localPanel(
         model: board.value ? boards[board.value] : manual.value,
         os: os.value,
         version: version.value,
+        revision: revision.value,
       });
       if (!data) {
         note.textContent = t(

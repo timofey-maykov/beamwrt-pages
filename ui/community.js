@@ -241,6 +241,7 @@ export async function community(
  ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
  ${row.edited?`<small>${t("Изменено","Edited","已编辑")}${row.editedBy?" @"+esc(row.editedBy):""} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
  ${!side?rep:""}
+ ${handle&&key&&!manage&&!row.hidden&&!row.admin&&name!==handle?button("report",t("Пожаловаться","Report","举报"),rid):""}
  ${key&&(row.canEdit??(writable&&name===handle))?button("edit",t("Изменить","Edit","编辑"),rid):""}
  ${key&&control&&!row.admin&&row.karma!=null&&name!==handle?button("moderate",t("Модерация","Moderate","管理"),rid):""}
  ${control && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${admin?options(row.status):Object.keys(statuses).filter(k=>["open","closed",row.status].includes(k)).map(k=>`<option value="${k}" ${k===row.status?"selected":""}>${statuses[k]}</option>`).join("")}</select>` : ""}
@@ -645,6 +646,7 @@ export async function community(
       if (!b || busy) return;
       const { act, value, reply, option } = b.dataset,
         n = +b.dataset.key;
+      if(act==="report")return import("./reports.js").then(({reportDialog})=>{if(!signal.aborted)reportDialog({api,t,key,rid:n,signal})});
       if(act==="karma")return execute({action:act,key,rid:n,value:+value});
       if(act==="edit"||act==="moderate"){
         const post=n?rows.find(r=>r.id===n):threadData;

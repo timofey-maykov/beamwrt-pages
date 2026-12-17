@@ -1185,3 +1185,11 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
   width: auto;
   accent-color: var(--blue);
 }
+
+.report-card { margin-block: 14px; overflow-wrap: anywhere }
+.report-card blockquote {
+  margin-inline: 0;
+  padding-inline: 14px;
+  border-inline-start: 3px solid var(--line);
+}
+.report-card[aria-busy=true] button { opacity: .65 }
