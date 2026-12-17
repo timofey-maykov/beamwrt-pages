@@ -1193,3 +1193,12 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
   border-inline-start: 3px solid var(--line);
 }
 .report-card[aria-busy=true] button { opacity: .65 }
+
+.gs-models { margin-bottom: 22px }
+.gs-model-fund { scroll-margin-top: 100px }
+.gs-model-fund progress { width: 100%; accent-color: var(--blue) }
+.gs-fund-code { display: grid; gap: 6px; margin-block: 14px }
+.gs-fund-code input { max-width: 10rem }
+.gs-model-admin { margin-bottom: 20px }
+.gs-model-admin label { margin-block: 10px; display: block }
+.gs-entry [data-assign] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 7px }

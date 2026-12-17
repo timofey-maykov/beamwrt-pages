@@ -57,6 +57,7 @@ export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}
 
   const fields=()=>Object.fromEntries(new FormData(form));
   const message=t("Не удалось загрузить заявки","Requests unavailable","申请加载失败");
+  let funded=new Set();
   let handle,seq=0,timer,offset=0,sending=false;
   const call=async(action,body)=>{
     if(mirror && action!=="list")throw Error("401");
@@ -165,7 +166,7 @@ export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}
     const specs=match?.specs||r.body?.split("\n").find(line=>line.startsWith("⚙ "))?.slice(2)||"";
     const label=r.mine?t("Убрать голос","Remove vote","取消投票"):t("Поддержать","Vote","支持");
     return `<article><button type="button" data-vote="${r.id}" aria-label="${label} · ${esc(r.title)}" title="${label}" aria-pressed="${!!r.mine}" ${closed?"disabled":""}>${icon("arrow-up")}<b>${r.score}</b></button>
-      <div><a href="${url(r.id)}">${esc(r.title)}</a>${src||specs?summary(match,src,specs):""}<div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a>${!mirror?`<button type="button" class="btn" data-watch="${r.id}" aria-pressed="${!!r.watching}">${r.watching?t("В подписках","Following","已关注"):t("Подписаться","Follow","关注")}</button>`:""}</div></div>
+      <div><a href="${url(r.id)}">${esc(r.title)}</a>${src||specs?summary(match,src,specs):""}<div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a>${funded.has(r.id)?`<a class="btn" href="#support/model/${r.id}">${t("Сбор на роутер","Router fund","路由器筹款")} ↗</a>`:""}${!mirror?`<button type="button" class="btn" data-watch="${r.id}" aria-pressed="${!!r.watching}">${r.watching?t("В подписках","Following","已关注"):t("Подписаться","Follow","关注")}</button>`:""}</div></div>
       <a class="model-open" aria-label="${esc(r.title)}" href="${url(r.id)}">${icon("chevron-right")}</a></article>`;
   }
   async function load(start=0){
@@ -233,5 +234,13 @@ export function requests(root,{models,t,icon,esc,signal,showProfile,modelSearch}
     }finally{sending=false;submit.disabled=false}
   };
   search.value=(modelSearch||"").slice(0,80);
+  const funds=fetch("https://api.beamwrt.cc/site/support?funds=1",{
+    credentials:"omit",signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])
+  }).then(response=>response.ok?response.json():null).catch(()=>null);
+  void funds.then(data=>{
+    if(signal.aborted||!Array.isArray(data?.modelFunds))return;
+    funded=new Set(data.modelFunds.filter(f=>!f.closed).map(f=>f.topic));
+    if(funded.size)load(offset);
+  });
   load();
 }
