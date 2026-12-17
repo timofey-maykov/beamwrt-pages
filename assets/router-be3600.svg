@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 310">
+<title>be3600</title><defs><linearGradient id="shell" x2=".85" y2=".65"><stop offset="0" stop-color="#e4e6eb"/><stop offset="0.3333333333333333" stop-color="#fff"/><stop offset="0.6666666666666666" stop-color="#f2f3f6"/><stop offset="1" stop-color="#e1e3e8"/></linearGradient>
+<linearGradient id="side" x2=".08" y2="1"><stop offset="0" stop-color="#aeb1b9"/><stop offset="0.5" stop-color="#ecedf1"/><stop offset="1" stop-color="#b7bbc4"/></linearGradient>
+<linearGradient id="antenna" ><stop offset="0" stop-color="#bbbfc7"/><stop offset="0.25" stop-color="#fff"/><stop offset="0.5" stop-color="#f4f5f8"/><stop offset="0.75" stop-color="#eaecf1"/><stop offset="1" stop-color="#bbc0c9"/></linearGradient>
+<linearGradient id="glass" ><stop offset="0" stop-color="#1a1a1e"/><stop offset="0.3333333333333333" stop-color="#38383d"/><stop offset="0.6666666666666666" stop-color="#18181c"/><stop offset="1" stop-color="#060609"/></linearGradient>
+<linearGradient id="panel" ><stop offset="0" stop-color="#67686c"/><stop offset="0.5" stop-color="#191a1d"/><stop offset="1" stop-color="#060608"/></linearGradient>
+<linearGradient id="edge" ><stop offset="0" stop-color="#e0e1e6"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#d6d8df"/></linearGradient>
+<radialGradient id="shadow"><stop stop-color="#02091d" stop-opacity=".56"/><stop offset="1" stop-color="#02091d" stop-opacity="0"/></radialGradient>
+<pattern id="grooves" width="6" height="5" patternUnits="userSpaceOnUse"><path d="M1 0V6" stroke="#08080c" opacity=".58"/><path d="M3 0V6" stroke="#fff" opacity=".19"/></pattern>
+<pattern id="holes" width="6" height="5" patternUnits="userSpaceOnUse"><ellipse cx="2" cy="2" rx="1.3" ry=".9" fill="#a9afb9"/></pattern>
+<pattern id="rib" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)"><rect width="6" height="6" fill="#17181d"/><path d="M1 0V6" stroke="#65666b" stroke-width="1.5"/></pattern>
+<pattern id="wave" width="12" height="54" patternUnits="userSpaceOnUse"><path d="M2 0Q10 14 4 27T2 54" stroke="#b9bdc7" opacity=".55" fill="none"/></pattern>
+</defs><ellipse cx="240" cy="278" rx="236" ry="29" fill="url(#shadow)"/>
+<g transform="translate(16 2) skewY(-3)"><g transform="translate(102 0)"><path d="M0 47 8 43H33V242H0" fill="url(#side)"/><rect y="46" width="27" height="165" rx="3" fill="url(#antenna)"/><rect y="47" width="26" height="156" fill="url(#wave)"/></g>
+<g transform="translate(174 0)"><path d="M0 47 8 43H33V242H0" fill="url(#side)"/><rect y="46" width="27" height="165" rx="3" fill="url(#antenna)"/><rect y="47" width="26" height="156" fill="url(#wave)"/></g>
+<g transform="translate(246 0)"><path d="M0 47 8 43H33V242H0" fill="url(#side)"/><rect y="46" width="27" height="165" rx="3" fill="url(#antenna)"/><rect y="47" width="26" height="156" fill="url(#wave)"/></g>
+<g transform="translate(318 0)"><path d="M0 47 8 43H33V242H0" fill="url(#side)"/><rect y="46" width="27" height="165" rx="3" fill="url(#antenna)"/><rect y="47" width="26" height="156" fill="url(#wave)"/><g transform="translate(19 127)rotate(-90)" fill="#d5d7df" font-family="Arial,sans-serif"><text font-size="12" letter-spacing="2">WiFi</text><rect x="35" y="-10" width="20" height="11" rx="2"/><text x="38" y="-1" font-size="10" fill="#555">7</text></g></g>
+<path d="M103 161H349L357 293H102Z" fill="url(#side)"/>
+<path d="M94 157Q94 150 102 150H330Q338 150 338 157L335 296Q335 301 328 300L89 286Q84 286 85 280Z" fill="url(#shell)" stroke="#c6c9d0"/>
+<path d="M95 164 335 164 330 294 88 281Z" fill="url(#holes)" opacity=".10"/><rect x="204" y="255" width="7" height="3" rx="1.5" fill="#64e4fa"/></g></svg>

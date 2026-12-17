@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 310">
+<title>archerax55</title><defs><linearGradient id="shell" x2=".85" y2=".65"><stop offset="0" stop-color="#51535a"/><stop offset="0.3333333333333333" stop-color="#3a3b42"/><stop offset="0.6666666666666666" stop-color="#23242a"/><stop offset="1" stop-color="#16171c"/></linearGradient>
+<linearGradient id="side" x2=".08" y2="1"><stop offset="0" stop-color="#0f1014"/><stop offset="0.5" stop-color="#323339"/><stop offset="1" stop-color="#0d0d10"/></linearGradient>
+<linearGradient id="antenna" ><stop offset="0" stop-color="#15161a"/><stop offset="0.25" stop-color="#494a50"/><stop offset="0.5" stop-color="#37383d"/><stop offset="0.75" stop-color="#2c2d32"/><stop offset="1" stop-color="#08090c"/></linearGradient>
+<linearGradient id="glass" ><stop offset="0" stop-color="#1a1a1e"/><stop offset="0.3333333333333333" stop-color="#38383d"/><stop offset="0.6666666666666666" stop-color="#18181c"/><stop offset="1" stop-color="#060609"/></linearGradient>
+<linearGradient id="panel" ><stop offset="0" stop-color="#67686c"/><stop offset="0.5" stop-color="#191a1d"/><stop offset="1" stop-color="#060608"/></linearGradient>
+<linearGradient id="edge" ><stop offset="0" stop-color="#050508"/><stop offset="0.5" stop-color="#494b52"/><stop offset="1" stop-color="#15161a"/></linearGradient>
+<radialGradient id="shadow"><stop stop-color="#02091d" stop-opacity=".56"/><stop offset="1" stop-color="#02091d" stop-opacity="0"/></radialGradient>
+<pattern id="grooves" width="6" height="5" patternUnits="userSpaceOnUse"><path d="M1 0V6" stroke="#08080c" opacity=".58"/><path d="M3 0V6" stroke="#fff" opacity=".19"/></pattern>
+<pattern id="holes" width="6" height="5" patternUnits="userSpaceOnUse"><ellipse cx="2" cy="2" rx="1.3" ry=".9" fill="#a9afb9"/></pattern>
+<pattern id="rib" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)"><rect width="6" height="6" fill="#17181d"/><path d="M1 0V6" stroke="#65666b" stroke-width="1.5"/></pattern>
+<pattern id="wave" width="12" height="54" patternUnits="userSpaceOnUse"><path d="M2 0Q10 14 4 27T2 54" stroke="#b9bdc7" opacity=".55" fill="none"/></pattern>
+</defs><ellipse cx="240" cy="278" rx="236" ry="29" fill="url(#shadow)"/>
+<g transform="translate(84 0)rotate(-3 10 180)"><path d="M1 182V8L16 6 22 8V182Z" fill="url(#antenna)"/><path d="M2 8H15V181H2Z" fill="url(#panel)"/></g>
+<g transform="translate(151 0)rotate(-2 10 180)"><path d="M1 182V8L16 6 22 8V182Z" fill="url(#antenna)"/><path d="M2 8H15V181H2Z" fill="url(#panel)"/></g>
+<g transform="translate(307 0)rotate(2 10 180)"><path d="M1 182V8L16 6 22 8V182Z" fill="url(#antenna)"/><path d="M2 8H15V181H2Z" fill="url(#panel)"/></g>
+<g transform="translate(374 0)rotate(3 10 180)"><path d="M1 182V8L16 6 22 8V182Z" fill="url(#antenna)"/><path d="M2 8H15V181H2Z" fill="url(#panel)"/></g>
+<path d="M40 241H440L411 279H69Z" fill="url(#side)"/><path d="M23 237H457V256H23Z" fill="url(#glass)"/>
+<path d="M23 237 80 167H400L457 237Z" fill="url(#rib)" stroke="#07080b"/>
+<path d="M23 237 166 190 255 237Z" fill="#fff" opacity=".11"/>
+<path d="M165 193 267 166H401L400 177 235 231 165 202Z" fill="#0a0b0d"/>
+<path d="M165 193 267 161H401L235 222Z" fill="url(#panel)" stroke="#58595c"/>
+<text x="217" y="212" fill="#eceef2" font-size="8" transform="rotate(-15 217 212)">tp-link</text>
+<rect x="184" y="243" width="4" height="6" rx="1" fill="#cbdc74"/>
+<rect x="206" y="243" width="4" height="6" rx="1" fill="#cbdc74"/>
+<rect x="228" y="243" width="4" height="6" rx="1" fill="#cbdc74"/>
+<rect x="250" y="243" width="4" height="6" rx="1" fill="#cbdc74"/>
+<rect x="272" y="243" width="4" height="6" rx="1" fill="#cbdc74"/>
+<rect x="294" y="243" width="4" height="6" rx="1" fill="#cbdc74"/></svg>

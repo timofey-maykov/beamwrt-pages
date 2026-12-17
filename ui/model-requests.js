@@ -1,3 +1,4 @@
+import {catalog,lookup,norm,photoData} from "./model-catalog.js";
 import {voterId} from "./forum-read.js";
 import {signIn} from "./signin.js";
 
@@ -24,6 +25,10 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
       <select aria-label="${t("Сортировка","Sort","排序")}"><option value="votes">${t("По голосам","Most votes","票数优先")}</option><option value="new">${t("Сначала новые","Newest","最新")}</option></select></div>
       <button type="button" class="model-jump">${t("Добавить свою модель","Suggest a model","添加型号")} ↓</button>
       <div data-board aria-live="polite"></div>
+      <details class="router-picker" open><summary>${t("Выбрать из каталога","Choose from catalog","从目录中选择")}</summary>
+      <div>${catalog.map((r,i)=>`<button type="button" data-router="${i}"><img loading="lazy" width="100" height="62" src="${r.art}" alt=""><span>${r.brand}<strong>${r.model}</strong></span></button>`).join("")}</div>
+      <small>${t("Иллюстрации для сверки модели, наличие в списке не означает поддержку Beam WRT","Illustrations for identification only, listing does not imply Beam WRT support.","图片仅供参考，列出不代表 Beam WRT 已支持")}</small></details>
+
     </div>
     <form class="model-form">
       <h2>${icon("router")}${t("Новая заявка","New request","新申请")}</h2>
@@ -31,6 +36,17 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
       ${field("brand",t("Производитель","Manufacturer","厂商"),"TP-Link",30)}
       <div class="model-pair">${field("model",t("Модель","Model","型号"),"Archer AX55",42)}${field("revision",t("Ревизия","Revision","硬件版本"),"V1",20,false)}</div>
       <small>${t("Не знаете ревизию? Оставьте поле пустым","Leave the revision blank if unknown.","不知道硬件版本可留空。")}</small>
+      <datalist id="brands">${[...new Set(catalog.map(r=>r.brand))].map(b=>`<option value="${b}"></option>`).join("")}</datalist>
+      <datalist id="routers"></datalist>
+      <div data-preview aria-live="polite"></div>
+      <label class="model-check" data-confirm hidden><input type="checkbox" name="confirm">${t("Да, это моя модель","Yes, this is my model","确认型号")}</label>
+      <div data-custom hidden>
+        ${field("specs",t("Характеристики","Specifications","硬件规格"),"Wi-Fi 6, 4 × 1 GbE, 512 MB RAM",180,false)}
+        <label>${t("Фото роутера","Router photo","路由器照片")}<input type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <small>${t("По желанию, до 5 МБ, не фотографируйте наклейку с паролем и серийным номером","Optional, up to 5 MB, keep passwords and serial numbers out of the photo","选填，最大 5 MB，请勿拍摄密码和序列号")}</small>
+        <img data-photo hidden alt="">
+        <small data-error role="alert"></small>
+      </div>
       <label class="model-check"><input type="checkbox" name="tester">${t("Могу проверить прошивку на своём роутере","I can test a build on my router","我可以测试固件")}</label>
       <div role="status"></div>
       <button class="btn primary" disabled>${publish}</button>
@@ -38,7 +54,7 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
     </form>
   </section>`;
   const $=q=>root.querySelector(q),board=$("[data-board]"),form=$("form"),search=$("input[type=search]"),sort=$("select"),note=$("[role=status]"),submit=$("form button");
-  const norm=v=>v.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}+]/gu,"");
+
   const fields=()=>Object.fromEntries(new FormData(form));
   const message=t("Не удалось загрузить заявки","Requests unavailable","申请加载失败");
   let handle,seq=0,timer,offset=0,sending=false;
@@ -56,7 +72,7 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
     try{
       const saved=JSON.parse(sessionStorage.getItem(draftKey));
       if(!saved)return;
-      for(const name of ["brand","model","revision"])form.elements[name].value=saved[name]||"";
+      for(const name of ["brand","model","revision","specs"])form.elements[name].value=saved[name]||"";
       form.elements.tester.checked=!!saved.tester;
     }catch{}
   }
@@ -64,7 +80,30 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
     form.innerHTML=`<h2>${icon("router")}${t("Новая заявка","New request","新申请")}</h2>
       <p>${t("Список доступен на зеркале, войти и предложить модель можно на основном сайте","Sign in on the main site to suggest a model or vote.","请在主站登录后申请或投票。")}</p>
       <a class="btn primary" href="https://beamwrt.cc/#devices/request">Beam WRT ↗</a>`;
-  } else restore();
+  } else {
+    restore();
+    form.elements.brand.setAttribute("list","brands");
+    form.elements.model.setAttribute("list","routers");
+  }
+  const preview=$("[data-preview]"),custom=$("[data-custom]"),confirm=$("[data-confirm]");
+  let selected="",photo="",busy=false,photoSeq=0,brandKey="";
+  const summary=(r,src,specs)=>`<div class="router-summary">
+    ${src?`<img width="104" height="68" loading="lazy" alt="${r?t("Иллюстрация","Illustration","示意图"):""}" src="${esc(src)}">`:""}
+    <div>${r?`<a href="${r.link}" target="_blank" rel="noopener noreferrer">${r.brand} ${r.model} ↗</a>`:""}
+    <small>${esc(specs)}</small></div></div>`;
+  if(!mirror)$("input[type=file]").onchange=async e=>{
+    const n=++photoSeq,file=e.target.files[0];
+    photo="";busy=!!file;$("[data-photo]").hidden=true;$("[data-error]").textContent="";check();
+    if(!file)return;
+    try{
+      const data=await photoData(file);
+      if(n!==photoSeq)return;
+      photo=data;$("[data-photo]").src="data:image/jpeg;base64,"+data;$("[data-photo]").hidden=false;
+    }catch{
+      if(n!==photoSeq)return;
+      e.target.value="";$("[data-error]").textContent=t("Выберите PNG, JPG или WebP до 5 МБ","Choose PNG, JPG or WebP up to 5 MB","请选择 5 MB 以内的 PNG、JPG 或 WebP");
+    }finally{if(n===photoSeq){busy=false;check()}}
+  };
   function remember(){
     try{sessionStorage.setItem(draftKey,JSON.stringify(fields()))}catch{}
   }
@@ -80,22 +119,58 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
       (norm(d.name).startsWith(norm(brand)) && norm(d.model)===norm(model)));
     note.innerHTML=supported && (!revision||norm(revision)===norm(supported.model)) ?
       `<a href="#devices/${supported.id}">${esc(supported.name)} · ${t("Проверить совместимость","Check compatibility","检查兼容性")} ↗</a>`:"";
-    submit.disabled=!!note.textContent || sending || handle===undefined;
+    if(brandKey!==brand){
+      brandKey=brand;
+      $("#routers").innerHTML=catalog.filter(r=>norm(r.brand)===norm(brand)).map(r=>`<option value="${r.model}"></option>`).join("");
+    }
+    const key=JSON.stringify([brand,model,revision]);
+    if(key!==selected){
+      if(selected){
+        photoSeq++;photo="";busy=false;$("input[type=file]").value="";$("[data-photo]").hidden=true;$("[data-error]").textContent="";
+      }
+      selected=key;
+      const match=lookup(brand+" "+model+" · "+revision);
+      preview.innerHTML=match?summary(match,match.art,match.specs):"";
+      confirm.hidden=!match;
+      form.elements.confirm.checked=false;
+      custom.hidden=!!match||!!note.textContent||!brand.trim()||!model.trim();
+    }
+    submit.disabled=!!note.textContent || sending || busy || handle===undefined || (!!handle&&!confirm.hidden&&!form.elements.confirm.checked);
     submit.textContent=handle?publish:signin;
   }
   form.oninput=()=>{remember();check()};
   const jump=()=>mirror?login():form.elements.brand.focus();
   $(".model-jump").onclick=jump;
+  for(const btn of root.querySelectorAll("[data-router]"))btn.onclick=()=>{
+    const r=catalog[Number(btn.dataset.router)];
+    if(mirror){
+      let box=form.querySelector("[data-example]");
+      if(!box){box=document.createElement("div");box.dataset.example="";form.prepend(box)}
+      box.innerHTML=summary(r,r.art,r.specs);
+      form.scrollIntoView({block:"start"});
+      return;
+    }
+    form.elements.brand.value=r.brand;
+    form.elements.model.value=r.model;
+    form.elements.revision.value="";
+    form.elements.specs.value="";
+    remember();check();
+    form.scrollIntoView({block:"start"});
+    form.elements.revision.focus({preventScroll:true});
+  };
   function card(r){
     const closed=r.status==="closed";
+    const match=lookup(r.title);
+    const src=r.photo?"https://api.beamwrt.cc/site/file/"+encodeURIComponent(r.photo):match?.art;
+    const specs=match?.specs||r.body?.split("\n").find(line=>line.startsWith("⚙ "))?.slice(2)||"";
     const label=r.mine?t("Убрать голос","Remove vote","取消投票"):t("Поддержать","Vote","支持");
     return `<article><button type="button" data-vote="${r.id}" aria-label="${label} · ${esc(r.title)}" title="${label}" aria-pressed="${!!r.mine}" ${closed?"disabled":""}>${icon("arrow-up")}<b>${r.score}</b></button>
-      <div><a href="${url(r.id)}">${esc(r.title)}</a><div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a></div></div>
+      <div><a href="${url(r.id)}">${esc(r.title)}</a>${src||specs?summary(match,src,specs):""}<div class="model-meta"><span class="model-status" data-stage="${r.status}">${state[r.status]}</span><a href="${url(r.id)}">${t("Ответы","Replies","回复")} · ${r.comments}</a></div></div>
       <a class="model-open" aria-label="${esc(r.title)}" href="${url(r.id)}">${icon("chevron-right")}</a></article>`;
   }
   async function load(start=0){
     const n=++seq;
-    const term=search.value.trim();
+    const term=search.value.trim().replace(/^(?:xiaomi\s*)?ax[ -]?3000t$/i,"3000T");
     if(!board.children.length)board.textContent=t("Загрузка…","Loading…","加载中…");
     try{
       const data=await call("list",{modelsOnly:true,search:term,top:sort.value==="votes",offset:start});
@@ -135,13 +210,15 @@ export function requests(root,{models,t,icon,esc,signal,showProfile}) {
     e.preventDefault();
     if(sending||submit.disabled)return;
     if(!handle)return login();
-    const {brand,model,revision,tester}=fields();
+    if(!confirm.hidden&&!form.elements.confirm.checked)return;
+    const {brand,model,revision,tester,specs}=fields();
     const title=[brand,model,revision].map(v=>v.trim()).filter(Boolean).join(" ");
     const body=t("Прошу добавить поддержку ","Please add support for ","请支持 ")+title+
+      (!custom.hidden&&specs.trim()?"\n⚙ "+specs.trim():"")+
       (tester?t("\nМогу проверить прошивку на своём роутере","\nI can test a build on my router","\n我可以测试固件"):"");
     sending=true;submit.disabled=true;
     try{
-      const r=await call("suggest",{brand,model,revision,body});
+      const r=await call("suggest",{brand,model,revision,body,...(!custom.hidden&&photo?{files:[{name:"router.jpg",data:photo}]}:{})});
       if(signal.aborted)return;
       if(r.existing){
         note.innerHTML=`<a href="${url(r.id)}">${t("Уже предложили, открыть заявку","Already suggested, view request","申请已存在，点击查看")} →</a>`;

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 44 600 527"><title>Huawei WiFi AX3 Pro</title><defs><linearGradient id="blade" x2=".14" y2="1"><stop offset="0" stop-color="#4e4f52"/><stop offset="0.3333333333333333" stop-color="#38393b"/><stop offset="0.6666666666666666" stop-color="#262729"/><stop offset="1" stop-color="#1a1b1d"/></linearGradient>
+<linearGradient id="edge" x2="1" y2="0"><stop offset="0" stop-color="#55565a"/><stop offset="0.5" stop-color="#2a2b2e"/><stop offset="1" stop-color="#151619"/></linearGradient>
+<linearGradient id="tube" x2=".14" y2="1"><stop offset="0" stop-color="#050607"/><stop offset="0.3333333333333333" stop-color="#393a3c"/><stop offset="0.6666666666666666" stop-color="#111214"/><stop offset="1" stop-color="#08090b"/></linearGradient>
+<linearGradient id="top" x1="0" y1="0.65" x2="1" y2="0.52"><stop offset="0" stop-color="#c0c1c3"/><stop offset="0.1111111111111111" stop-color="#77787a"/><stop offset="0.2222222222222222" stop-color="#555658"/><stop offset="0.3333333333333333" stop-color="#37383b"/><stop offset="0.4444444444444444" stop-color="#494a4d"/><stop offset="0.5555555555555556" stop-color="#2f3033"/><stop offset="0.6666666666666666" stop-color="#444548"/><stop offset="0.7777777777777778" stop-color="#242528"/><stop offset="0.8888888888888888" stop-color="#323336"/><stop offset="1" stop-color="#121316"/></linearGradient>
+<linearGradient id="front" x2=".14" y2="1"><stop offset="0" stop-color="#1a1b1e"/><stop offset="0.5" stop-color="#242529"/><stop offset="1" stop-color="#141519"/></linearGradient>
+<linearGradient id="vents" x2=".14" y2="1"><stop offset="0" stop-color="#111214"/><stop offset="0.5" stop-color="#56595f"/><stop offset="1" stop-color="#141518"/></linearGradient>
+<linearGradient id="glint"><stop stop-color="#18191c"/><stop offset=".48" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#18191c"/></linearGradient><filter id="blur" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+ <path fill="#080a10" opacity=".38" filter="url(#blur)" d="M25 454 532 432 577 489 317 532Z"/>
+<path fill="url(#edge)" d="M273 150l11 9 L277 400q-1 3 -11 0L262 384Z"/>
+ <path d="M247 161q0-3 3-4l22 -7q3-1 3 3L268 397H238Z" stroke="#18191c" stroke-width=".65" fill="url(#blade)"/>
+ <path d="M273 153L266 379" stroke="#18191c" stroke-width="2"/>
+ <g transform="translate(231 374) skewY(3)"><path fill="url(#tube)" stroke="#18191c" d="M0 15V9Q1 0 7 0H30V16Z"/><path d="M5 7v8 M26 6v9" stroke="#18191c" stroke-width="2"/><circle cx="33" cy="10" r="3" fill="#18191c"/></g>
+<path fill="url(#edge)" d="M349 128l12 10 L358 406q-1 3 -11 0L342 390Z"/>
+ <path d="M317 140q0-3 3-4l28 -8q3-1 3 3L348 403H313Z" stroke="#18191c" stroke-width=".65" fill="url(#blade)"/>
+ <path d="M349 131L346 385" stroke="#18191c" stroke-width="2"/>
+ <g transform="translate(306 380) skewY(3)"><path fill="url(#tube)" stroke="#18191c" d="M0 15V9Q1 0 7 0H35V16Z"/><path d="M5 7v8 M31 6v9" stroke="#18191c" stroke-width="2"/><circle cx="38" cy="10" r="3" fill="#18191c"/></g>
+<path fill="url(#edge)" d="M448 100l12 10 L461 412q-1 3 -11 0L445 396Z"/>
+ <path d="M408 115q0-3 3-4l36 -11q3-1 3 3L451 409H407Z" stroke="#18191c" stroke-width=".65" fill="url(#blade)"/>
+ <path d="M448 103L449 391" stroke="#18191c" stroke-width="2"/>
+ <g transform="translate(400 386) skewY(3)"><path fill="url(#tube)" stroke="#18191c" d="M0 15V9Q1 0 7 0H44V16Z"/><path d="M5 7v8 M40 6v9" stroke="#18191c" stroke-width="2"/><circle cx="47" cy="10" r="3" fill="#18191c"/></g>
+<path fill="url(#edge)" d="M579 63l11 9 L594 462q-1 3 -11 0L579 405Z"/>
+ <path d="M526 82q0-3 3-4l49 -15q3-1 3 3L585 459H527Z" stroke="#18191c" stroke-width=".65" fill="url(#blade)"/>
+ <path d="M579 66L583 400" stroke="#18191c" stroke-width="2"/>
+ <g transform="translate(520 395) skewY(3)"><path fill="url(#tube)" stroke="#18191c" d="M0 15V9Q1 0 7 0H58V16Z"/><path d="M5 7v8 M54 6v9" stroke="#18191c" stroke-width="2"/><circle cx="61" cy="10" r="3" fill="#18191c"/></g>
+<g transform="matrix(-.01 -1.26 1.25 -.3 562 221)" fill="#b29a76"><text font-family="Arial,sans-serif" font-size="20" font-weight="300" letter-spacing="2">WiFi</text><rect x="62" y="-18" width="42" height="20" rx="1"/><text x="64" y="0" font-size="20" font-weight="700" fill="#28292b" font-family="Arial">6<tspan font-size="9" dy="-7"> Plus</tspan></text></g>
+
+ <path d="M354 518 565 419 575 488 519 482Z" fill="url(#vents)"/>
+ <path d="M407 504l20 -11" stroke="#15161a" stroke-width="1.2"/><path d="M414 502.35l20.7 -12.7" stroke="#15161a" stroke-width="1.2"/><path d="M421 500.7l21.4 -14.4" stroke="#15161a" stroke-width="1.2"/><path d="M428 499.05l22.1 -16.1" stroke="#15161a" stroke-width="1.2"/><path d="M435 497.4l22.8 -17.8" stroke="#15161a" stroke-width="1.2"/><path d="M442 495.75l23.5 -19.5" stroke="#15161a" stroke-width="1.2"/><path d="M449 494.1l24.2 -21.2" stroke="#15161a" stroke-width="1.2"/><path d="M456 492.45l24.9 -22.9" stroke="#15161a" stroke-width="1.2"/><path d="M463 490.8l25.6 -24.6" stroke="#15161a" stroke-width="1.2"/><path d="M470 489.15l26.3 -26.299999999999997" stroke="#15161a" stroke-width="1.2"/><path d="M477 487.5l27 -28" stroke="#15161a" stroke-width="1.2"/><path d="M484 485.85l27.7 -29.7" stroke="#15161a" stroke-width="1.2"/><path d="M491 484.2l28.4 -31.4" stroke="#15161a" stroke-width="1.2"/><path d="M498 482.55l29.1 -33.099999999999994" stroke="#15161a" stroke-width="1.2"/><path d="M505 480.9l29.799999999999997 -34.8" stroke="#15161a" stroke-width="1.2"/><path d="M512 479.25l30.5 -36.5" stroke="#15161a" stroke-width="1.2"/>
+ <path fill="url(#front)" stroke="#18191c" d="M11 440 315 498 574 406 580 483 Q578 490 568 490L563 429 316 535 8 454Z"/>
+ <path fill="url(#top)" stroke="#303134" d="M11 440 230 385 574 406 318 511Z"/>
+ <path d="M318 511 314 535" stroke="url(#glint)" stroke-width="5"/>
+ <g transform="translate(260 426) rotate(-10)"><ellipse rx="15" ry="3.4" fill="none" stroke="#18191c"/><path d="M-6-1.5 0 1.5 M0-1.5 6 1.5 M-3 0H3" stroke="#b29a76"/></g>
+ <g transform="translate(146 454) skewY(9)"><text font-family="Arial,sans-serif" font-size="6" fill="#222" font-weight="bold">HUAWEI</text></g>
+ <path d="M122 476l10 2.5" stroke-linecap="round" stroke="#404145" stroke-width="3"/>
+ </svg>
