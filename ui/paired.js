@@ -1,3 +1,4 @@
+import {applicable} from "./fixes.js";
 const slot = "beam-pending-link";
 export function capturePair() {
   if (location.hostname !== "beamwrt.cc") return;
@@ -163,6 +164,13 @@ export function devicePanel(root, t, route) {
           t("Данные на ", "Updated ", "更新于 ") +
           new Date(r.updated * 1000).toLocaleString(document.documentElement.lang);
         line.append(h, p);
+        if(applicable(r).length){
+          const a=document.createElement("a");
+          a.href="#fixes";
+          a.className="btn";
+          a.textContent=t("Исправления версии","Release fixes","版本修复")+" · "+applicable(r).length;
+          line.append(a);
+        }
         rows.append(line);
         button(line, t("Отвязать", "Unlink", "取消关联"), () => {
           if (

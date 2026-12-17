@@ -1150,3 +1150,6 @@ footer svg {
   .home-fund-list .fund-device-image {width: 70px; height: 52px}
   .home-fund-list article div {flex-basis: 130px}
 }
+
+.home .home-fixes{display:block;margin-top:14px;color:var(--accent);font-size:14px;font-weight:650;line-height:1.55;max-width:42ch;text-wrap:balance}
+.home-fixes:hover{text-decoration:underline}
