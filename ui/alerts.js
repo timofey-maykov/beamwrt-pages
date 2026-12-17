@@ -51,6 +51,10 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   <div class="alert-content"><small role="status"></small>
   <div data-prefs hidden><strong>${t("Когда уведомлять","Notify me about","通知类型")}</strong>
   ${Object.entries(labels).map(([id,label])=>'<label><input type="checkbox" name="'+id+'">'+label+'</label>').join("")}
+  <strong>${t("Исправления для привязанных роутеров","Fixes for linked routers","已关联路由器的修复")}</strong>
+  <label><input type="checkbox" name="fixPush"> ${t("Push об исправлениях","Push notifications for fixes","修复推送")}</label>
+  <label><input type="checkbox" name="fixMail"> ${t("Письма об исправлениях","Email notifications for fixes","修复邮件")}</label>
+  <small>${t("Доставка только через включённые ниже каналы. Уже установленные исправления пропускаем после синхронизации.","Enable each channel below. Installed fixes are skipped after sync.","请在下方启用通知渠道。同步后将跳过已安装的修复。")}</small>
   <button type="button" class="btn" data-push disabled>Push</button>
   <small data-info>${t("На сайте уведомления хранятся 30 дней, push включается отдельно в каждом браузере до выхода из профиля","Notifications stay for 30 days. Enable push per browser until sign-out.","站内通知保留 30 天。请在每个浏览器中单独开启推送，退出登录后停止。")}</small></div>
   <div data-email-panel hidden></div>
