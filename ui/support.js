@@ -1,4 +1,4 @@
-import { tribute, tributeGoals } from "./tribute.js";
+import { tribute } from "./tribute.js";
 import { siteRoot, publicPath } from "./site-path.js";
 const api = "https://api.beamwrt.cc/site/support";
 async function request(admin, page = 1, body) {
@@ -49,9 +49,22 @@ export async function summary(shadow, ctx) {
   const box = document.createElement("div");
   box.className = "gs-summary";
   shadow.querySelector(".reach").before(box);
+  const featured=document.createElement("section");
+  featured.className="home-funds";
+  featured.hidden=true;
+  shadow.querySelector(".features").before(featured);
   const url = publicPath(lang, "support");
   const label = t("Поддержка проекта", "Project support", "支持项目");
   function draw(d) {
+    const funds=d?.modelFunds?.filter(f=>!f.closed)||[];
+    featured.hidden=!funds.length;
+    if(funds.length)featured.innerHTML=`<h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2><div class="home-fund-list">
+      ${funds.map(f=>{
+        const details=publicPath(lang,"support")+"#support/model/"+f.topic;
+        return `<article><div><strong>${esc(f.title)}</strong><small>${t("Цель сбора","Funding goal","筹款目标")} · ${cash(f.target,f.currency,lang)}</small></div>
+          <a class="home-fund-detail" href="${details}">${t("О сборе","About this fund","筹款详情")}</a>
+          <a class="btn primary" href="${f.link?esc(f.link):details}" ${f.link?'target="_blank" rel="noopener noreferrer"':""}>${t("Поддержать","Support","支持")}</a></article>`;
+      }).join("")}</div>`;
     box.innerHTML = `<div><b>${icon("heart")} ${label}</b><div>${d?.totals.length ? t("В этом месяце", "This month", "本月") + " · " + total(d, lang) : t("Помогите с тестами и разработкой Beam WRT", "Help test and develop Beam WRT", "帮助测试和开发 Beam WRT")}</div></div>${goal(d?.goal, ctx, true)}<a class="btn primary" href="${url}">${t("Подробнее", "Details", "详情")}${icon("arrow-right")}</a>`;
   }
   draw();
@@ -83,15 +96,14 @@ function modelCard(fund, {t,lang}) {
   const code="BW-"+fund.topic;
   const receive=currency=>currency==="RUB"?fund.rub:fund.eur;
   const title=t("Сбор на тестовый роутер","Test router fund","测试路由器筹款");
-  const external=tributeGoals[fund.topic];
-  if(external){
+  if(fund.link){
     return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
       <small>${title} · <a href="#community/idea/${fund.topic}">${t("Заявка","Request","申请")} ↗</a></small>
       <h3>${esc(fund.title)}</h3>
-      <div class="gs-pair"><span>${t("Цель с комиссией","Goal including fees","含手续费的目标")}</span><strong>${cash(fund.target,"RUB",lang)}</strong></div>
-      <p>${t("На покупку роутера","Router budget","路由器预算")} · ${cash(external.netRub,"RUB",lang)}</p>
+      <div class="gs-pair"><span>${t("Цель с комиссией","Goal including fees","含手续费的目标")}</span><strong>${cash(fund.target,fund.currency,lang)}</strong></div>
+      <p>${t("На покупку роутера","Router budget","路由器预算")} · ${cash(fund.netAmount,fund.currency,lang)}</p>
       ${fund.closed?`<p>${t("Сбор закрыт","Fund closed","筹款已关闭")}</p>`:
-      `<a class="btn primary" href="${external.href}" target="_blank" rel="noopener noreferrer">${t("Поддержать BE6500 в Tribute","Support BE6500 in Tribute","在 Tribute 支持 BE6500")} ↗</a>
+      `<a class="btn primary" href="${esc(fund.link)}" target="_blank" rel="noopener noreferrer">${t("Поддержать в Tribute","Support in Tribute","在 Tribute 支持")} ↗</a>
       <p><small>${t("Tribute показывает актуальный прогресс и итоговую сумму перед оплатой.","Tribute shows the live progress and the final amount before payment.","Tribute 会显示实时进度和付款前的最终金额。")}</small></p>`}
     </article>`;
   }
@@ -231,6 +243,8 @@ export async function manage(root, ctx) {
  <label>${t("Заявка на модель","Model request","设备申请")}<select name="topic">${options}</select></label>
  ${unit}${amount("target",t("Нужно собрать","Target","目标金额"),true)}
  ${check("active",t("Принимать переводы на эту модель","Accept donations for this model","为该设备接收捐赠"))}
+ <label>${t("Ссылка на цель Tribute","Tribute goal link","Tribute 目标链接")}<input name="link" type="url" maxlength="100" placeholder="https://t.me/tribute/app?startapp=g…"></label>
+ <div data-net hidden>${amount("netAmount",t("На покупку после комиссии","Router budget after fees","扣除手续费后的路由器预算"),true)}</div>
  <p data-fund-status></p><button class="btn primary">${save}</button>
  </form>`:""}
  <div class="gs-grid"><form class="gs-card" data-goal><h3>${t("Цель сбора", "Funding goal", "筹款目标")}</h3>
@@ -310,16 +324,26 @@ export async function manage(root, ctx) {
     }
     const modelForm=root.querySelector("[data-model-fund]");
     if(modelForm){
+      function syncCheckout(){
+        const hasLink=!!modelForm.elements.link.value.trim();
+        modelForm.querySelector("[data-net]").hidden=!hasLink;
+        const net=modelForm.elements.netAmount;
+        net.disabled=!hasLink;
+        net.max=modelForm.elements.target.value;
+      }
       function selectFund(){
         const fund=funds.find(f=>String(f.topic)===modelForm.elements.topic.value);
-        fill(modelForm,{currency:fund.currency||"RUB",target:fund.target||0,active:!!fund.target&&!fund.closed});
-        modelForm.querySelector("[data-fund-status]").textContent= t("Собрано","Raised","已筹集")+" · "+cash(fund.rub,"RUB",lang)+" · "+cash(fund.eur,"EUR",lang)+" · BW-"+fund.topic;
+        fill(modelForm,{currency:fund.currency||"RUB",target:fund.target||0,active:!!fund.target&&!fund.closed,link:fund.link||"",netAmount:fund.netAmount||0});
+        modelForm.querySelector("[data-fund-status]").textContent= t("Собрано","Raised","已筹集")+" · "+cash(fund.rub,"RUB",lang)+" · "+cash(fund.eur,"EUR",lang)+(fund.link?"":" · BW-"+fund.topic);
+        syncCheckout();
       }
       modelForm.elements.topic.onchange=selectFund;
+      modelForm.elements.link.oninput=syncCheckout;
+      modelForm.elements.target.oninput=syncCheckout;
       modelForm.onsubmit=event=>{
         event.preventDefault();
         const d=Object.fromEntries(new FormData(modelForm));
-        submit({action:"modelFund",topic:Number(d.topic),currency:d.currency,target:Math.round(Number(d.target)*100),active:d.active==="on"});
+        submit({action:"modelFund",topic:Number(d.topic),currency:d.currency,target:Math.round(Number(d.target)*100),active:d.active==="on",link:d.link.trim(),netAmount:Math.round(Number(d.netAmount)*100)||null});
       };
       selectFund();
     }

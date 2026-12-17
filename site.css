@@ -1117,3 +1117,22 @@ footer svg {
 .gs-summary .gs-meter div {height:100%; background:linear-gradient(90deg,#2954ff,#32caff)}
 .gs-summary .btn svg {color:inherit}
 @media(max-width:850px){.gs-summary{flex-direction:column;align-items:stretch;gap:15px;padding:18px}.gs-summary .gs-goal{max-width:none}}
+
+.home-funds {margin-block: 20px 28px}
+.home-funds[hidden] {display: none}
+.home-funds h2 {margin: 0 0 10px; font-size: 1.15rem}
+.home-fund-list {display: grid; gap: 10px}
+.home-fund-list article {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, #4b81fb 9%, transparent);
+}
+.home-fund-list article div {flex: 1 1 165px; min-width: 0; overflow-wrap: anywhere}
+.home-fund-list strong, .home-fund-list small {display: block}
+.home-fund-list small {margin-top: 4px}
+.home-fund-detail {font-weight: 650; text-decoration: underline; text-underline-offset: 3px}
