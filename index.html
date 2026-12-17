@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <link rel="icon" href="data:," /><title>Beam WRT Lab</title
+  ><link rel="stylesheet" href="/xterm.css" /><link
+    rel="stylesheet"
+    href="/lab.css"
+  />
+  <header>
+    <strong>BEAM WRT <span>/ 1.6.8 LAB</span></strong>
+    <div id="status" role="status"></div>
+  </header>
+  <main>
+    <section id="intro">
+      <small>BEAM WRT 1.6.8 · LINUX 7.3.8 · X86</small>
+      <h1></h1>
+      <p></p>
+      <button id="start"></button>
+    </section>
+    <nav hidden>
+      <button id="web" disabled>LuCI</button><button id="console"></button
+      ><button id="stop"></button>
+    </nav>
+    <section id="display" hidden><div id="term"></div></section>
+    <iframe
+      hidden
+      title="LuCI"
+      sandbox="allow-same-origin allow-scripts allow-forms allow-modals allow-downloads"
+    ></iframe>
+    <footer></footer>
+  </main>
+  <script src="/xterm.js"></script>
+  <script type="module" src="/lab.js"></script>
+</html>
