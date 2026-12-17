@@ -188,15 +188,27 @@ export async function community(
  <small>${privacy}</small>
  <div class="fr-line"><button class="btn primary">${t("Опубликовать", "Publish", "发布")}</button>${reply ? "" : button("cancel", t("Отмена", "Cancel", "取消"))}</div></form>`;
   }
-  const translation = manage || poll ? null : translator({lang,t,signal,list});
+  const translation = manage ? null : translator({lang,t,signal,list});
   const renderTranslationBody = (node,text) => {
     const html = format(text,t("Спойлер", "Spoiler", "剧透"));
     if (node.innerHTML!==html) node.innerHTML = html;
   };
+  const translationControls = '<div class="translation-controls"><small data-translation-note hidden></small><button type="button" data-original-toggle hidden></button></div>';
   function translationRows(container) {
     if (!translation) return [];
+    if (poll) return [...container.querySelectorAll("[data-poll-translation]")].map(node=>{
+      const id = Number(node.dataset.pollTranslation);
+      const row = rows.find(p=>p.id===id);
+      const fields = {question:row.title};
+      if (id!==1) row.options.forEach((value,i)=>{ fields["option"+i]=value; });
+      return {node,id,fields};
+    });
     const source = new Map(key ? [["t"+key,threadData],...rows.map(r=>["r"+r.id,r])] : rows.map(r=>["t"+r.id,r]));
     return [...container.querySelectorAll("[data-translation]")].flatMap(node=>{
+      if (node.dataset.signature) {
+        const person = authors.get(node.dataset.signature);
+        return person?.signature ? [{node,id:person.handle,fields:{signature:person.signature}}] : [];
+      }
       const row = source.get(node.dataset.entry);
       if (!row) return [];
       const reply = node.dataset.entry.startsWith("r");
@@ -249,8 +261,8 @@ export async function community(
  ${side?rail+'<section class="post-main">':avatar}<div class="fr-line fr-meta">${row.hidden===2?t("Удалено", "Deleted", "已删除"):row.hidden ? t("Скрыто","Hidden","已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${side?"":nick}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a data-translation-title href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
  <div data-translation-body class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
- ${translation && !row.hidden && !threadData?.hidden ? '<div class="translation-controls"><small data-translation-note hidden></small><button type="button" data-original-toggle hidden></button></div>' : ""}
- ${key && person?.signature && !threadData.hidden ? `<p class="post-signature">${esc(person.signature)}</p>` : ""}
+ ${translation && !row.hidden && !threadData?.hidden ? translationControls : ""}
+ ${key && person?.signature && !threadData.hidden ? `<div data-translation data-signature="${esc(person.handle)}"><p class="post-signature" data-translation-field="signature">${esc(person.signature)}</p>${translationControls}</div>` : ""}
  ${key && !row.hidden && !threadData.hidden ? media(row, reply ? row.id : 0, t, !handle || threadData.status === "closed", esc) : ""}
  <div class="fr-line">
  ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
@@ -496,10 +508,14 @@ export async function community(
           `<div class="fr-card">${offset || f.search || f.status || f.visibility ? t("Ничего не найдено", "No results", "没有结果") : idea ? t("Пока нет идей, предложите первую", "Start by suggesting an idea", "提出第一个建议") : t("Начните обсуждение, здесь пока нет тем", "No topics yet, start the first one", "暂无讨论，欢迎发起话题")}</div>`) +
         pages;
       if(!poll&&!manage)patchList(list,markup,handle,container=>{
-        for (const {node,id,title,body,field,renderBody} of translationRows(container))
-          translation.apply(node,id,title,body,field,renderBody);
+        for (const {node,id,title,body,field,renderBody,fields} of translationRows(container))
+          translation.apply(node,id,title,body,field,renderBody,fields);
       });
-      else list.innerHTML=markup;
+      else {
+        list.innerHTML=markup;
+        if (translation) for (const {node,id,fields} of translationRows(list))
+          translation.apply(node,id,"","",null,null,fields);
+      }
       translation?.observe(translationRows(list));
       ballots?.animate(list,prior);
       bindPages(list,pageUrl);

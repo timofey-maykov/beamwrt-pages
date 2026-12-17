@@ -1,6 +1,7 @@
 export function pollView({t,esc,labels}) {
   const question = p => esc(p.id===1 && p.title==="Что сделать дальше?" ? t("Что сделать дальше?","What should we work on next?","下一步做什么？") : p.title);
   const count = p => p.votes.reduce((sum,v)=>sum+v.n,0);
+  const controls = '<div class="translation-controls"><small data-translation-note hidden></small><button type="button" data-original-toggle hidden></button></div>';
   const votes = p => t("Голосов","Votes","票数")+" · "+count(p);
   const option = (p,v) => esc(p.id===1 ? labels[v] || v : v);
   const status = t("Идёт голосование","Voting open","投票中");
@@ -34,7 +35,7 @@ export function pollView({t,esc,labels}) {
       const tag=unique && n===high ? `<span class="poll-lead">${t("Лидер","Leading","领先")}</span>`:"";
       return `<button type="button" data-act="pick" data-key="${p.id}" data-option="${i}" style="--series:${colors[i]};--ratio:${share}" aria-pressed="${!!vote?.mine}" ${interactive?"":"disabled"}>
         ${interactive?'<i aria-hidden="true"></i>':""}
-        <span class="poll-title">${option(p,v)}${tag}${vote?.mine?`<em>${t("Ваш голос","Your vote","您的投票")}</em>`:""}</span>
+        <span class="poll-title"><span data-translation-field="option${i}">${option(p,v)}</span>${tag}${vote?.mine?`<em>${t("Ваш голос","Your vote","您的投票")}</em>`:""}</span>
         <small>${n} ${unit(n)}</small><b>${percent}%</b>
         <span class="poll-track" aria-hidden="true"><i></i></span></button>`;
     }).join("")}</div>`;
@@ -62,11 +63,12 @@ export function pollView({t,esc,labels}) {
     let html="";
     if(p) {
       const mine=p.votes.some(v=>v.mine), ring=chart(p);
-      html=`<article class="ballot${ring?" has-ring":""}">
+      html=`<article class="ballot${ring?" has-ring":""}" ${manage?"":`data-translation data-poll-translation="${p.id}"`}>
         <div class="poll-top"><strong>${status}</strong><span>${votes(p)}</span></div>
-        <h3>${question(p)}</h3>
+        <h3 data-translation-field="question">${question(p)}</h3>
         ${handle&&!manage?`<p>${mine?t("Чтобы изменить голос, выберите другой вариант","Select another option to change your vote","选择其他选项可更改投票"):t("Выберите один вариант","Choose one option","请选择一项")}</p>`:""}
         <div class="poll-chart">${results(p,!!handle&&!manage)}${ring}</div>
+        ${manage?"":controls}
         <div class="poll-foot">
         ${manage?"":handle?`<button class="btn primary" data-act="vote" data-key="${p.id}" disabled>${mine?t("Изменить голос","Change vote","更改投票"):t("Проголосовать","Vote","投票")}</button>`:
         `<button class="btn primary" data-act="join-poll">${t("Войти и проголосовать","Sign in to vote","登录后投票")}</button>`}
@@ -75,7 +77,7 @@ export function pollView({t,esc,labels}) {
         </div>
       </article>`;
     } else if(!offset) html=`<p class="poll-empty">${t("Открытых опросов пока нет","No open polls","暂无进行中的投票")}</p>`;
-    if(archive.length) html+=`<section class="poll-archive"><h3>${t("Завершённые опросы","Past polls","已结束的投票")}</h3>${archive.map(r=>`<details><summary><span>${question(r)}</span><small>${votes(r)}</small></summary>${results(r)}<div class="poll-foot">${tools(r)}</div></details>`).join("")}</section>`;
+    if(archive.length) html+=`<section class="poll-archive"><h3>${t("Завершённые опросы","Past polls","已结束的投票")}</h3>${archive.map(r=>`<details ${manage?"":`data-translation data-poll-translation="${r.id}"`}><summary><span data-translation-field="question">${question(r)}</span><small>${votes(r)}</small></summary>${results(r)}${manage?"":controls}<div class="poll-foot">${tools(r)}</div></details>`).join("")}</section>`;
     if(trash.length)html+=`<section class="poll-archive"><h3>${t("Удалённые опросы","Deleted polls","已删除投票")}</h3>${trash.map(r=>`<div class="fr-line"><span>${question(r)}</span>${tools(r)}</div>`).join("")}</section>`;
     return html;
   }
@@ -110,7 +112,7 @@ export function pollView({t,esc,labels}) {
       });
       const preview=form.querySelector("details section");
       const p={id:poll?.id||0,title:form.elements.title.value||form.elements.title.placeholder,options:options.map(el=>el.value||el.placeholder),votes:[]};
-      preview.innerHTML=`<h3>${question(p)}</h3>${results(p)}`;
+      preview.innerHTML=`<h3 data-translation-field="question">${question(p)}</h3>${results(p)}`;
     }
     function add(){
       if(items.children.length>=8)return;

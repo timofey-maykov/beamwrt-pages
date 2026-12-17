@@ -1,5 +1,6 @@
 // Only reuse the first in-flight read on this navigation. Never persist forum data.
 let early, anonymous;
+const mirror = location.hostname === "beamwrt-site.pages.dev";
 export function voterId() {
   try {
     const id = localStorage.getItem("beam-voter") || crypto.randomUUID();
@@ -13,9 +14,9 @@ export function voterId() {
 async function primary(payload, signal) {
   for (const ms of [2100, 8500]) {
     try {
-      const response = await fetch("https://api.beamwrt.cc/site/community", {
+      const response = await fetch(mirror ? "https://api.beamwrt.cc/site/public/community" : "https://api.beamwrt.cc/site/community", {
         method: "POST",
-        credentials: "include",
+        credentials: mirror ? "omit" : "include",
         headers: { "Content-Type": "text/plain" },
         body: JSON.stringify(payload),
         signal: AbortSignal.any([signal, AbortSignal.timeout(ms)]),
@@ -33,6 +34,7 @@ async function primary(payload, signal) {
 // A second attempt on the same host may reuse the stalled connection.
 // Keep the signed-in request alive so a public read cannot log someone out.
 async function read(payload, signal) {
+  if (mirror) return primary(payload,signal);
   const direct = primary(payload, signal).catch(() => ({ error: "cancelled" }));
   const stop = new AbortController();
   let timer;

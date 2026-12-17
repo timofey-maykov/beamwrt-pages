@@ -15,33 +15,46 @@ export function translator({lang,t,signal,list}) {
   const translatedLabel = t("Перевод","Translation","译文");
   const notice = t("Автоперевод","Machine translation","机器翻译");
 
-  function apply(node, id, title, body, bodyField, renderBody) {
-    const titleKey = title && key(id,"title",title);
-    const bodyKey = body && key(id,bodyField,body);
-    const translatedTitle = cache.get(titleKey);
-    const translatedBody = cache.get(bodyKey);
-    const state = bodyKey || titleKey;
+  function apply(node, id, title, body, bodyField, renderBody, fields = {}) {
+    const values = {...fields,...(title?{title}:{}),...(body?{[bodyField]:body}:{})};
+    const state = JSON.stringify([lang,id,values]);
     const useOriginal = originals.has(state);
-    const titleNode = node.querySelector("[data-translation-title]");
-    const bodyNode = node.querySelector("[data-translation-body]");
-    if (translatedTitle && titleNode) titleNode.textContent = useOriginal ? title : translatedTitle;
-    if (translatedBody && bodyNode) {
-      for (const detail of bodyNode.querySelectorAll("details")) {
-        if (detail.open) return;
-      }
-      renderBody(bodyNode, useOriginal ? body : translatedBody);
+    let changed = false;
+    for (const [field,text] of Object.entries(values)) {
+      if (!text) continue;
+      const translated = cache.get(key(id,field,text));
+      if (!translated) continue;
+      const target = node.querySelector(
+        field==="title" && title ? "[data-translation-title]"
+          : body && field===bodyField ? "[data-translation-body]"
+          : '[data-translation-field="'+field+'"]',
+      );
+      if (!target) continue;
+      const value = useOriginal ? text : translated;
+      if (body && field===bodyField) {
+        if (target.querySelector("details[open]")) continue;
+        renderBody(target,value);
+      } else target.textContent = value;
+      changed = true;
     }
     const toggle = node.querySelector("[data-original-toggle]");
     if (!toggle) return;
-    toggle.hidden = !translatedTitle && !translatedBody;
+    toggle.hidden = !changed;
     toggle.textContent = useOriginal ? translatedLabel : originalLabel;
     toggle.setAttribute("aria-pressed", String(useOriginal));
-    toggle.dataset.key = state || "";
+    toggle.dataset.key = state;
     const badge = node.querySelector("[data-translation-note]");
     badge.hidden = toggle.hidden || useOriginal;
     badge.textContent = notice;
   }
 
+  function keys({id,title,body,field,fields = {}}) {
+    return [
+      title && key(id,"title",title),
+      body && key(id,field,body),
+      ...Object.entries(fields).map(([name,text])=>text && key(id,name,text)),
+    ].filter(Boolean);
+  }
   const view = new Map();
   function observe(articles) {
     observer?.disconnect();
@@ -54,8 +67,7 @@ export function translator({lang,t,signal,list}) {
         observer.unobserve(target);
         const entry = view.get(target);
         if (!entry) continue;
-        const {id,title,body,field} = entry;
-        for (const value of [title && key(id,"title",title),body && key(id,field,body)]) {
+        for (const value of keys(entry)) {
           if (!value || cache.has(value) || (retryAfter.get(value) || 0)>Date.now()) continue;
           queue.set(value,entry);
         }
@@ -65,7 +77,7 @@ export function translator({lang,t,signal,list}) {
     for (const entry of articles) observer.observe(entry.node);
   }
   function update(entry) {
-    apply(entry.node,entry.id,entry.title,entry.body,entry.field,entry.renderBody);
+    apply(entry.node,entry.id,entry.title,entry.body,entry.field,entry.renderBody,entry.fields);
   }
   function schedule() {
     if (!busy && !timer && queue.size && !signal.aborted) timer = setTimeout(load,80);
@@ -99,8 +111,7 @@ export function translator({lang,t,signal,list}) {
         cache.set(batch[i],result.text);
       }
       for (const entry of view.values()) {
-        const {id,title,body,field} = entry;
-        if (batch.includes(key(id,"title",title)) || batch.includes(key(id,field,body))) update(entry);
+        if (keys(entry).some(value=>batch.includes(value))) update(entry);
       }
     } catch {
       queue.clear();

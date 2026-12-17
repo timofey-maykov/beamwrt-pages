@@ -1,3 +1,5 @@
+import {translator} from "./translation.js";
+
 const element = (name, text, cls) => {
   const node = document.createElement(name);
   if (text) node.textContent = text;
@@ -76,9 +78,25 @@ export function showAuthor(data,t) {
     d.append(element("p",details.join(" · ")));
     if(data.joined)d.append(element("p",t("Регистрация","Joined","注册")+" "+new Date(data.joined*1000).toLocaleDateString(document.documentElement.lang,{timeZone:"UTC"})));
   }
-  for (const [key,label] of fields(t))
-    if (data[key]) d.append(element("strong",label),element("p",data[key]));
+  const values = {};
+  for (const [key,label] of fields(t)) {
+    if (!data[key]) continue;
+    const paragraph = element("p",data[key]);
+    if (key!=="city") {
+      values[key] = data[key];
+      paragraph.dataset.translationField = key;
+    }
+    d.append(element("strong",label),paragraph);
+  }
   d.showModal();
+  if (!Object.keys(values).length) return;
+  d.dataset.translation = "";
+  d.insertAdjacentHTML("beforeend",'<div class="translation-controls"><small data-translation-note hidden></small><button type="button" data-original-toggle hidden></button></div>');
+  const controller = new AbortController();
+  d.addEventListener("close",()=>controller.abort(),{once:true});
+  const translation = translator({lang:document.documentElement.lang,t,signal:controller.signal,list:d});
+  translation.apply(d,data.handle,"","",null,null,values);
+  translation.observe([{node:d,id:data.handle,fields:values}]);
 }
 
 export function editAuthor(data,t,save) {
