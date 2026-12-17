@@ -248,3 +248,54 @@
 .gs details.gs-tribute { display:block; margin:20px 0; }
 .gs .gs-tribute summary { cursor:pointer; font-weight:750; }
 .gs .gs-tribute form { margin-top:16px; display:grid; gap:14px; max-width:540px; }
+
+.gs .gs-models > h2, .gs .gs-general > h2 {
+  margin: 0 0 14px;
+}
+.gs .gs-models {
+  margin-bottom: 30px;
+}
+.gs .gs-models .gs-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 425px), 1fr));
+}
+.gs .gs-model-fund {
+  gap: 12px;
+}
+.gs .fund-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.gs .fund-card-head h3 {
+  font-size: clamp(20px, 2.4vw, 28px);
+  margin: 3px 0;
+}
+.gs .fund-card-head > div {
+  flex: 1 1 155px;
+  min-width: 0;
+}
+.gs .fund-device-image {
+  width: min(42%, 232px);
+  min-width: 100px;
+  height: auto;
+  aspect-ratio: 232 / 144;
+  object-fit: contain;
+  padding: 8px;
+  border-radius: 14px;
+  background: #edf2fa;
+}
+.gs .gs-model-fund > .btn.primary {
+  align-self: flex-start;
+  color: white;
+}
+.gs .gs-model-fund > p {
+  margin-block: 0;
+}
+@media (max-width: 480px) {
+  .gs .gs-model-fund {padding: 16px}
+  .gs .fund-card-head {gap: 12px}
+  .gs .gs-model-fund > .btn.primary {width: 100%; justify-content: center}
+}

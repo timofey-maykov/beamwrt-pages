@@ -1,3 +1,4 @@
+import {lookup as lookupModel} from "./model-catalog.js";
 import { tribute } from "./tribute.js";
 import { siteRoot, publicPath } from "./site-path.js";
 const api = "https://api.beamwrt.cc/site/support";
@@ -44,6 +45,19 @@ function goal(g, { t, lang, models }, small = false) {
  ${small ? esc(g.model) : `<div class="gs-row"><div>${g.model ? "<b>" + esc(g.model) + "</b>" : ""}<div>${esc(g.description)}</div></div>${device?.art ? '<img width="138" alt="" src="' + siteRoot + "assets/" + esc(device.art) + '">' : ""}</div>`}
  <div class="gs-meter"><div style="width:${pct}%"></div></div><div class="gs-pair"><span>${amount}</span>${small ? "" : g.current >= g.target ? t("Цель достигнута", "Goal reached", "目标已达成") : t("Осталось ", "Remaining ", "还差 ") + cash(g.target - g.current, g.currency, lang)}</div></div>`;
 }
+function fundArt(fund, models) {
+  if(fund.photo) return api.replace(/support$/,"file/")+encodeURIComponent(fund.photo);
+  return lookupModel(fund.title)?.art
+    || models?.find(device=>fund.title===device.name && device.art && /^[\w.-]+$/.test(device.art))?.art;
+}
+
+function fundImage(fund,models,compact=false) {
+  let source=fundArt(fund,models);
+  if(!source)return "";
+  if(!source.startsWith("/")&&!source.startsWith("https://"))source=siteRoot+"assets/"+source;
+  return `<img class="fund-device-image" src="${esc(source)}" alt="" width="${compact?96:232}" height="${compact?62:144}" loading="lazy" decoding="async">`;
+}
+
 export async function summary(shadow, ctx) {
   const { lang, t, icon } = ctx;
   const box = document.createElement("div");
@@ -61,7 +75,7 @@ export async function summary(shadow, ctx) {
     if(funds.length)featured.innerHTML=`<h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2><div class="home-fund-list">
       ${funds.map(f=>{
         const details=publicPath(lang,"support")+"#support/model/"+f.topic;
-        return `<article><div><strong>${esc(f.title)}</strong><small>${t("Цель сбора","Funding goal","筹款目标")} · ${cash(f.target,f.currency,lang)}</small></div>
+        return `<article>${fundImage(f,ctx.models,true)}<div><strong>${esc(f.title)}</strong><small>${t("Цель сбора","Funding goal","筹款目标")} · ${cash(f.target,f.currency,lang)}</small></div>
           <a class="home-fund-detail" href="${details}">${t("О сборе","About this fund","筹款详情")}</a>
           <a class="btn primary" href="${f.link?esc(f.link):details}" ${f.link?'target="_blank" rel="noopener noreferrer"':""}>${t("Поддержать","Support","支持")}</a></article>`;
       }).join("")}</div>`;
@@ -92,17 +106,20 @@ function graph(series, unit) {
     .join(" ");
   return `<svg class="gs-plot" aria-hidden="true" viewBox="0 0 500 82" preserveAspectRatio="none"><defs><linearGradient id="gs-fill" x2="0" y2="1"><stop stop-color="#239aff" stop-opacity=".4"/><stop offset="1" stop-color="#239aff" stop-opacity="0"/></linearGradient></defs><polygon points="5,82 ${path} 495,82" fill="url(#gs-fill)"/><polyline points="${path}" stroke="currentColor" stroke-width="3" fill="none"/></svg>`;
 }
-function modelCard(fund, {t,lang}) {
+function modelCard(fund, {t,lang,models}) {
   const code="BW-"+fund.topic;
   const receive=currency=>currency==="RUB"?fund.rub:fund.eur;
   const title=t("Сбор на тестовый роутер","Test router fund","测试路由器筹款");
+  const header=`<div class="fund-card-head">${fundImage(fund,models)}<div>
+    <small>${title}</small><h3>${esc(fund.title)}</h3>
+    <a href="#community/idea/${fund.topic}">${t("Заявка на поддержку","Support request","支持申请")} ↗</a>
+  </div></div>`;
   if(fund.link){
     const webDonation=fund.link.startsWith("https://web.tribute.tg/d/");
     const received=receive(fund.currency);
     const pct=Math.min(100,Math.floor(100*received/fund.target));
     return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
-      <small>${title} · <a href="#community/idea/${fund.topic}">${t("Заявка","Request","申请")} ↗</a></small>
-      <h3>${esc(fund.title)}</h3>
+      ${header}
       <div class="gs-pair"><span>${t("Цель с комиссией","Goal including fees","含手续费的目标")}</span><strong>${cash(fund.target,fund.currency,lang)}</strong></div>
       <p>${t("На покупку роутера","Router budget","路由器预算")} · ${cash(fund.netAmount,fund.currency,lang)}</p>
       ${webDonation?`<div class="gs-pair"><span>${t("Собрано","Raised","已筹集")} · ${cash(received,fund.currency,lang)}</span><strong>${pct}%</strong></div>
@@ -115,8 +132,7 @@ function modelCard(fund, {t,lang}) {
   const received=receive(fund.currency);
   const pct=Math.min(100,Math.floor(100*received/fund.target));
   return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
-  <small>${title} · <a href="#community/idea/${fund.topic}">${t("Заявка","Request","申请")} ↗</a></small>
-  <h3>${esc(fund.title)}</h3>
+  ${header}
   <div class="gs-pair"><b>${cash(received,fund.currency,lang)} / ${cash(fund.target,fund.currency,lang)}</b><b>${pct}%</b></div>
   <progress value="${pct}" max="100" aria-label="${title}"></progress>
   <small>${t("По валютам","By currency","按币种")} · ${cash(fund.rub,"RUB",lang)} · ${cash(fund.eur,"EUR",lang)}</small>
@@ -155,10 +171,10 @@ export async function gifts(root, ctx) {
       const cards=funds.map(f=>modelCard(f,ctx)).join("");
       const actions = root.querySelector(".acts");
       if (actions && !el.contains(actions)) actions.hidden = true;
-      el.innerHTML = `${cards?`<section class="gs-models"><h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2><div class="gs-grid">${cards}</div></section>`:""}<div class="gs-grid"><div class="gs-card"><div class="gs-pair"><b>${t("Собрано", "Raised", "已筹集")}</b><div class="gs-tabs"><button aria-pressed="${!all}">${t("За месяц", "This month", "本月")}</button><button aria-pressed="${all}">${t("За всё время", "All time", "全部")}</button></div></div><div class="gs-money"></div><div class="gs-count"></div><div class="gs-chart"></div></div>
+      el.innerHTML = `${cards?`<section class="gs-models"><h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2><div class="gs-grid">${cards}</div></section>`:""}<section class="gs-general"><h2>${t("Общая поддержка Beam WRT","General Beam WRT support","Beam WRT 通用支持")}</h2><div class="gs-grid"><div class="gs-card"><div class="gs-pair"><b>${t("Собрано", "Raised", "已筹集")}</b><div class="gs-tabs"><button aria-pressed="${!all}">${t("За месяц", "This month", "本月")}</button><button aria-pressed="${all}">${t("За всё время", "All time", "全部")}</button></div></div><div class="gs-money"></div><div class="gs-count"></div><div class="gs-chart"></div></div>
  <div class="gs-card"><b class="gs-title">${icon(d.goal ? "target" : "heart")}${d.goal ? t("Цель сбора", "Funding goal", "筹款目标") : t("Поддержать разработку", "Support development", "支持开发")}</b>
  ${goal(d.goal, ctx) || "<p>" + t("Средства идут на развитие прошивки и тестирование новых устройств", "Help fund development and testing on new hardware", "用于固件开发和新设备测试") + "</p>"}
- <div class="gs-pay"><a class="btn primary" href="${tribute.rub}">Tribute · ${t("В рублях", "RUB", "卢布")} ₽</a><a class="btn" href="${tribute.eur}">Tribute · ${t("В евро", "EUR", "欧元")} €</a></div><a href="#docs/support/crypto">USDT · ETH · SOL · BTC ↗</a></div></div>
+ <div class="gs-pay"><a class="btn primary" href="${tribute.rub}">Tribute · ${t("В рублях", "RUB", "卢布")} ₽</a><a class="btn" href="${tribute.eur}">Tribute · ${t("В евро", "EUR", "欧元")} €</a></div><a href="#docs/support/crypto">USDT · ETH · SOL · BTC ↗</a></div></div></section>
  ${d.gifts.length ? `<h2>${t("Спасибо за поддержку", "Thank you for your support", "感谢支持")}</h2><div class="gs-card">${d.gifts.map((x) => `<div class="gs-donor"><span>${esc(Array.from(x.nickname)[0] || "♡")}</span><b>${esc(x.nickname) || t("Анонимно", "Anonymous", "匿名")}</b><div>${esc(x.message)}</div><strong>${x.amount ? cash(x.amount, x.currency, lang) : t("Сумма скрыта", "Private amount", "金额保密")}</strong><time>${new Date(x.day + "T12:00Z").toLocaleDateString(lang, { day: "numeric", month: "short", timeZone: "UTC" })}</time></div>`).join("")}</div>${pager(d, page, t)}` : ""}
  <small>${icon("lock-keyhole")}${t("Имена, суммы отдельных переводов и комментарии публикуем только с разрешения отправителей", "Individual details are published only with permission", "仅经捐赠者同意才公开个人信息、金额和留言")}</small>`;
       bindFundCodes(el,t);

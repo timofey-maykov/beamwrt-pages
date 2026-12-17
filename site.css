@@ -1136,3 +1136,17 @@ footer svg {
 .home-fund-list strong, .home-fund-list small {display: block}
 .home-fund-list small {margin-top: 4px}
 .home-fund-detail {font-weight: 650; text-decoration: underline; text-underline-offset: 3px}
+
+.home-fund-list .fund-device-image {
+  width: 96px;
+  height: 62px;
+  object-fit: contain;
+  background: #edf2fa;
+  border-radius: 10px;
+  padding: 4px;
+}
+@media (max-width: 480px) {
+  .home-fund-list article {gap: 10px 12px; padding: 12px}
+  .home-fund-list .fund-device-image {width: 70px; height: 52px}
+  .home-fund-list article div {flex-basis: 130px}
+}
