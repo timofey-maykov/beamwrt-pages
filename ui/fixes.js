@@ -11,7 +11,8 @@ export const fixes = [
 ].map(f=>({...f,model:"xiaomi,be7000",release:"1.6.8",abi:"633d07812d0a02b6c9911f82074f5e29"}));
 
 export function applicable(router){
-  return fixes.filter(f=>router.model===f.model && router.version===f.release);
+  return fixes.filter(f=>router.model===f.model && router.version===f.release &&
+    !router.appliedFixes?.includes(f.pkg+"@"+f.version));
 }
 export function homeFixes(shadow,t){
   const a=document.createElement("a");
@@ -33,19 +34,32 @@ export function showFixes(root,t,pkg){
 export async function fixNotice(account,handle,t,signal){
   if(account.dataset.fixCheck || location.hostname!=="beamwrt.cc")return;
   account.dataset.fixCheck="1";
-  try{
+  let bar, timer, pending=false;
+  function clear(){
+    bar?.remove();
+    bar=null;
+    clearInterval(timer);
+  }
+  signal.addEventListener("abort",clear,{once:true});
+  async function refresh(){
+   if(pending||signal.aborted||!account.isConnected)return;
+   pending=true;
+   try{
     const res=await fetch("https://api.beamwrt.cc/site/devices",{method:"POST",credentials:"include",
       headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list"}),
       signal:AbortSignal.any([signal,AbortSignal.timeout(8000)])});
-    if(!res.ok)return;
+    if(!res.ok){if(res.status===401)clear();return;}
     const data=await res.json();
     if(signal.aborted || !account.isConnected || data.handle!==handle)return;
     const matches=fixes.filter(f=>data.devices.some(r=>applicable(r).includes(f)));
-    if(!matches.length)return;
+    if(!matches.length){clear();return;}
     const key="beam-fixes:"+handle;
-    const revision=matches.map(f=>f.pkg+"@"+f.version).join(",");
-    if(localStorage.getItem(key)===revision)return;
-    const bar=document.createElement("aside");
+    const revision=fixes.filter(f=>data.devices.some(r=>r.model===f.model&&r.version===f.release)).map(f=>f.pkg+"@"+f.version).join(",");
+    if(localStorage.getItem(key)===revision){clear();return;}
+    if(bar?.dataset.revision===revision)return;
+    clear();
+    bar=document.createElement("aside");
+    bar.dataset.revision=revision;
     bar.className="fix-notice";
     const link=document.createElement("a");
     link.href="#fixes";
@@ -53,9 +67,12 @@ export async function fixNotice(account,handle,t,signal){
     const close=document.createElement("button");
     close.textContent="×";
     close.setAttribute("aria-label",t("Скрыть до следующего выпуска","Dismiss until the next release","关闭至下次发布"));
-    link.onclick=close.onclick=()=>{bar.remove();try{localStorage.setItem(key,revision)}catch{}};
+    link.onclick=close.onclick=()=>{clear();try{localStorage.setItem(key,revision)}catch{}};
     bar.append(link,close);
     document.querySelector("header").after(bar);
-    signal.addEventListener("abort",()=>bar.remove(),{once:true});
-  }catch{}
+    timer=setInterval(()=>{if(!document.hidden)refresh()},60000);
+   }catch{}finally{pending=false}
+  }
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden && bar)refresh()},{signal});
+  await refresh();
 }

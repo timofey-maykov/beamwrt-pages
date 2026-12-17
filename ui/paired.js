@@ -168,7 +168,7 @@ export function devicePanel(root, t, route) {
           const a=document.createElement("a");
           a.href="#fixes";
           a.className="btn";
-          a.textContent=t("Исправления версии","Release fixes","版本修复")+" · "+applicable(r).length;
+          a.textContent=(r.appliedFixes?t("Доступные исправления","Available fixes","可用修复"):t("Исправления версии","Release fixes","版本修复"))+" · "+applicable(r).length;
           line.append(a);
         }
         rows.append(line);
