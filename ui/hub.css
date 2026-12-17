@@ -1205,5 +1205,5 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 
 .translation-controls {display:flex;align-items:center;gap:.5rem;margin:.25rem 0;color:var(--muted)}
 .translation-controls:has(button[hidden]) {display:none}
-.translation-controls button {border:0;padding:.3rem .5rem;background:none;color:var(--accent);font:inherit;font-size:.8rem;cursor:pointer}
+.translation-controls button {border:0;padding:.3rem .5rem;background:none;color:var(--blue);font:inherit;font-size:.8rem;cursor:pointer}
 .translation-controls button:hover {text-decoration:underline}
