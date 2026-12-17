@@ -22,14 +22,14 @@ export function directory(root,{t,args,lang,signal},data){
   const all=t("Все","All","全部"),active=t("Писали","Posted","发过帖"),fresh=t("Новые","New","新增");
   const period=day?date(day*86400):days+" "+t("дней","days","天");
   const kind={talk:t("Темы","Topics","主题"),idea:t("Идеи","Ideas","建议"),reply:t("Ответы","Replies","回复")};
-  const reset={filter:null,day:null,page:null,q:null,role:null,sort:null};
+  const reset={filter:null,day:null,page:null,q:null,role:null,sort:null,focus:null};
   const link=(name,opts,on=false)=>`<a class="btn" href="${url(opts)}" ${on?'aria-current="true"':""}>${name}</a>`;
   const paging=data.more||page>1?`<div class="fr-line ad-between">${page>1?link("← "+t("Назад","Previous","上一页"),{[data.profile?"post":"page"]:page-1}):""}<span>${page}</span>${data.more?link(t("Дальше","Next","下一页")+" →",{[data.profile?"post":"page"]:page+1}):""}</div>`:"";
   root.classList.add("users-panel");
   const joined=t("Регистрация","Joined","注册时间"),last=t("Последняя публикация","Last post","最近发帖"),posts=t("Публикации","Posts","发帖");
   const profile=t("Профиль","Profile","资料"),management=t("Управление","Manage","管理");
   const roles={all:t("Все участники","All members","全部成员"),moderator:t("Модераторы","Moderators","版主"),warn:t("Предупреждения","Warnings","警告"),ban:t("Ограничения","Restrictions","限制")};
-  const sorting={recent:t("Сначала новые","Newest first","最新注册"),name:t("По нику","Username","用户名"),posts:t("По публикациям","Post count","发帖数"),activity:t("По активности","Latest post","最近发帖")};
+  const sorting={recent:t("Сначала новые","Newest first","最新注册"),name:t("По нику","Username","用户名"),posts:t("По публикациям","Post count","发帖数"),activity:t("По последней публикации","Latest post","最近发帖")};
   const badges=m=>`<span class="user-badges"><em>${m.isMod?t("Модератор","Moderator","版主"):t("Участник","Member","成员")}</em>${m.banned?`<em class="limited">${roles.ban}</em>`:""}${m.warned?`<em class="limited">${roles.warn}</em>`:""}</span>`;
   const field=(key,items,label)=>`<select aria-label="${label}" name="${key}">${Object.entries(items).map(([k,v])=>`<option value="${k}" ${p.get(key)===k?"selected":""}>${v}</option>`).join("")}</select>`;
   if(data.profile){
@@ -48,9 +48,9 @@ export function directory(root,{t,args,lang,signal},data){
       root.querySelector("[data-history]").hidden=true;
       manage(detail,{t,lang,signal,memberTarget:m.handle});
     }else{
-      const info=[[t("Карма","Karma","声望"),String(m.karma)],[t("Город","City","城市"),m.city],[t("О себе","About","简介"),m.bio],[t("Оборудование","Equipment","设备"),m.gear],[t("Подпись","Signature","签名"),m.signature],[last,m.latest?date(m.latest):""]];
+      const info=[[t("Карма","Karma","声望"),m.karma==null?"":String(m.karma)],[t("Город","City","城市"),m.city],[t("О себе","About","简介"),m.bio],[t("Оборудование","Equipment","设备"),m.gear],[t("Подпись","Signature","签名"),m.signature],[last,m.latest?date(m.latest):""]];
       detail.innerHTML=badges(m)+`<dl>${info.filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-        <div class="user-counts">${kind.talk} <b>${m.topics}</b> · ${kind.idea} <b>${m.ideas}</b> · ${kind.reply} <b>${m.replies}</b> · ${t("За всё время","All time","全部时间")}</div>`;
+        <div class="user-counts">${kind.talk} <b>${m.topics ?? "–"}</b> · ${kind.idea} <b>${m.ideas ?? "–"}</b> · ${kind.reply} <b>${m.replies ?? "–"}</b> · ${t("За всё время","All time","全部时间")}</div>`;
     }
     return;
   }
@@ -71,8 +71,6 @@ export function directory(root,{t,args,lang,signal},data){
   }
   root.innerHTML=`<div class="fr-line ad-between"><h2>${t("Пользователи","Users","用户")}</h2><div class="fr-line">${[7,30].map(d=>link(d+" "+t("дней","days","天"),{...reset,days:d},days===d)).join("")}<button data-refresh>↻ ${t("Обновить","Refresh","刷新")}</button></div></div>
     <div class="ad-metrics">${metric(t("Всего аккаунтов","Total accounts","账户总数"),totals.total,"all")}${metric(t("Новые за период","New accounts","新增用户"),totals.fresh,"new")}${metric(t("Писали за период","Active authors","活跃作者"),totals.active,"active")}</div>
-    <details class="user-trends" open><summary>${t("Графики за период","Activity charts","统计图表")}</summary><div class="user-charts">${chart(t("Регистрации","Registrations","注册人数"),"new","fresh")}${chart(t("Авторы по дням","Daily authors","每日作者"),"active","active")}</div>
-    <small>${t("Нажмите на столбец, чтобы увидеть участников за день. Учитываются только открытые темы, идеи и ответы.","Select a bar to see that day’s users. Only visible topics, ideas and replies count.","点击柱形查看当天用户。只统计公开主题、建议和回复。")}</small></details>
     <section class="fr-card user-list"><div class="fr-line ad-between"><h3>${filter==="all"?all:(filter==="new"?fresh:active)+" · "+period} · ${data.matches}</h3>
     <form class="fr-line"><input type="search" name="q" maxlength="25" placeholder="${t("Поиск по нику","Find username","查找用户名")}" aria-label="${t("Ник","Username","用户名")}" value="${esc(p.get("q")||"")}"><button class="btn">${t("Найти","Search","搜索")}</button>${p.has("q")||filter!=="all"||p.has("role")||p.has("sort")?link(t("Сбросить","Reset","重置"),reset):""}</form></div>
     <div class="fr-line user-options">${field("role",roles,t("Статус","Status","状态"))}${field("sort",sorting,t("Сортировка","Sort","排序"))}<small>${posts} · ${period}</small></div>
@@ -82,7 +80,9 @@ export function directory(root,{t,args,lang,signal},data){
       <div><small>${joined}</small>${date(r.joined)}</div>
       <div><small>${posts}</small>${r.n}</div>
       <div><small>${last}</small>${r.latest?date(r.latest):"–"}</div>
-      <div class="user-actions">${link(profile,{handle:r.handle,focus:null})}${link(management,{handle:r.handle,manage:1,focus:null})}</div></div>`).join("")||`<p>${t("Нет пользователей по этому фильтру","No matching users","没有匹配的用户")}</p>`}${paging}</section>`;
+      <div class="user-actions">${link(profile,{handle:r.handle,focus:null})}${link(management,{handle:r.handle,manage:1,focus:null})}</div></div>`).join("")||`<p>${t("Нет пользователей по этому фильтру","No matching users","没有匹配的用户")}</p>`}${paging}</section>
+    <details class="user-trends" open><summary>${t("Графики за период","Activity charts","统计图表")}</summary><div class="user-charts">${chart(t("Регистрации","Registrations","注册人数"),"new","fresh")}${chart(t("Авторы по дням","Daily authors","每日作者"),"active","active")}</div>
+    <small>${t("Нажмите на столбец, чтобы увидеть участников за день. Учитываются только открытые темы, идеи и ответы.","Select a bar to see that day’s users. Only visible topics, ideas and replies count.","点击柱形查看当天用户。只统计公开主题、建议和回复。")}</small></details>`;
   for(const el of root.querySelectorAll(".user-charts section")){
     el.scrollLeft=el.scrollWidth;
     const selected=el.querySelector('[aria-current=true]');
@@ -97,7 +97,7 @@ export function directory(root,{t,args,lang,signal},data){
   const focus=Array.from(root.querySelectorAll("[data-member]")).find(el=>el.dataset.member===p.get("focus"));
   if(focus){focus.querySelector("a").focus({preventScroll:true});focus.scrollIntoView({block:"center"})}
   else if(day||p.has("q")||page>1||p.has("role")||p.has("sort"))root.querySelector(".user-list").scrollIntoView({block:"nearest"});
-  root.querySelector("form").onsubmit=e=>{
+  root.querySelector(".user-list form").onsubmit=e=>{
     e.preventDefault();
     const input=e.currentTarget.elements.q;
     const q=input.value.trim().toLowerCase().replace(/^@/,"");

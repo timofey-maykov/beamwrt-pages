@@ -29,11 +29,58 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
     <label hidden>${t("Номер темы из адреса","Topic ID from URL","网址中的主题编号")}<input type="number" name="topic" min="1"></label>
     <label>${t("Срок","Duration","期限")}<select name="days"><option value="1">${t("Сутки","24 hours","一天")}</option><option value="7">${t("Неделя","One week","一周")}</option><option value="30">${t("30 дней","30 days","30 天")}</option><option value="0">${t("Бессрочно","No expiry","长期有效")}</option></select></label>
     <label>${t("Причина, видна участнику","Reason shown to member","用户可见的原因")}<textarea name="reason" minlength="3" maxlength="300"></textarea></label>
-    <button class="btn primary">${btn}</button></form><p role="status"></p><section></section>`;
+    <button class="btn primary" type="submit">${btn}</button></form><p role="status"></p><section></section>`;
   const form=box.querySelector("form"), fields=form.elements, note=box.querySelector("p"), section=box.querySelector("section");
+  const memberActions = {
+    grant: labels.grant,
+    warn: labels.warn,
+    ban: t("Ограничить публикации", "Restrict posting", "限制发帖"),
+  };
   if(memberTarget){
+    const actionBar=document.createElement("div");
+    actionBar.className="member-action-bar";
+    actionBar.innerHTML=Object.entries(memberActions).map(([action,label])=>
+      `<button class="btn" type="button" data-member-action="${action}" aria-controls="member-action-form" aria-expanded="false">${label}</button>`).join("");
+    form.before(actionBar);
+    form.id="member-action-form";
+    form.hidden=true;
+    const steps=document.createElement("div");
+    steps.className="member-action-fields";
+    form.prepend(steps);
+    for(const key of ["target","action","scope","days"]) fields[key].closest("label").hidden=true;
     fields.target.readOnly=true;
-    fields.action.value="warn";
+
+    function renderChoices(name,label,select){
+      const options=Array.from(select.options).filter(option=>!option.disabled);
+      return `<fieldset><legend>${label}</legend><div class="member-choices">
+        ${options.map(option=>`<label><input type="radio" name="${name}" value="${option.value}" ${select.value===option.value?"checked":""}><span>${option.textContent}</span></label>`).join("")}
+      </div></fieldset>`;
+    }
+    actionBar.addEventListener("click",event=>{
+      const button=event.target.closest("[data-member-action]");
+      if(!button||busy)return;
+      const wasOpen=button.getAttribute("aria-expanded")==="true";
+      for(const item of actionBar.children)item.setAttribute("aria-expanded",String(item===button&&!wasOpen));
+      form.hidden=wasOpen;
+      if(wasOpen)return;
+      fields.action.value=button.dataset.memberAction;
+      fields.scope.value="talk";
+      fields.days.value="1";
+      fields.reason.value="";
+      sync();
+      steps.innerHTML=renderChoices("chooseScope",t("Где применяется","Applies to","适用范围"),fields.scope)
+        +(fields.action.value==="grant"?"":renderChoices("chooseDays",t("Срок","Duration","期限"),fields.days));
+      form.querySelector('button[type="submit"]').textContent=memberActions[fields.action.value];
+      steps.querySelector("input:checked")?.focus({preventScroll:true});
+    });
+    steps.addEventListener("change",event=>{
+      const {name,value}=event.target;
+      if(name==="chooseScope"){
+        fields.scope.value=value;
+        sync();
+      }
+      if(name==="chooseDays")fields.days.value=value;
+    });
   }
   function sync(){
     const role=fields.action.value==="grant";
@@ -43,7 +90,8 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
     if(polls)polls.disabled=!role;
     if(!role&&fields.scope.value==="polls")fields.scope.selectedIndex=0;
     if(role&&fields.scope.value==="all")fields.scope.selectedIndex=0;
-    fields.reason.parentElement.hidden=fields.days.parentElement.hidden=role;
+    fields.reason.parentElement.hidden=role;
+    fields.days.parentElement.hidden=role||!!memberTarget;
     fields.reason.required=!role;
     fields.topic.parentElement.hidden=fields.scope.value!=="topic";
     fields.topic.required=!fields.topic.parentElement.hidden;
@@ -51,7 +99,10 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
   form.onchange=sync;sync();
   let busy=false;
   async function load(payload){
-    if(busy)return;busy=true;
+    if(busy)return;
+    busy=true;
+    const submit=form.querySelector('button[type="submit"]');
+    if(payload)submit.disabled=true;
     try{
       if(payload){await api(payload);note.textContent=t("Сохранено","Saved","已保存");}
       const data=await api({action:"moderation"});
@@ -60,14 +111,16 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
         data.measures=data.measures.filter(r=>r.target===memberTarget);
         data.log=data.log.filter(r=>r.target===memberTarget);
       }
-      section.innerHTML=(owner?`<h3>${t("Модераторы","Moderators","版主")}</h3>`+data.roles.map(r=>`<div class="fr-line">@${e(r.handle)} · ${scopeName(r.scope,t)} <button class="btn" data-revoke="${e(r.handle)}" data-scope="${r.scope}">${labels.revoke}</button></div>`).join(""):"")+
-        `<h3>${t("Предупреждения и блокировки","Warnings and bans","警告和禁言")}</h3>`+list(data,t,lang,context?.handle||"itnitro")+
+      section.innerHTML=(owner?`<h3>${t("Модераторы","Moderators","版主")}</h3>`+data.roles.map(r=>`<div class="fr-line">@${e(r.handle)} · ${scopeName(r.scope,t)} <button class="btn" data-revoke="${e(r.handle)}" data-scope="${r.scope}">${labels.revoke}</button></div>`).join("")+(memberTarget&&!data.roles.length?`<p>${t("Ролей модератора нет","No moderator roles","无版主角色")}</p>`:""):"")+
+        `<h3>${t("Предупреждения и блокировки","Warnings and bans","警告和禁言")}</h3>`+list(data,t,lang,context?.handle||"itnitro")+(memberTarget&&!data.measures.length?`<p>${t("Действующих мер нет","No active measures","无有效措施")}</p>`:"")+
         (owner?`<details><summary>${t("Последние действия","Recent actions","近期操作")}</summary>`+data.log.map(l=>`<p>${new Date(l.created*1000).toLocaleString(lang)} · @${e(l.actor)} · ${labels[l.action.split(":")[0]]} ${l.action.includes(":")?"#"+e(l.action.split(":")[1]):""} · @${e(l.target)} · ${scopeName(l.scope,t)}</p>`).join("")+"</details>":"");
-    }catch(x){note.textContent=error(t,x)}finally{busy=false}
+    }catch(x){note.textContent=error(t,x)}finally{busy=false;submit.disabled=false}
   }
   form.onsubmit=ev=>{
     ev.preventDefault();
     const d=Object.fromEntries(new FormData(form));
+    delete d.chooseScope;
+    delete d.chooseDays;
     d.target=d.target.trim().replace(/^@/,"").toLowerCase();
     if(d.scope==="topic")d.scope+=":"+d.topic;
     d.days=+d.days;
