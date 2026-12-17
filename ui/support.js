@@ -1,4 +1,4 @@
-import { tribute } from "./tribute.js";
+import { tribute, tributeGoals } from "./tribute.js";
 import { siteRoot, publicPath } from "./site-path.js";
 const api = "https://api.beamwrt.cc/site/support";
 async function request(admin, page = 1, body) {
@@ -83,6 +83,18 @@ function modelCard(fund, {t,lang}) {
   const code="BW-"+fund.topic;
   const receive=currency=>currency==="RUB"?fund.rub:fund.eur;
   const title=t("Сбор на тестовый роутер","Test router fund","测试路由器筹款");
+  const external=tributeGoals[fund.topic];
+  if(external){
+    return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
+      <small>${title} · <a href="#community/idea/${fund.topic}">${t("Заявка","Request","申请")} ↗</a></small>
+      <h3>${esc(fund.title)}</h3>
+      <div class="gs-pair"><span>${t("Цель с комиссией","Goal including fees","含手续费的目标")}</span><strong>${cash(fund.target,"RUB",lang)}</strong></div>
+      <p>${t("На покупку роутера","Router budget","路由器预算")} · ${cash(external.netRub,"RUB",lang)}</p>
+      ${fund.closed?`<p>${t("Сбор закрыт","Fund closed","筹款已关闭")}</p>`:
+      `<a class="btn primary" href="${external.href}" target="_blank" rel="noopener noreferrer">${t("Поддержать BE6500 в Tribute","Support BE6500 in Tribute","在 Tribute 支持 BE6500")} ↗</a>
+      <p><small>${t("Tribute показывает актуальный прогресс и итоговую сумму перед оплатой.","Tribute shows the live progress and the final amount before payment.","Tribute 会显示实时进度和付款前的最终金额。")}</small></p>`}
+    </article>`;
+  }
   const received=receive(fund.currency);
   const pct=Math.min(100,Math.floor(100*received/fund.target));
   return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
