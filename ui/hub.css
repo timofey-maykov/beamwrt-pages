@@ -1064,3 +1064,35 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .user-chart[data-length="30"],.user-chart[data-length="30"]+.fr-line{min-width:750px}
 .user-charts:has([data-length="30"]){grid-template-columns:minmax(0,1fr)}
 .user-charts section{min-width:0;overflow-x:auto}
+
+.user-list{container-type:inline-size}
+.user-options{margin:14px 0}
+.user-options select{background:var(--panel);color:inherit;border:1px solid var(--line);padding:9px;border-radius:10px;max-width:100%}
+.member-line{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 125px 105px 128px 212px;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:14px}
+.member-line:focus-within,.member-line:not(.member-head):hover{background:color-mix(in srgb,var(--blue) 6%,transparent)}
+.member-head{color:var(--muted);font-size:13px}
+.member-line>div>small{display:none}
+.users-panel .member-line .user-row{display:flex;padding:0;border:0;gap:10px;min-width:0}
+.member-line .user-photo{width:40px;height:40px;flex:none;font-size:16px}
+.user-badges,.user-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.user-badges em{font-size:12px;font-style:normal;color:var(--muted)}
+.user-badges .limited{color:var(--blue);font-weight:650}
+.console .user-actions .btn{font-size:13px;padding:8px 10px;min-height:36px}
+.user-info dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
+.user-info dt{color:var(--muted)}
+.user-info dd{margin:0;white-space:pre-wrap}
+.user-info [data-person]{margin-top:12px}
+.user-info .mod-form{margin-top:18px}
+@container(max-width:850px){
+ .member-line{grid-template-columns:1fr 1fr;gap:10px}
+ .member-line .user-row,.member-line .user-actions,.member-line>div:nth-child(4){grid-column:1/-1}
+ .member-line>div>small{display:block}
+ .member-head{display:none}
+ .user-info dl{display:block}
+}
+@media(max-width:600px){.user-info dl{display:block}.user-info dt{margin-top:8px}}
+.users-panel .member-line .user-row{justify-content:flex-start;text-align:left}
+.user-trends summary{cursor:pointer;font-weight:650;margin:14px 0}
+.user-trends{margin-bottom:18px}
+.member-line>div{min-width:0}
+.member-line .user-actions{justify-content:flex-start}
