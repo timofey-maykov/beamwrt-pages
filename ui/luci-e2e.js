@@ -1,10 +1,6 @@
-// Protected LuCI over the E2E TLS 1.3 channel (LuCI E2E TZ v1.0, level A).
-// The page owns the WASM TLS client (pin = router cert SHA-256 from local
-// LuCI), relay send/poll loops and the cookie jar in memory. A Service Worker
-// maps /ui/luci-e2e/<sid>/... requests here via BroadcastChannel.
-// The broker only carries opaque TLS bytes; no HTML/HTTP path is sent there.
+// TLS and the cookie jar stay in the profile. LuCI renders on a dedicated origin.
 const API = "https://api.beamwrt.cc/site/remote";
-const PREFIX = "/ui/luci-e2e/";
+const VIEW = "https://beamwrt-luci-view.pages.dev";
 
 async function apiCall(action, data) {
   const r = await fetch(API, {
@@ -42,14 +38,37 @@ function flatten(h) {
   return out;
 }
 
-// Exported for tests: absolute LuCI paths must stay inside the session prefix.
-export function rewriteLuciText(s, sid) {
-  const p = PREFIX + sid;
-  for (const root of ["/luci-static/", "/cgi-bin/", "/ubus/"]) s = s.split(root).join(p + root);
-  return s
-    .split('"/ubus"').join('"' + p + '/ubus"')
-    .split("'/ubus'").join("'" + p + "/ubus'")
-    .split("url(/ubus").join("url(" + p + "/ubus");
+async function prepareView(overlay) {
+  if (VIEW === location.origin || !navigator.serviceWorker) throw Error();
+  const frame = document.createElement("iframe");
+  frame.title = "LuCI";
+  frame.referrerPolicy = "no-referrer";
+  // The separate origin permits worker interception without sharing the profile origin.
+  frame.sandbox = "allow-scripts allow-forms allow-same-origin";
+  frame.style.cssText = "width:100%;height:100%;border:0;background:#fff";
+  const {port1,port2} = new MessageChannel();
+  try {
+    await new Promise((resolve,reject) => {
+      const timer = setTimeout(reject,15000);
+      port1.onmessage = e => {
+        clearTimeout(timer);
+        if (e.data?.type === "ready") resolve();
+        else reject();
+      };
+      frame.onload = () => {
+        frame.onload = null;
+        frame.contentWindow.postMessage("view-v1",VIEW,[port2]);
+      };
+      frame.src = VIEW + "/";
+      overlay.append(frame);
+      document.body.append(overlay);
+    });
+    return port1;
+  } catch {
+    port1.close();
+    overlay.remove();
+    throw Error();
+  }
 }
 
 function showLuciNotice(t, message, identityFailure) {
@@ -98,68 +117,52 @@ export async function openLuciE2E(t, d) {
   // Refuse to create a session until the expected handler is active.
   const unavailable = t("Защищённый режим LuCI недоступен. Откройте LuCI в локальной сети.",
     "Protected LuCI is unavailable. Use local LuCI.", "受保护的 LuCI 不可用，请使用本地 LuCI。");
-  const expected = new URL("/ui/luci-e2e-sw.js", location.origin).href;
-  const active = reg => reg.active?.scriptURL === expected && reg.active.state === "activated";
-  let registration;
-  try {
-    registration = await navigator.serviceWorker.register(expected, { scope: "/ui/" });
-    // First registration may resolve while installation is still in progress.
-    const candidate = registration.installing || registration.waiting || registration.active;
-    if (!active(registration) && candidate?.scriptURL === expected &&
-        ["installing","installed","activating"].includes(candidate.state)) {
-      await new Promise(resolve => {
-        const finish = () => {
-          clearTimeout(timer);
-          candidate.removeEventListener("statechange", check);
-          resolve();
-        };
-        const check = () => {
-          if (candidate.state === "activated" || candidate.state === "redundant") finish();
-        };
-        const timer = setTimeout(finish, 8000);
-        candidate.addEventListener("statechange", check);
-        check();
-      });
-    }
-    if (!active(registration) || typeof BroadcastChannel !== "function") throw Error();
-    await loadWasm();
-    if (typeof globalThis.beamLuCI !== "function") throw Error();
-  } catch {
-    alert(unavailable);
-    return;
-  }
-  let r = await apiCall("open", { id: d.id, kind: "luci" });
-  if (r.confirm === "required") {
-    const {confirmOwner} = await import("./owner-confirm.js");
-    r = await confirmOwner(t,r,apiCall);
-    if (!r) return null;
-  }
-  if (!r.sid || r.status !== 200) { alert(t("Не удалось открыть сеанс: ", "Could not open the session: ", "无法打开会话：") + (r.error || r.status)); return; }
-  const sid = r.sid, ticket = r.ticket;
-
-  let bc;
-  try {
-    if (!active(registration)) throw Error();
-    bc = new BroadcastChannel("luci-e2e-" + sid);
-  } catch {
-    apiCall("close", { sid }).catch(() => {});
-    alert(unavailable);
-    return;
-  }
   const overlay = document.createElement("div");
   overlay.className = "brm-console";
+  overlay.style.display = "none";
+  let bc, r;
+  try {
+    bc = await prepareView(overlay);
+    await loadWasm();
+    if (typeof globalThis.beamLuCI !== "function") throw Error();
+    r = await apiCall("open", { id: d.id, kind: "luci" });
+    if (r.confirm === "required") {
+      const {confirmOwner} = await import("./owner-confirm.js");
+      r = await confirmOwner(t,r,apiCall);
+      if (!r) return null;
+    }
+    if (!r.sid || r.status !== 200) {
+      alert(t("Не удалось открыть сеанс: ", "Could not open the session: ", "无法打开会话：") + (r.error || r.status));
+      return;
+    }
+  } catch {
+    r = null;
+    alert(unavailable);
+    return;
+  } finally {
+    if (!r?.sid || r.status !== 200) {
+      bc?.close();
+      overlay.remove();
+    }
+  }
+  const {sid,ticket} = r;
+  const frame = overlay.querySelector("iframe");
+  frame.style.visibility = "hidden";
+  const failed = t("Страница LuCI не загрузилась. Откройте LuCI в локальной сети.",
+    "LuCI failed to load. Open LuCI on your local network.", "LuCI 加载失败，请在本地网络中打开。");
+  let timer;
   const head = document.createElement("div");
   head.className = "brm-console-head";
   const title = document.createElement("strong");
-  title.textContent = t("LuCI · защищённое соединение", "LuCI · protected connection", "LuCI · 受保护连接");
+  title.textContent = "LuCI";
   const status = document.createElement("span");
   status.textContent = t("Проверка устройства…", "Checking the device…", "正在检查设备…");
   const close = document.createElement("button");
   close.className = "btn"; close.type = "button";
   close.textContent = t("Закрыть", "Close", "关闭");
   head.append(title, status, close);
-  overlay.append(head);
-  document.body.append(overlay);
+  overlay.prepend(head);
+  overlay.style.display = "";
 
   let closed = false, cfg = null;
   const jar = new Map();
@@ -169,6 +172,7 @@ export async function openLuciE2E(t, d) {
   const end = (msg, identityFailure = false) => {
     if (closed) return;
     closed = true;
+    clearTimeout(timer);
     overlay.remove();
     try { cfg?.stop?.(); } catch {}
     apiCall("close", { sid }).catch(() => {});
@@ -181,14 +185,17 @@ export async function openLuciE2E(t, d) {
   };
   close.onclick = () => end();
 
-  const frame = document.createElement("iframe");
-  frame.setAttribute("sandbox", "allow-scripts allow-forms");
-  frame.style.cssText = "width:100%;height:75vh;border:0;background:#fff";
-  frame.dataset.src = PREFIX + sid + "/cgi-bin/luci/";
-
   bc.onmessage = async (ev) => {
     const m = ev.data;
-    if (!m || m.type !== "req" || closed) return;
+    if (!m || closed) return;
+    if (m.type === "failed") return end(failed);
+    if (m.type === "loaded") {
+      clearTimeout(timer);
+      frame.style.visibility = "visible";
+      status.textContent = t("Защищённое соединение", "Protected connection", "受保护的连接");
+      return;
+    }
+    if (m.type !== "req" || !cfg.request) return;
     try {
       const hdrs = {};
       for (const [k, v] of Object.entries(m.headers || {})) {
@@ -197,13 +204,13 @@ export async function openLuciE2E(t, d) {
         hdrs[k] = v;
       }
       if (jar.size) hdrs["Cookie"] = [...jar].map(([k, v]) => k + "=" + v).join("; ");
-      if (!cfg.request) { bc.postMessage({ type: "res", id: m.id, status: 303, headers: {}, body: "" }); return; }
+
       const id = String(++reqId);
       const p = new Promise((resolve) => pending.set(id, resolve));
-      const body = m.body ? dec(m.body) : new Uint8Array(0);
+      const body = new Uint8Array(m.body);
       cfg.request(id, m.method, m.path, JSON.stringify(hdrs), body);
       const res = await p;
-      if (closed) return;
+      if (closed || !res) return;
       bc.postMessage({ type: "res", id: m.id, ...res });
     } catch { bc.postMessage({ type: "res", id: m.id, status: 502, headers: {}, body: "" }); }
   };
@@ -217,14 +224,8 @@ export async function openLuciE2E(t, d) {
       if (i > 0) jar.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim());
     }
     delete h["Set-Cookie"];
-    let bytes = body instanceof Uint8Array ? body : new Uint8Array(body || []);
-    const ct = String((h["Content-Type"] || [""])[0] || "");
-    if (/text\/html|text\/css|javascript|ecmascript|svg|json|xml/i.test(ct))
-      bytes = new TextEncoder().encode(rewriteLuciText(new TextDecoder().decode(bytes), sid));
-    const loc = h["Location"] || h["location"];
-    if (loc && loc[0] && loc[0].startsWith("/") && !loc[0].startsWith(PREFIX))
-      h["Location"] = [PREFIX + sid + loc[0]];
-    resolve({ status: st, headers: flatten(h), body: enc(bytes) });
+    const bytes = new Uint8Array(body || []);
+    resolve({ status: st, headers: flatten(h), body: bytes });
   };
 
   cfg = {
@@ -232,10 +233,9 @@ export async function openLuciE2E(t, d) {
     state(s) {
       if (closed) return;
       if (s === "ready") {
-        if (!active(registration)) { end(unavailable); return; }
-        status.textContent = t("Защищённое соединение", "Protected connection", "受保护的连接");
-        frame.src = frame.dataset.src;
-        overlay.append(frame);
+        status.textContent = t("Загрузка LuCI…", "Loading LuCI…", "正在加载 LuCI…");
+        timer = setTimeout(() => end(failed), 65000);
+        bc.postMessage({type:"start"});
       } else if (s === "pin") {
         end(null, true);
       } else {
