@@ -238,3 +238,104 @@ main:not(.wrap) > .local-library {
 .router-sources .paired article {flex:1 1 300px;min-width:0}
 .router-sources .local-library form {margin:18px 0 0;padding:16px}
 .router-sources form .local-actions {margin-top:16px}
+
+/* Beam WRT Remote Access (beam-remote-web) */
+.router-sources > .remote {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--blue) 9%, var(--panel)), var(--panel));
+}
+.brm-card {
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.brm-card:last-child { margin-bottom: 0; }
+.brm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brm-card-head strong { font-size: 16px; }
+.brm-badge {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.brm-sub { color: var(--mute, #667085); font-size: 13px; margin: 4px 0; }
+.brm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.brm-actions .btn { margin: 0; min-height: 40px; padding: 8px 14px; }
+.brm-actions .btn.danger { border-color: #c62828; color: #c62828; }
+.dark .brm-actions .btn.danger { border-color: #ef9a9a; color: #ef9a9a; }
+
+/* SSH console overlay (appended to <body>) */
+.brm-console {
+  position: fixed;
+  inset: 4vh 4vw;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0d1117;
+  box-shadow: 0 18px 60px #0007;
+  overflow: hidden;
+}
+.brm-console-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #161b22;
+  color: #e6edf3;
+  border-bottom: 1px solid #30363d;
+}
+.brm-console-head strong { margin-right: auto; }
+.brm-console-head .btn { min-height: 36px; padding: 6px 12px; }
+.brm-console-out {
+  flex: 1;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  color: #e6edf3;
+  background: #0d1117;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.brm-console-in {
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-top: 1px solid #30363d;
+  background: #161b22;
+  color: #e6edf3;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  outline: none;
+}
+@media (max-width: 600px) {
+  .brm-console { inset: 0; border-radius: 0; }
+  .brm-actions .btn { flex: 1 1 100%; }
+}
+.brm-sess-body { flex: 1; overflow: auto; padding: 12px 16px; background: var(--panel); color: var(--text, #151c2b); }
+.brm-sess-body .brm-sess-h { margin: 12px 0 6px; font-size: 15px; }
+.brm-sess-body .brm-sess-h:first-child { margin-top: 0; }
+.brm-sess-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.brm-sess-row .btn { min-height: 36px; padding: 6px 12px; }
+.brm-sess-line { padding: 3px 0; font-size: 13px; color: var(--mute, #667085); border-bottom: 1px solid var(--line); }
+.dark .brm-sess-body { color: #e6edf3; }
+
+.brm-pair { width:min(92vw,520px); background:var(--panel,#142034);color:inherit;border:1px solid #718198;border-radius:16px;padding:20px; }
+.brm-pair::backdrop { background:#060b17aa; }
+.brm-pair textarea,.brm-pair input { display:block;width:100%;box-sizing:border-box;font:13px monospace;margin:12px 0;padding:10px; }
+.brm-pair button { margin:4px; }
+.brm-key-state {color:#6ee7b7;font-size:13px;}
+.brm-terminal-hint {padding:8px 15px;background:#121b29;color:#a5bdd5;font-size:12px;}
+.brm-console-out {user-select:text;}
+.brm-console-in {resize:vertical;box-sizing:border-box;display:block;}
+.brm-console-head {flex-wrap:wrap;}
+.brm-pair {color:#e2edf9;background:#101c30;box-shadow:0 30px 90px #0009;}
+.brm-pair input,.brm-pair textarea {background:#071120;color:#ccdff5;border:1px solid #345070;border-radius:10px;}
+.brm-pair p{line-height:1.55;}
+.brm-terminal-hint:empty { display:none; }

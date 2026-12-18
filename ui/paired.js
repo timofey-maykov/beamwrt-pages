@@ -162,7 +162,7 @@ export function devicePanel(root, t, route) {
           r.version +
           " · " +
           t("Данные на ", "Updated ", "更新于 ") +
-          new Date(r.updated * 1000).toLocaleString(document.documentElement.lang);
+          new Date(r.updated * 1000).toLocaleString(document.documentElement.lang || undefined);
         line.append(h, p);
         if(applicable(r).length){
           const a=document.createElement("a");
@@ -172,6 +172,40 @@ export function devicePanel(root, t, route) {
           line.append(a);
         }
         rows.append(line);
+        if (r.until_ts * 1000 > Date.now() &&
+            /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2}ts\.net$/.test(r.dns)) {
+          const panel = document.createElement("div");
+          panel.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-block:12px;overflow-wrap:anywhere";
+          const name = document.createElement("p");
+          name.style.flexBasis = "100%";
+          name.textContent = "Tailscale · " + r.dns;
+          panel.append(name);
+          const launch = (label, href) => button(panel, label, async () => {
+            if (!confirm(t("Сверьте адрес с LuCI перед входом", "Verify the address against LuCI before signing in", "登录前请与 LuCI 核对地址") + "\n" + href)) return;
+            const tab = window.open("about:blank", "_blank");
+            if (!tab) return;
+            tab.opener = null;
+            try {
+              const res = await fetch("https://api.beamwrt.cc/site/devices", {
+                method: "POST", credentials: "include", cache: "no-store",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "list" }), signal: AbortSignal.timeout(6000)
+              });
+              const fresh = (await res.json()).devices.find(x => x.id === r.id);
+              if (!res.ok || fresh?.dns !== r.dns || fresh.mode !== r.mode ||
+                  fresh.until_ts * 1000 <= Date.now() || !panel.isConnected) throw Error();
+              tab.location.replace(href);
+            } catch {
+              tab.close();
+              panel.textContent = t("Доступ не подтверждён", "Access unavailable", "无法确认访问权限");
+            }
+          });
+          if (["luci", "both"].includes(r.mode))
+            launch("LuCI", "https://" + r.dns + ":8443/cgi-bin/luci/");
+          if (["ssh", "both"].includes(r.mode))
+            launch("SSH", "https://" + r.dns + ":9443/");
+          line.append(panel);
+        }
         button(line, t("Отвязать", "Unlink", "取消关联"), () => {
           if (
             confirm(
