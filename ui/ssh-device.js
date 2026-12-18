@@ -63,9 +63,11 @@ export async function pairing(t,id){
   }
   const identity=part("span","brm-id",label);
   const first=part("strong","brm-step",t("Добавьте открытый ключ в LuCI","Add the public key in LuCI","在 LuCI 中添加公钥"));
-  help.textContent=t("На роутере откройте «Система → Администрирование → SSH-ключи».","On the router, open System → Administration → SSH-Keys.","在路由器上打开系统 → 管理权 → SSH 密钥。");
+  help.textContent=t("В локальной LuCI откройте «Система → Удалённое управление → Добавить браузер» и вставьте весь ключ. В старых версиях используйте «Система → Администрирование → SSH-ключи».",
+    "In local LuCI, open System → Remote access → Add browser and paste the full key. On older versions use System → Administration → SSH-Keys.",
+    "在本地 LuCI 打开系统 → 远程管理 → 添加浏览器，粘贴完整公钥。旧版本请使用系统 → 管理权 → SSH 密钥。");
   const second=part("strong","brm-step",t("Сверьте отпечаток роутера","Verify the router fingerprint","核对路由器指纹"));
-  const pinHelp=part("p","",t("Вставьте отпечаток из локальной LuCI, раздел «Система → Удалённое управление».","Paste the fingerprint from local LuCI under System → Remote access.","粘贴本地 LuCI 系统 → 远程管理中的指纹。"));
+  const pinHelp=part("p","",t("Вставьте отпечаток SSH из раздела «Система → Удалённое управление». У сертификата LuCI другой отпечаток.","Paste the SSH fingerprint from System → Remote access. The LuCI certificate has a different fingerprint.","粘贴系统 → 远程管理中的 SSH 指纹。LuCI 证书指纹与此不同。"));
   const warning=part("aside","brm-warning","");
   warning.append(part("strong","",t("Ключ даёт права root","This key grants root access","此密钥授予 root 权限")),
     part("div","",t("Он работает и вне профиля Beam WRT, включая SSH по локальной сети. Удаление из браузера не отзывает доступ. Для отзыва откройте в LuCI «Система → Удалённое управление → Доверенные браузеры».",

@@ -392,3 +392,20 @@ dialog.brm-pair :is(input,textarea,button):focus-visible {outline:2px solid var(
   dialog.brm-pair input {font-size:16px}
   .brm-pair .brm-footer {flex-direction:column-reverse}
 }
+
+dialog.brm-luci-notice {
+  box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-width:none;
+  max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;
+  padding:clamp(18px,4vw,26px);border:1px solid var(--line);border-radius:18px;
+  color:var(--ink);background:var(--panel);box-shadow:0 24px 80px #0004;
+  overflow-wrap:anywhere;
+}
+dialog.brm-luci-notice::backdrop {background:#050d1ea8}
+dialog.brm-luci-notice h2 {margin:0;color:var(--ink);font-size:20px;line-height:1.3;letter-spacing:normal}
+dialog.brm-luci-notice p {margin:14px 0;font-size:15px;line-height:1.5;color:var(--muted)}
+dialog.brm-luci-notice .brm-luci-check {background:#fff5e4;color:#743c08;padding:12px 14px;border-radius:10px}
+.dark dialog.brm-luci-notice .brm-luci-check {background:#322719;color:#ffdb99}
+dialog.brm-luci-notice .btn {display:block;margin:18px 0 0 auto;min-height:44px;padding:10px 20px;background:#1e50ce;border:0;color:#fff}
+dialog.brm-luci-notice .btn:hover {background:#173ea3}
+dialog.brm-luci-notice .btn:focus-visible {outline:2px solid var(--ink);outline-offset:3px}
+@media(max-width:480px) {dialog.brm-luci-notice .btn {width:100%}}

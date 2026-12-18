@@ -52,6 +52,41 @@ export function rewriteLuciText(s, sid) {
     .split("url(/ubus").join("url(" + p + "/ubus");
 }
 
+function showLuciNotice(t, message, identityFailure) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "brm-luci-notice";
+  const heading = document.createElement("h2");
+  heading.textContent = identityFailure
+    ? t("LuCI · Проверка не пройдена", "LuCI · Verification failed", "LuCI · 验证失败")
+    : t("LuCI · Соединение закрыто", "LuCI · Connection closed", "LuCI · 连接已关闭");
+  dialog.setAttribute("aria-label", heading.textContent);
+  const text = document.createElement("p");
+  text.textContent = identityFailure
+    ? t("Сертификат роутера отсутствует или его отпечаток не совпадает. Подключение остановлено.",
+        "The router certificate is missing or its fingerprint does not match. The connection was stopped.",
+        "路由器证书缺失或指纹不匹配。连接已停止。")
+    : message;
+  dialog.append(heading, text);
+  if (identityFailure) {
+    dialog.setAttribute("role", "alertdialog");
+    const hint = document.createElement("p");
+    hint.className = "brm-luci-check";
+    hint.textContent = t("В локальной LuCI откройте «Система → Удалённое управление». Сверьте отпечаток сертификата LuCI. У SSH отдельный отпечаток.",
+      "In local LuCI, open System → Remote access. Check the LuCI certificate fingerprint. SSH has a separate fingerprint.",
+      "在本地 LuCI 中打开系统 → 远程管理，核对 LuCI 证书指纹。SSH 使用不同的指纹。");
+    dialog.append(hint);
+  }
+  const close = document.createElement("button");
+  close.className = "btn";
+  close.type = "button";
+  close.textContent = t("Закрыть", "Close", "关闭");
+  close.onclick = () => dialog.close();
+  dialog.append(close);
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 export async function openLuciE2E(t, d) {
   const pin = prompt(t("Введите отпечаток защищённой LuCI из локальной LuCI (Система → Удалённое управление):", "Enter the protected LuCI fingerprint from local LuCI (System → Remote access):", "请输入本地 LuCI（系统 → 远程管理）中的受保护 LuCI 指纹："));
   if (!pin) return;
@@ -131,10 +166,10 @@ export async function openLuciE2E(t, d) {
   const pending = new Map();
   let reqId = 0, chain = Promise.resolve();
 
-  const end = (msg) => {
+  const end = (msg, identityFailure = false) => {
     if (closed) return;
     closed = true;
-    status.textContent = msg;
+    overlay.remove();
     try { cfg?.stop?.(); } catch {}
     apiCall("close", { sid }).catch(() => {});
     jar.clear();
@@ -142,8 +177,9 @@ export async function openLuciE2E(t, d) {
     pending.clear();
     bc.close();
     frame?.remove();
+    if (msg || identityFailure) showLuciNotice(t, msg, identityFailure);
   };
-  close.onclick = () => { end(t("Сеанс завершён.", "Session ended.", "会话已结束。")); overlay.remove(); };
+  close.onclick = () => end();
 
   const frame = document.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
@@ -201,7 +237,7 @@ export async function openLuciE2E(t, d) {
         frame.src = frame.dataset.src;
         overlay.append(frame);
       } else if (s === "pin") {
-        end(t("Устройство изменилось: отпечаток не совпал. Проверьте локально и откройте LuCI в локальной сети.", "Device changed: the fingerprint does not match. Check locally and use local LuCI.", "设备已更改：指纹不匹配。请在本地核对并使用本地 LuCI。"));
+        end(null, true);
       } else {
         end(t("Связь прервана.", "Connection lost.", "连接已中断。"));
       }
