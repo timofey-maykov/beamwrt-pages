@@ -968,8 +968,10 @@ export async function community(
         const box = document.createElement("div");
         settings.append(box);
         Promise.resolve(info || methods()).then((state) => {
-          if (box.isConnected && state?.handle === username)
+          if (box.isConnected && state?.handle === username) {
+            if (state.needsBackup) settings.open = true;
             passwordPanel(box, t, post, true, state.password);
+          }
         });
       }
     }

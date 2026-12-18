@@ -8,9 +8,9 @@ export const fixes = [
   {pkg:"be7000-mlo-fix", version:"1.6.8-r2",
     title:["Режимы MLO","MLO modes","MLO 模式"],
     text:["Исправляет переключение режимов 5 ГГц и восстановление настроек. Добавляет диагностику радиомодулей в LuCI.","Fixes 5 GHz mode switching and settings restoration. Adds radio diagnostics in LuCI.","修复 5 GHz 模式切换与配置恢复，在 LuCI 中添加无线诊断。"]},
-  {pkg:"be7000-addons-fix", version:"1.6.8-r1",
-    title:["Дополнения LuCI","LuCI add-ons","LuCI 扩展"],
-    text:["Исправляет работу страницы «Дополнения». После установки обновите вкладку LuCI.","Fixes the Add-ons page. Reload the LuCI tab after installation.","修复扩展页面，安装后请刷新 LuCI。"]}
+  {pkg:"be7000-addons-fix", version:"1.6.8-r4",
+    title:["Дополнения LuCI и Beam Recovery","LuCI add-ons and Beam Recovery","LuCI 扩展和 Beam Recovery"],
+    text:["Добавляет Система → Beam Recovery. Обновите вкладку LuCI. На сайте в разделе Роутеры заранее разрешите восстановление только для личного устройства. По умолчанию выключено. Сохраняет исправления Дополнений и установку Vantage.","Adds System → Beam Recovery. Reload LuCI and opt in under Routers on the site only for a private device. Off by default. Includes the Add-ons fixes and Vantage installer.","新增系统 → Beam Recovery。刷新 LuCI，仅为自用设备在网站路由器页面提前启用恢复。默认关闭。保留扩展修复和 Vantage 安装功能。"]}
 ].map(f=>({...f,model:"xiaomi,be7000",release:"1.6.8",abi:"633d07812d0a02b6c9911f82074f5e29"}));
 
 export function applicable(router){
