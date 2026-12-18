@@ -87,10 +87,23 @@ async function openSession(t, id, kind) {
 
 // --- consoles ----------------------------------------------------------------
 
-// SSH console: a terminal over the relay. Keystrokes/lines are sent as up
-// frames; output is rendered from down frames. A full VT100/xterm experience is
-// a stand-verification item; this is a functional transport.
-function sshConsole(t, device, session, key) {
+// Keep xterm out of the main site bundle and load it before opening a session.
+let terminalAssets;
+function loadTerminal(){
+  const url="/ui/terminal-bundle.js?v=1";
+  return terminalAssets??=(async()=>{
+    const css=document.createElement("link");
+    css.rel="stylesheet";css.href="/ui/xterm.css?v=6";
+    try{
+      const [module]=await Promise.all([import(url),new Promise((resolve,reject)=>{
+        css.onload=resolve;css.onerror=reject;document.head.append(css);
+      })]);
+      return module.createTerminal;
+    }catch(e){css.remove();terminalAssets=null;throw e;}
+  })();
+}
+function sshConsole(t,device,session,key,createTerminal) {
+  const previous=document.activeElement;
   const overlay = document.createElement("div");
   overlay.className = "brm-console";
   const head = document.createElement("div");
@@ -100,44 +113,26 @@ function sshConsole(t, device, session, key) {
   const close = document.createElement("button");
   close.className = "btn"; close.type = "button";
   close.textContent = t("Закрыть", "Close", "关闭");
-  head.append(title, close);
-  const out = document.createElement("pre");
-  out.className = "brm-console-out";
-  const form = document.createElement("form");
-  const input = document.createElement("textarea");
-  input.className = "brm-console-in";
-  input.rows=1;input.spellcheck=false;
-  input.autocomplete = "off";
-  input.placeholder = t("Введите или вставьте команду…", "Type or paste a command…", "输入或粘贴命令…");
-  form.append(input);
-  overlay.append(head, out, form);
-  document.body.append(overlay);
-
-  const ac = new AbortController();
-  let closed=false,stop,line,chain=Promise.resolve();
-  const decoder=new TextDecoder();
-  const notice=document.createElement('span');
-  notice.className='brm-key-state';
+  head.append(title);
+  const ac=new AbortController();
+  let closed=false,stop,write,chain=Promise.resolve();
+  const notice=document.createElement("span");
+  notice.className="brm-key-state";
   notice.textContent=t("Проверка ключа…","Checking key…","正在检查密钥…");
-  const copy=document.createElement('button'),paste=document.createElement('button');
-  copy.textContent=t("Копировать","Copy","复制");paste.textContent=t("Вставить","Paste","粘贴");
-  for(const b of [copy,paste]){b.className='btn';b.type='button';}
-  head.replaceChildren(title,notice,copy,paste,close);
-  const hint=document.createElement('div');hint.className='brm-terminal-hint';
-  const guide=document.createElement("div");
-  guide.className="brm-terminal-hint";
-  guide.id="brm-input-guide-"+session.sid.slice(0,8);
-  guide.textContent=t("Вставка не запускает команду. Проверьте текст и нажмите Enter для отправки. Shift+Enter — новая строка.",
-    "Pasting does not run the command. Review it and press Enter to send. Shift+Enter adds a line.",
-    "粘贴不会执行命令。请检查内容，按 Enter 发送，按 Shift+Enter 换行。");
-  input.setAttribute("aria-describedby",guide.id);
+  head.append(notice);
+  const hint=document.createElement("div");
+  hint.className="brm-terminal-hint";
   hint.setAttribute("role","status");
-  overlay.append(guide,hint);
+  overlay.append(head);
+  document.body.append(overlay);
+  let terminal;
+  try{
+    terminal=createTerminal(t,overlay,head,close,hint,data=>{if(!closed)write(data);});
+  }catch(e){overlay.remove();call("close",{sid:session.sid}).catch(()=>{});throw e;}
   const end=(reason)=>{
     if(closed)return;
     closed=true;clearTimeout(timer);ac.abort();stop?.();stop=null;
-    input.value="";input.disabled=paste.disabled=copy.disabled=true;
-    guide.hidden=true;
+    terminal.stop();
     notice.textContent=t("Отключено","Disconnected","已断开");
     hint.textContent=reason==="host"?t("Отпечаток роутера изменился. Проверьте его локально.","Host key changed. Check locally.","路由器指纹已更改。"):
       reason==="auth"?t("Ключ не принят. Проверьте SSH-ключи в LuCI.","Key rejected. Check LuCI SSH keys.","密钥被拒绝。"):
@@ -145,43 +140,12 @@ function sshConsole(t, device, session, key) {
     call("close",{sid:session.sid}).catch(()=>{});
   };
   const timer=setTimeout(()=>end("timeout"),60000);
-  input.disabled=paste.disabled=true;
-  function insert(text){
-    if(input.disabled)return;
-    input.setRangeText(text.replace(/\r\n?/g,"\n").replace(/[\x00-\x08\x0b-\x1f\x7f]/g,""),input.selectionStart,input.selectionEnd,"end");
-    input.rows=Math.min(7,input.value.split("\n").length);
-    input.focus();
-  }
-  copy.onclick=async()=>{
-    const sel=getSelection();
-    const text=sel && out.contains(sel.anchorNode)&&out.contains(sel.focusNode)&&sel.toString()||out.innerText;
-    try{await navigator.clipboard.writeText(text);if(closed)return;hint.textContent=t("Скопировано","Copied","已复制");}
-    catch{if(closed)return;hint.textContent=t("Выделите текст и нажмите Ctrl+C или ⌘C","Select text and use Ctrl+C or ⌘C","请选择文本并复制");}
-  };
-  copy.onmousedown=e=>e.preventDefault();
-  paste.onclick=async()=>{
-    try{insert(await navigator.clipboard.readText());}
-    catch{if(closed)return;input.focus();hint.textContent=t("Нажмите Ctrl+V или ⌘V","Use Ctrl+V or ⌘V","请使用 Ctrl+V 或 ⌘V");}
-  };
-  input.onpaste=e=>{e.preventDefault();insert(e.clipboardData.getData('text/plain'));};
-  overlay.onkeydown=e=>{
-    if(e.ctrlKey&&e.shiftKey&&['KeyC','KeyV'].includes(e.code)){
-      e.preventDefault();(e.code==='KeyC'?copy:paste).click();
-    }
-  };
-  input.onkeydown=e=>{
-    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}
-  };
-  form.onsubmit=e=>{
-    e.preventDefault();if(input.disabled||closed)return;
-    if(input.value.includes("\n")&&!confirm(t("Отправить несколько строк?","Send multiple lines?","发送多行？")))return;
-    line(input.value+"\n");input.value="";input.rows=1;
-  };
-  close.onclick=()=>{end("closed");overlay.remove();};
+  close.onclick=()=>{end("closed");terminal.dispose();overlay.remove();previous?.focus();};
   window.addEventListener("pagehide",()=>end("closed"),{once:true,signal:ac.signal});
-  globalThis.beamSSH({...key,
-    bind(feed,write,cancel){
-      stop=cancel;line=write;
+  try{globalThis.beamSSH({...key,rows:terminal.rows,cols:terminal.cols,
+    bind(feed,input,cancel){
+      if(closed){cancel();return;}
+      stop=cancel;write=input;
       recv(session.sid,session.ticket,b=>{if(!closed)feed(b);},()=>end("closed"),ac.signal).catch(()=>end("lost"));
     },
     packet(bytes){
@@ -191,19 +155,18 @@ function sshConsole(t, device, session, key) {
         if(r.status!==200)end("lost");
       }).catch(()=>end("lost"));
     },
-    ready(){
+    ready(resize){
       if(closed)return;
       clearTimeout(timer);notice.textContent=t("✓ Вход по ключу","✓ Key verified","✓ 密钥已验证");
-      input.disabled=paste.disabled=false;input.focus();
+      terminal.ready(resize);
       hint.textContent="";
     },
     output(bytes){
       if(closed)return;
-      out.textContent=(out.textContent+decoder.decode(bytes,{stream:true})).slice(-100000);
-      out.scrollTop=out.scrollHeight;
+      terminal.output(bytes);
     },
     ended(reason){stop=null;end(reason);}
-  });
+  });}catch(e){close.click();throw e;}
 }
 
 // LuCI: open a session and load the router's LuCI through the broker's relay
@@ -419,6 +382,8 @@ export function remotePanel(slots, t) {
     actions.className = "brm-actions";
     if (ready && d.permissions?.luci && d.luci_available)
       button(actions, t("Открыть LuCI (защищённо)", "Open LuCI (protected)", "打开 LuCI（受保护）"), () => import("./luci-e2e.js").then((m) => m.openLuciE2E(t, d)));
+    if (d.permissions?.luci && d.luci_available)
+      button(actions,t("Отпечаток LuCI","LuCI fingerprint","LuCI 指纹"),()=>import("./luci-e2e.js").then(m=>m.manageLuciPin(t,d)));
     if (ready && d.permissions?.ssh) button(actions, t("Открыть SSH-консоль", "Open SSH console", "打开 SSH 控制台"), () => start(d, "ssh"));
     button(actions,t("SSH-ключ браузера","Browser SSH key","浏览器 SSH 密钥"),()=>configure(d));
     button(actions, t("Сеансы и история", "Sessions & history", "会话与历史"), () => showSessions(t, d));
@@ -445,14 +410,15 @@ export function remotePanel(slots, t) {
       alert(errorText(t, { error: "luci-disabled" }));
       return;
     }
-    let key;
+    let key,createTerminal;
     if(kind==="ssh"){
       try{key=await (await keyModule()).sshDevice(d.id);}catch{return unsupported();}
       if(!key)return configure(d);
+      try{createTerminal=await loadTerminal();}catch{return unsupported();}
     }
     const session = await openSession(t, d.id, kind);
     if (!session) return;
-    if (kind === "ssh") sshConsole(t, d, session, key);
+    if (kind === "ssh") {try{sshConsole(t,d,session,key,createTerminal);}catch{unsupported();}}
     else luciConsole(t, d, session);
     refresh();
   }

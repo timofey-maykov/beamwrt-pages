@@ -1,3 +1,4 @@
+import {fileControls} from "./fingerprints.js";
 // One non-exportable signing key per local browser and paired router.
 // Only the public key and a locally confirmed host fingerprint are displayed.
 async function store(id, value) {
@@ -62,11 +63,11 @@ export async function pairing(t,id){
     return el;
   }
   const identity=part("span","brm-id",label);
-  const first=part("strong","brm-step",t("Добавьте открытый ключ в LuCI","Add the public key in LuCI","在 LuCI 中添加公钥"));
-  help.textContent=t("В локальной LuCI откройте «Система → Удалённое управление → Добавить браузер» и вставьте весь ключ. В старых версиях используйте «Система → Администрирование → SSH-ключи».",
-    "In local LuCI, open System → Remote access → Add browser and paste the full key. On older versions use System → Administration → SSH-Keys.",
-    "在本地 LuCI 打开系统 → 远程管理 → 添加浏览器，粘贴完整公钥。旧版本请使用系统 → 管理权 → SSH 密钥。");
-  const second=part("strong","brm-step",t("Сверьте отпечаток роутера","Verify the router fingerprint","核对路由器指纹"));
+  const first=part("strong","brm-step",t("Открытый ключ браузера → роутер","Browser public key → router","浏览器公钥 → 路由器"));
+  help.textContent=t("Закрытый ключ остаётся в этом браузере. В локальной LuCI откройте «Система → Удалённое управление → Добавить браузер» и вставьте весь ключ. В старых версиях используйте «Система → Администрирование → SSH-ключи».",
+    "The private key stays in this browser. In local LuCI, open System → Remote access → Add browser and paste the full key. On older versions use System → Administration → SSH-Keys.",
+    "私钥保留在此浏览器中。在本地 LuCI 打开系统 → 远程管理 → 添加浏览器，粘贴完整公钥。旧版本请使用系统 → 管理权 → SSH 密钥。");
+  const second=part("strong","brm-step",t("Отпечаток SSH-ключа роутера → браузер","Router SSH fingerprint → browser","路由器 SSH 指纹 → 浏览器"));
   const pinHelp=part("p","",t("Вставьте отпечаток SSH из раздела «Система → Удалённое управление». У сертификата LuCI другой отпечаток.","Paste the SSH fingerprint from System → Remote access. The LuCI certificate has a different fingerprint.","粘贴系统 → 远程管理中的 SSH 指纹。LuCI 证书指纹与此不同。"));
   const warning=part("aside","brm-warning","");
   warning.append(part("strong","",t("Ключ даёт права root","This key grants root access","此密钥授予 root 权限")),
@@ -111,7 +112,7 @@ export async function pairing(t,id){
   actions.append(copy,feedback);
   const footer=part("div","brm-footer","");
   footer.append(forget,close);
-  dialog.append(h,identity,warning,first,help,text,actions,second,pinHelp,pin,save,footer);
+  dialog.append(h,identity,warning,first,help,text,actions,second,pinHelp,pin,fileControls(t,"SSH",pin),save,footer);
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);dialog.showModal();
 }
@@ -122,7 +123,7 @@ async function load(){
     script.src="/ui/ssh-go.js";script.onload=resolve;script.onerror=reject;document.head.append(script);
   });
   const go=new globalThis.Go();
-  const res=await fetch("/ui/ssh.wasm");
+  const res=await fetch("/ui/ssh.wasm?v=pty1");
   if(!res.ok)throw Error("SSH unavailable");
   const {instance}=await WebAssembly.instantiate(await res.arrayBuffer(),go.importObject);
   void go.run(instance);

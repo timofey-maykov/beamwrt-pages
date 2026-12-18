@@ -289,26 +289,17 @@ main:not(.wrap) > .local-library {
 }
 .brm-console-head strong { margin-right: auto; }
 .brm-console-head .btn { min-height: 36px; padding: 6px 12px; }
-.brm-console-out {
-  flex: 1;
-  margin: 0;
-  padding: 12px 14px;
-  overflow: auto;
-  color: #e6edf3;
-  background: #0d1117;
-  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.brm-console-in {
-  width: 100%;
-  padding: 10px 14px;
-  border: 0;
-  border-top: 1px solid #30363d;
-  background: #161b22;
-  color: #e6edf3;
-  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
-  outline: none;
+.brm-console.brm-expanded {inset:0;border-radius:0}
+.brm-terminal {flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;padding:10px;background:#0d1117;text-align:left;direction:ltr}
+.brm-terminal .xterm {height:100%;letter-spacing:normal;white-space:normal}
+.brm-terminal .xterm textarea.xterm-helper-textarea {min-height:0;min-width:0;border:none;padding:0}
+.brm-terminal-keys {display:none}
+@media (pointer:coarse),(max-width:760px) {
+  .brm-terminal-keys {display:flex;gap:5px;overflow-x:auto;padding:6px 8px max(6px,env(safe-area-inset-bottom));background:#161b22}
+  .brm-console .brm-terminal-keys .btn {color:#e6edf3;background:#253246;border:1px solid #71829e;flex:none;min-height:42px;min-width:42px;margin:0;padding:6px}
+  .brm-console:has(.brm-terminal) .brm-console-head {padding:6px;gap:5px}
+  .brm-console:has(.brm-terminal) .brm-console-head .btn {font-size:12px;padding:6px;margin:0}
+  .brm-terminal {padding:4px}
 }
 @media (max-width: 600px) {
   .brm-console { inset: 0; border-radius: 0; }
@@ -347,8 +338,6 @@ dialog.brm-history .btn:hover {border-color:currentColor}
 
 .brm-key-state {color:#6ee7b7;font-size:13px;}
 .brm-terminal-hint {padding:8px 15px;background:#121b29;color:#a5bdd5;font-size:12px;}
-.brm-console-out {user-select:text;}
-.brm-console-in {resize:vertical;box-sizing:border-box;display:block;}
 .brm-console-head {flex-wrap:wrap;}
 .brm-terminal-hint:empty { display:none; }
 
@@ -409,3 +398,8 @@ dialog.brm-luci-notice .btn {display:block;margin:18px 0 0 auto;min-height:44px;
 dialog.brm-luci-notice .btn:hover {background:#173ea3}
 dialog.brm-luci-notice .btn:focus-visible {outline:2px solid var(--ink);outline-offset:3px}
 @media(max-width:480px) {dialog.brm-luci-notice .btn {width:100%}}
+dialog.brm-pair .brm-files input[hidden] {display:none}
+dialog.brm-pair .brm-files {margin:8px 0 12px}
+dialog.brm-pair .brm-remember {display:flex;align-items:center;gap:8px;margin:14px 0;font-size:14px;color:var(--ink)}
+dialog.brm-pair .brm-remember input {width:18px;height:18px;margin:0;flex:none}
+dialog.brm-pair .brm-files button:disabled {opacity:.6}

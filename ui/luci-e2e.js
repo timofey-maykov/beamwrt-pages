@@ -1,3 +1,4 @@
+import {luciPinDialog,rememberPin} from "./fingerprints.js";
 // TLS and the cookie jar stay in the profile. LuCI renders on a dedicated origin.
 const API = "https://api.beamwrt.cc/site/remote";
 const VIEW = "https://beamwrt-luci-view.pages.dev";
@@ -107,13 +108,11 @@ function showLuciNotice(t, message, identityFailure) {
 }
 
 export async function openLuciE2E(t, d) {
-  const pin = prompt(t("Введите отпечаток защищённой LuCI из локальной LuCI (Система → Удалённое управление):", "Enter the protected LuCI fingerprint from local LuCI (System → Remote access):", "请输入本地 LuCI（系统 → 远程管理）中的受保护 LuCI 指纹："));
-  if (!pin) return;
-  const pin2 = pin.trim();
-  if (!/^SHA256:[A-Za-z0-9+/]{43}$/.test(pin2)) {
-    alert(t("Нужен отпечаток вида SHA256:…", "A SHA256:… fingerprint is required", "需要 SHA256:… 格式的指纹"));
-    return;
-  }
+  const choice=await luciPinDialog(t,d.id);
+  if(choice)return connectLuci(t,d,choice);
+}
+async function connectLuci(t,d,choice){
+  const pin2=choice.pin;
   // Refuse to create a session until the expected handler is active.
   const unavailable = t("Защищённый режим LuCI недоступен. Откройте LuCI в локальной сети.",
     "Protected LuCI is unavailable. Use local LuCI.", "受保护的 LuCI 不可用，请使用本地 LuCI。");
@@ -233,6 +232,9 @@ export async function openLuciE2E(t, d) {
     state(s) {
       if (closed) return;
       if (s === "ready") {
+        if(choice.remember&&!rememberPin(d.id,pin2)){
+          alert(t("Не удалось запомнить отпечаток на устройстве.","Could not remember this fingerprint on the device.","无法在设备上保存指纹。"));
+        }
         status.textContent = t("Загрузка LuCI…", "Loading LuCI…", "正在加载 LuCI…");
         timer = setTimeout(() => end(failed), 65000);
         bc.postMessage({type:"start"});
@@ -260,4 +262,9 @@ export async function openLuciE2E(t, d) {
       for (const f of p.frames || []) if (cfg.feed) cfg.feed(dec(f));
     }
   })();
+}
+
+export async function manageLuciPin(t,d){
+  const choice=await luciPinDialog(t,d.id,true);
+  if(choice)await connectLuci(t,d,choice);
 }
