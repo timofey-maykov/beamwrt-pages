@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,follow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remote router management · Beam WRT</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header>
+<a href="https://beamwrt.cc/en/#routers">← Beam WRT · My routers</a>
+<div>
+<a href="ru.html">RU</a> · <a href="zh.html">中文</a>
+</div>
+</header>
+<main>
+<h1>Remote router management</h1>
+<p>Start on your home network. Xiaomi BE7000 running Beam WRT 1.6.8 supports separate packages. No firmware flash or inbound ports required. Screenshots use test data and abbreviated keys and fingerprints. Open an image to enlarge it.</p>
+<nav>
+<a href="#install">Install</a>
+<a href="#permission">Permissions</a>
+<a href="#ssh">SSH</a>
+<a href="#pin">LuCI</a>
+<a href="#stop">Disable</a>
+<a href="#faq">Troubleshooting</a>
+</nav>
+<section id="link">
+<h2>
+<span>01</span>Link your router</h2>
+<p>In local LuCI open System → Beam WRT and link your profile. Open the provided link and confirm in your account within 10 minutes. Skip if already listed.</p>
+<a href="en-link.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="312" src="en-link.png" alt="Link your router">
+</a>
+</section>
+<section id="passkey">
+<h2>
+<span>02</span>Register a passkey</h2>
+<p>On the main site open Profile → Sign-in methods → Passkeys and add a passkey on this device. Confirm with Touch ID or your device PIN. SSH uses a separate key pair.</p>
+<a href="en-passkey.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1104" height="293" src="en-passkey.png" alt="Register a passkey">
+</a>
+</section>
+<section id="install">
+<h2>
+<span>03</span>Install from your profile</h2>
+<p>In My routers check the model and last six ID characters. Choose Install remote management and confirm. Stay online. The router checks the queue about every two minutes. Access stays off after installation.</p>
+<a href="en-install.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="601" src="en-install.png" alt="Install from your profile">
+</a>
+</section>
+<section id="local">
+<h2>
+<span>04</span>Or install in LuCI</h2>
+<p>Alternatively use System → Beam WRT → Optional features → Remote management → Install. Reload LuCI and choose Configure. Only one installation is needed.</p>
+<a href="en-local.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="198" src="en-local.png" alt="Or install in LuCI">
+</a>
+</section>
+<section id="permission">
+<h2>
+<span>05</span>Choose permissions</h2>
+<p>Open System → Remote management in local LuCI. Keep confirmation enabled and grant only required permissions. Select Allow SSH for the terminal. In 1.0-r1 remote LuCI is a status indicator. For web access run /usr/sbin/beam-remote set allow_luci 1 in the local admin terminal and reload. Use 0 to revoke. Then enable remote access.</p>
+<a href="en-permission.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="554" src="en-permission.png" alt="Choose permissions">
+</a>
+</section>
+<section id="online">
+<h2>
+<span>06</span>Check availability</h2>
+<p>Return to My routers. Wait for the router to be available and check permissions. For web access only, skip the SSH steps after the next screen.</p>
+<a href="en-online.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1096" height="574" src="en-online.png" alt="Check availability">
+</a>
+</section>
+<section id="pins">
+<h2>
+<span>07</span>Locate both router fingerprints</h2>
+<p>On the router open Remote management → Status. The terminal uses the SSH host key fingerprint. LuCI uses the TLS certificate fingerprint. Copy the relevant full SHA256 line on a trusted local network.</p>
+<a href="en-pins.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="508" src="en-pins.png" alt="Locate both router fingerprints">
+</a>
+</section>
+<section id="ssh">
+<h2>
+<span>08</span>SSH · copy your public key</h2>
+<p>On the site open Browser SSH key → Copy key. Copy the complete top line including ssh-ed25519 and the Beam-browser label. The private key stays in your browser. Put the router SSH fingerprint in the lower field and confirm.</p>
+<a href="en-ssh.png" target="_blank" rel="noopener">
+<img loading="lazy" width="756" height="1056" src="en-ssh.png" alt="SSH · copy your public key">
+</a>
+</section>
+<section id="add">
+<h2>
+<span>09</span>SSH · add the browser</h2>
+<p>In local LuCI open System → Remote management → Add browser. Paste the public key, click Add browser and verify the label before confirming. This grants root access including direct SSH on your LAN.</p>
+<a href="en-add.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="366" src="en-add.png" alt="SSH · add the browser">
+</a>
+</section>
+<section id="trusted">
+<h2>
+<span>10</span>SSH · verify the entry</h2>
+<p>Trusted browsers now shows the browser label and fingerprint for revocation. Register each device with its own key.</p>
+<a href="en-trusted.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="323" src="en-trusted.png" alt="SSH · verify the entry">
+</a>
+</section>
+<section id="pin">
+<h2>
+<span>11</span>LuCI · verify the certificate</h2>
+<p>Choose Open LuCI securely. Paste the TLS fingerprint from local LuCI or load it from a file. Remember it only on a personal device. Connect and use the router administrator credentials in LuCI after verification.</p>
+<a href="en-pin.png" target="_blank" rel="noopener">
+<img loading="lazy" width="756" height="494" src="en-pin.png" alt="LuCI · verify the certificate">
+</a>
+</section>
+<section id="confirm">
+<h2>
+<span>12</span>Confirm a new session</h2>
+<p>When opening LuCI or the SSH console, confirm with your passkey within two minutes. Stay signed in. In the terminal Tab completes commands, arrows recall history and Ctrl+C interrupts. Review pasted text before sending.</p>
+<a href="en-confirm.png" target="_blank" rel="noopener">
+<img loading="lazy" width="756" height="327" src="en-confirm.png" alt="Confirm a new session">
+</a>
+</section>
+<section id="history">
+<h2>
+<span>13</span>End the session</h2>
+<p>Close the window and check Sessions and history. Router connections and user sessions are separate events. After a disconnection start a new session and check state before repeating commands.</p>
+<a href="en-history.png" target="_blank" rel="noopener">
+<img loading="lazy" width="891" height="336" src="en-history.png" alt="End the session">
+</a>
+</section>
+<section id="stop">
+<h2>
+<span>14</span>Disable access and revoke a key</h2>
+<p>If a device is lost, end all sessions and disable remote access. Revoke that browser key in local LuCI. Forget key only clears browser data. Disabling the service or unlinking leaves SSH keys on the router.</p>
+<a href="en-stop.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="177" src="en-stop.png" alt="Disable access and revoke a key">
+</a>
+</section>
+<h2 id="faq">Troubleshooting</h2>
+<details>
+<summary>No install button?</summary>
+<p>Use the same account on beamwrt.cc. Check the last report and installed packages. Update beam-fixes to r4 or newer in Fixes for 1.6.8. If the request expired after five minutes, check connectivity and retry after the next report.</p>
+</details>
+<details>
+<summary>Why confirm again?</summary>
+<p>A saved fingerprint verifies the router. Each new session needs identity confirmation. Set up a passkey even with social sign-in. A new phone or cleared browser may need a new SSH key.</p>
+</details>
+<details>
+<summary>How do I transfer a fingerprint?</summary>
+<p>After verification download the fingerprint. Keep beam-ssh-fingerprint.txt and beam-luci-fingerprint.txt separate. Load the corresponding file in each dialog. A single SHA256 line with a colon before the value in a UTF-8 file up to 256 bytes also works. It contains no private key and cannot grant access.</p>
+</details>
+<details>
+<summary>Fingerprint mismatch or a blank page?</summary>
+<p>Stop. Check the router, fingerprint type and value locally. Confirm the reason for any certificate change before forgetting the old LuCI fingerprint. For loading failures reload the main site, check permissions and use an up-to-date browser outside private mode.</p>
+</details>
+<details>
+<summary>Do I need a public IP? What can I share?</summary>
+<p>The router initiates the internet connection. NAT and CGNAT require no port forwarding. Use a trusted browser and the main site. Share only model, version, time and error text. Redact passwords, keys, cookies and linking URLs.</p>
+</details>
+</main>
+<footer>
+<a href="https://beamwrt.cc/en/#routers">← My routers</a>
+</footer>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import {catTrack,walkOnView} from "./fund-cat.js";
 import {lookup as lookupModel} from "./model-catalog.js";
 import { tribute } from "./tribute.js";
 import { siteRoot, publicPath } from "./site-path.js";
@@ -58,6 +59,23 @@ function fundImage(fund,models,compact=false) {
   return `<img class="fund-device-image" src="${esc(source)}" alt="" width="${compact?96:232}" height="${compact?62:144}" loading="lazy" decoding="async">`;
 }
 
+function fundProgress(fund) {
+  const received = fund.currency === "RUB" ? fund.rub : fund.eur;
+  const known = (!fund.link || fund.link.startsWith("https://web.tribute.tg/d/")) &&
+    Number.isFinite(received) && received >= 0 && fund.target > 0;
+  const percent = known ? Math.min(100, 100 * received / fund.target) : null;
+  return {received, percent, pct:Math.floor(percent)};
+}
+
+function homeProgress(f,t,lang) {
+  const {received,percent,pct}=fundProgress(f);
+  const goal=cash(f.target,f.currency,lang);
+  if(percent===null)return `<small>${t("Цель сбора","Funding goal","筹款目标")} · ${goal}</small>`;
+  const label=t("Собрано","Raised","已筹集");
+  return `<small class="fund-total"><span>${label} · ${cash(received,f.currency,lang)} / ${goal}</span><b>${pct}%</b></small>
+    ${catTrack(percent,label+" · "+esc(f.title))}`;
+}
+
 export async function summary(shadow, ctx) {
   const { lang, t, icon } = ctx;
   const box = document.createElement("div");
@@ -75,10 +93,11 @@ export async function summary(shadow, ctx) {
     if(funds.length)featured.innerHTML=`<h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2><div class="home-fund-list">
       ${funds.map(f=>{
         const details=publicPath(lang,"support")+"#support/model/"+f.topic;
-        return `<article>${fundImage(f,ctx.models,true)}<div><strong>${esc(f.title)}</strong><small>${t("Цель сбора","Funding goal","筹款目标")} · ${cash(f.target,f.currency,lang)}</small></div>
+        return `<article>${fundImage(f,ctx.models,true)}<div><strong>${esc(f.title)}</strong>${homeProgress(f,t,lang)}</div>
           <a class="home-fund-detail" href="${details}">${t("О сборе","About this fund","筹款详情")}</a>
           <a class="btn primary" href="${f.link?esc(f.link):details}" ${f.link?'target="_blank" rel="noopener noreferrer"':""}>${t("Поддержать","Support","支持")}</a></article>`;
       }).join("")}</div>`;
+    if(funds.length)walkOnView(featured);
     box.innerHTML = `<div><b>${icon("heart")} ${label}</b><div>${d?.totals.length ? t("В этом месяце", "This month", "本月") + " · " + total(d, lang) : t("Помогите с тестами и разработкой Beam WRT", "Help test and develop Beam WRT", "帮助测试和开发 Beam WRT")}</div></div>${goal(d?.goal, ctx, true)}<a class="btn primary" href="${url}">${t("Подробнее", "Details", "详情")}${icon("arrow-right")}</a>`;
   }
   draw();
@@ -108,16 +127,14 @@ function graph(series, unit) {
 }
 function modelCard(fund, {t,lang,models}) {
   const code="BW-"+fund.topic;
-  const receive=currency=>currency==="RUB"?fund.rub:fund.eur;
+  const {received,pct,percent}=fundProgress(fund);
   const title=t("Сбор на тестовый роутер","Test router fund","测试路由器筹款");
   const header=`<div class="fund-card-head">${fundImage(fund,models)}<div>
     <small>${title}</small><h3>${esc(fund.title)}</h3>
     <a href="#community/idea/${fund.topic}">${t("Заявка на поддержку","Support request","支持申请")} ↗</a>
   </div></div>`;
   if(fund.link){
-    const webDonation=fund.link.startsWith("https://web.tribute.tg/d/");
-    const received=receive(fund.currency);
-    const pct=Math.min(100,Math.floor(100*received/fund.target));
+    const webDonation=percent!==null;
     return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
       ${header}
       <div class="gs-pair"><span>${t("Цель с комиссией","Goal including fees","含手续费的目标")}</span><strong>${cash(fund.target,fund.currency,lang)}</strong></div>
@@ -129,8 +146,6 @@ function modelCard(fund, {t,lang,models}) {
       ${webDonation?"":`<p><small>${t("Tribute показывает актуальный прогресс и итоговую сумму перед оплатой.","Tribute shows the live progress and the final amount before payment.","Tribute 会显示实时进度和付款前的最终金额。")}</small></p>`}`}
     </article>`;
   }
-  const received=receive(fund.currency);
-  const pct=Math.min(100,Math.floor(100*received/fund.target));
   return `<article class="gs-card gs-model-fund" id="fund-${fund.topic}">
   ${header}
   <div class="gs-pair"><b>${cash(received,fund.currency,lang)} / ${cash(fund.target,fund.currency,lang)}</b><b>${pct}%</b></div>

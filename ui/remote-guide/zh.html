@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,follow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>远程管理路由器 · Beam WRT</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<header>
+<a href="https://beamwrt.cc/zh/#routers">← Beam WRT · 我的路由器</a>
+<div>
+<a href="ru.html">RU</a> · <a href="en.html">EN</a>
+</div>
+</header>
+<main>
+<h1>远程管理路由器</h1>
+<p>请先连接家庭网络。运行 Beam WRT 1.6.8 的小米 BE7000 可单独安装软件包，无需刷机或开放入站端口。截图使用测试数据，密钥和指纹已缩短，点击可放大。</p>
+<nav>
+<a href="#install">安装</a>
+<a href="#permission">权限</a>
+<a href="#ssh">SSH</a>
+<a href="#pin">LuCI</a>
+<a href="#stop">关闭</a>
+<a href="#faq">常见问题</a>
+</nav>
+<section id="link">
+<h2>
+<span>01</span>绑定路由器</h2>
+<p>在本地 LuCI 的「系统 → Beam WRT」中选择绑定，打开给出的链接，10 分钟内在自己的账号中确认。已绑定可跳过。</p>
+<a href="zh-link.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="288" src="zh-link.png" alt="绑定路由器">
+</a>
+</section>
+<section id="passkey">
+<h2>
+<span>02</span>注册通行密钥</h2>
+<p>在主站个人资料的登录方式中添加本机通行密钥，通过 Touch ID 或设备 PIN 确认。SSH 使用独立密钥对。</p>
+<a href="zh-passkey.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1104" height="293" src="zh-passkey.png" alt="注册通行密钥">
+</a>
+</section>
+<section id="install">
+<h2>
+<span>03</span>从个人资料安装</h2>
+<p>在「我的路由器」核对型号和标识符末六位，点击「安装远程管理」并确认。路由器需联网，约每两分钟检查一次队列。安装后访问仍关闭。</p>
+<a href="zh-install.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="601" src="zh-install.png" alt="从个人资料安装">
+</a>
+</section>
+<section id="local">
+<h2>
+<span>04</span>也可在 LuCI 安装</h2>
+<p>也可进入「系统 → Beam WRT → 可选功能 → 远程管理」安装。刷新后点击配置。两种方式任选其一。</p>
+<a href="zh-local.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="198" src="zh-local.png" alt="也可在 LuCI 安装">
+</a>
+</section>
+<section id="permission">
+<h2>
+<span>05</span>选择权限</h2>
+<p>进入本地「系统 → 远程管理」。保留确认，仅授予所需权限。终端需允许 SSH。1.0-r1 中远程 LuCI 行显示状态。要使用网页管理，在本地管理员终端运行 /usr/sbin/beam-remote set allow_luci 1 并刷新。改用 0 可撤销。最后开启远程访问。</p>
+<a href="zh-permission.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="554" src="zh-permission.png" alt="选择权限">
+</a>
+</section>
+<section id="online">
+<h2>
+<span>06</span>检查状态</h2>
+<p>返回「我的路由器」，等待设备可用并检查权限。仅使用网页管理时，查看下一步后可跳过 SSH 步骤。</p>
+<a href="zh-online.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1096" height="574" src="zh-online.png" alt="检查状态">
+</a>
+</section>
+<section id="pins">
+<h2>
+<span>07</span>找到路由器的两个指纹</h2>
+<p>在路由器的远程管理状态中，终端使用 SSH 主机密钥指纹，LuCI 使用 TLS 证书指纹。请在可信局域网复制对应的整行 SHA256。</p>
+<a href="zh-pins.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="508" src="zh-pins.png" alt="找到路由器的两个指纹">
+</a>
+</section>
+<section id="ssh">
+<h2>
+<span>08</span>SSH · 复制公钥</h2>
+<p>在主站打开浏览器 SSH 密钥，复制从 ssh-ed25519 到 Beam-browser 标签的完整公钥。私钥保存在浏览器中。下方填写路由器 SSH 指纹并确认。</p>
+<a href="zh-ssh.png" target="_blank" rel="noopener">
+<img loading="lazy" width="756" height="975" src="zh-ssh.png" alt="SSH · 复制公钥">
+</a>
+</section>
+<section id="add">
+<h2>
+<span>09</span>SSH · 添加浏览器</h2>
+<p>在本地 LuCI 的「系统 → 远程管理 → 添加浏览器」粘贴公钥，点击添加，确认前核对标签。此密钥授予 root 权限，包括局域网直接 SSH 登录。</p>
+<a href="zh-add.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="366" src="zh-add.png" alt="SSH · 添加浏览器">
+</a>
+</section>
+<section id="trusted">
+<h2>
+<span>10</span>SSH · 核对记录</h2>
+<p>受信任浏览器中会显示浏览器标签和指纹，用于撤销权限。请为每台设备单独添加密钥。</p>
+<a href="zh-trusted.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="296" src="zh-trusted.png" alt="SSH · 核对记录">
+</a>
+</section>
+<section id="pin">
+<h2>
+<span>11</span>LuCI · 验证证书</h2>
+<p>选择安全打开 LuCI。粘贴本地 LuCI 的 TLS 指纹或从文件导入。仅在个人设备上记住指纹。连接并验证成功后，在 LuCI 登录页输入路由器管理员凭据。</p>
+<a href="zh-pin.png" target="_blank" rel="noopener">
+<img loading="lazy" width="756" height="467" src="zh-pin.png" alt="LuCI · 验证证书">
+</a>
+</section>
+<section id="confirm">
+<h2>
+<span>12</span>确认新会话</h2>
+<p>打开 LuCI 或 SSH 控制台时，两分钟内用通行密钥确认，无需退出账号。Tab 补全命令，方向键查看历史，Ctrl+C 中断。发送前检查粘贴内容。</p>
+<a href="zh-confirm.png" target="_blank" rel="noopener">
+<img loading="lazy" width="756" height="327" src="zh-confirm.png" alt="确认新会话">
+</a>
+</section>
+<section id="history">
+<h2>
+<span>13</span>结束会话</h2>
+<p>关闭窗口，查看会话与历史。路由器连接和用户登录是不同事件。断线后重新建立会话，检查状态后再决定是否重复命令。</p>
+<a href="zh-history.png" target="_blank" rel="noopener">
+<img loading="lazy" width="891" height="336" src="zh-history.png" alt="结束会话">
+</a>
+</section>
+<section id="stop">
+<h2>
+<span>14</span>关闭访问并撤销密钥</h2>
+<p>设备丢失时，结束全部会话并禁用远程访问。在本地 LuCI 撤销对应浏览器密钥。忘记密钥只清除浏览器记录。关闭服务或解绑不会删除路由器 SSH 密钥。</p>
+<a href="zh-stop.png" target="_blank" rel="noopener">
+<img loading="lazy" width="1148" height="178" src="zh-stop.png" alt="关闭访问并撤销密钥">
+</a>
+</section>
+<h2 id="faq">常见问题</h2>
+<details>
+<summary>没有安装按钮？</summary>
+<p>在 beamwrt.cc 使用同一账号。检查最近上报和已安装包。1.6.8 请在修复页面更新 beam-fixes 至 r4 或更新版本。请求五分钟超时后检查网络，等下次上报再试。</p>
+</details>
+<details>
+<summary>为何重复确认？</summary>
+<p>指纹用于验证路由器。每次新会话需单独确认身份。即使使用第三方登录，也请预先配置通行密钥。换手机或清理浏览器后可能需要新 SSH 密钥。</p>
+</details>
+<details>
+<summary>怎样通过文件传输指纹？</summary>
+<p>核对后下载指纹。分别保存 beam-ssh-fingerprint.txt 和 beam-luci-fingerprint.txt，在对应窗口导入。也支持最多 256 字节的 UTF-8 单行文件，SHA256 后用冒号连接指纹值。文件不含私钥，也不能授权登录。</p>
+</details>
+<details>
+<summary>指纹不匹配或页面空白？</summary>
+<p>请停止连接。在本地核对设备、指纹类型和值。先确认更换证书的原因，再忘记旧 LuCI 指纹。加载失败时刷新主站、核对权限，使用最新版浏览器并退出隐私模式。</p>
+</details>
+<details>
+<summary>需要公网 IP 吗？可以发送哪些信息？</summary>
+<p>路由器主动联网，NAT 和 CGNAT 无需端口转发。请使用可信浏览器和主站。反馈时提供型号、版本、时间和错误文字即可，隐藏密码、密钥、Cookie 和绑定链接。</p>
+</details>
+</main>
+<footer>
+<a href="https://beamwrt.cc/zh/#routers">← 我的路由器</a>
+</footer>
+</body>
+</html>

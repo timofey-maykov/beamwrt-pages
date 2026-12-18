@@ -403,3 +403,7 @@ dialog.brm-pair .brm-files {margin:8px 0 12px}
 dialog.brm-pair .brm-remember {display:flex;align-items:center;gap:8px;margin:14px 0;font-size:14px;color:var(--ink)}
 dialog.brm-pair .brm-remember input {width:18px;height:18px;margin:0;flex:none}
 dialog.brm-pair .brm-files button:disabled {opacity:.6}
+.router-sources .paired .router-guide {
+  align-self:flex-start; margin-bottom:16px; max-width:100%; white-space:normal; text-align:start; line-height:1.4;
+  color:var(--blue); overflow-wrap:anywhere;
+}

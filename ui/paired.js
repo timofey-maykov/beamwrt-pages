@@ -51,6 +51,7 @@ export function devicePanel(root, t, route, renderRemote) {
   note.role = "status";
   box.append(note);
   const rows = document.createElement("div");
+  const guide=document.createElement("a");
   box.append(rows);
   function button(parent, label, fn) {
     const b = document.createElement("button");
@@ -69,6 +70,7 @@ export function devicePanel(root, t, route, renderRemote) {
       "正在检查…",
     );
     rows.replaceChildren();
+    guide.remove();
     try {
       const body = JSON.stringify({
         action,
@@ -150,6 +152,14 @@ export function devicePanel(root, t, route, renderRemote) {
           " · In LuCI open System → Beam WRT and select Link to profile",
           " · 在 LuCI 系统 → Beam WRT 中关联设备",
         );
+      if(data.devices.length){
+        guide.className="btn router-guide";
+        guide.href="/ui/remote-guide/"+t("ru","en","zh")+".html";
+        guide.target="_blank";
+        guide.rel="noopener noreferrer";
+        guide.textContent=t("Как настроить удалённое управление","Set up remote access","远程管理设置指南")+" ↗";
+        rows.before(guide);
+      }
       const slots = new Map();
       for (const r of data.devices) {
         const line = document.createElement("article");

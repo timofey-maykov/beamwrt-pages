@@ -21,7 +21,7 @@ export function homeFixes(shadow,t){
   const a=document.createElement("a");
   a.href="#fixes";
   a.className="home-fixes";
-  a.textContent=t("Исправления","Fixes","修复")+" · "+fixes[0].release+"  /  "+fixes.map(f=>t(...f.title)).join(" · ")+" ↗";
+  a.textContent=t("Каталог исправлений","Fix catalog","修复目录")+" · "+fixes[0].release+" ↗";
   shadow.querySelector(".pitch").append(a);
   const account=document.querySelector("#account");
   if(account?.dataset.fixCheck)personalHome(a,t);
@@ -63,7 +63,9 @@ export function showFixes(root,t,pkg,signal){
       const target=linked.find(r=>r.id===pkg);
       const routers=target?[target]:linked;
       paint(fixes.filter(f=>routers.some(r=>applicable(r).includes(f))),true);
-    }catch{if(!previous)paint(fixes,false)}finally{busy=false}
+    }catch{
+      if(!previous&&!signal.aborted)root.textContent=t("Не удалось проверить установленные исправления. Повторим запрос через минуту.","Could not check installed fixes. Retrying in a minute.","无法检查已安装的修复，一分钟后重试。");
+    }finally{busy=false}
   }
   const timer=setInterval(()=>{if(!document.hidden)refresh()},60000);
   signal.addEventListener("abort",()=>clearInterval(timer),{once:true});
@@ -73,7 +75,7 @@ export function showFixes(root,t,pkg,signal){
 export async function fixNotice(account,handle,t,signal){
   if(account.dataset.fixCheck || location.hostname!=="beamwrt.cc")return;
   account.dataset.fixCheck="1";
-  for(const host of document.querySelectorAll("[data-light]"))personalHome(host.shadowRoot?.querySelector(".home-fixes"),t);
+  personalHome(document.querySelector("#view")?.shadowRoot?.querySelector(".home-fixes"),t);
   let bar, timer, pending=false;
   function clear(){
     bar?.remove();
