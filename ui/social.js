@@ -16,11 +16,12 @@ async function loadGoogle() {
   if (!googleLoad)
     googleLoad = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      const timeout = setTimeout(() => reject(Error("timeout")), 12000);
+      const timeout = setTimeout(() => { s.remove(); reject(Error("timeout")); }, 9000);
       s.src = "https://accounts.google.com/gsi/client";
       s.onload = () => {
         clearTimeout(timeout);
-        resolve(window.google?.accounts?.id);
+        if (window.google?.accounts?.id) resolve(window.google.accounts.id);
+        else reject(Error("google"));
       };
       s.onerror = () => {
         clearTimeout(timeout);
@@ -32,6 +33,13 @@ async function loadGoogle() {
       throw e;
     });
   return googleLoad;
+}
+// Both providers use the same short-lived flow cookie, serialize starts.
+let pendingStart = Promise.resolve();
+function begin(provider, handle, current) {
+  const request = pendingStart.then(() => current() ? send("start", {provider, handle}) : null);
+  pendingStart = request.catch(() => null);
+  return request;
 }
 let snapshot,
   expires = 0;
@@ -134,6 +142,7 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
       sessionChanged();
       return;
     }
+    line.hidden = true;
     stage.replaceChildren();
     const input = document.createElement("input");
     const label = document.createElement("p");
@@ -176,51 +185,108 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
       sessionChanged();
     });
   };
-  async function start(provider) {
-    stage.replaceChildren();
-    const options = await send("start", { provider, handle });
-    if (provider === "yandex") {
-      location.assign(options.url);
-      return;
+  let attempt = 0, resetGoogle;
+  function googleButton() {
+    const slot = document.createElement("div");
+    slot.dataset.provider = "google";
+    slot.className = "google-slot";
+    line.append(slot);
+    const current = id => id === attempt && slot.isConnected && !line.hidden &&
+      (!el.closest("dialog") || el.closest("dialog").open);
+    function retry(expired) {
+      slot.replaceChildren();
+      const b = btn(slot, expired
+        ? t("Начать вход Google заново","Restart Google sign-in","重新使用 Google 登录")
+        : t("Повторить загрузку Google","Retry Google","重新加载 Google"), prepare);
+      b.dataset.retry = "google";
     }
-    const g = await loadGoogle();
-    if (!panel.isConnected) return;
-    g.initialize({
-      client_id: options.client_id,
-      nonce: options.nonce,
-      auto_select: false,
-      callback: ({ credential }) =>
-        run(async () => {
-          await send("google", { credential });
-          await finish();
-        }),
-    });
-    const hint = document.createElement("small");
-    hint.textContent = t(
-      "Подтвердите вход кнопкой Google ниже",
-      "Continue with the Google button below",
-      "请点击下方 Google 按钮继续",
-    );
-    const place = document.createElement("div");
-    stage.append(hint, place);
-    g.renderButton(place, {
-      theme: "outline",
-      size: "large",
-      shape: "pill",
-      text: "continue_with",
-      width: Math.min(280, Math.max(200, panel.clientWidth - 8)),
-    });
+    async function prepare() {
+      const id = ++attempt;
+      slot.textContent = t("Загрузка Google…","Loading Google…","正在加载 Google…");
+      try {
+        const g = await loadGoogle();
+        if (!current(id)) return;
+        const options = await begin("google", handle, () => current(id));
+        if (!current(id)) return;
+        if (!options?.nonce || !options.client_id) throw Error("google");
+        g.initialize({
+          client_id: options.client_id, nonce: options.nonce, auto_select: false,
+          callback: result => {
+            if (!current(id) || busy || !result?.credential) return;
+            ++attempt;
+            slot.inert = true;
+            run(async () => {
+              try {
+                await send("google", {credential:result.credential});
+                await finish();
+              } catch (error) {
+                slot.inert = false;
+                retry(true);
+                throw error;
+              }
+            });
+          }
+        });
+        const place = document.createElement("div");
+        slot.replaceChildren(place);
+        const paint = () => {
+          const width = Math.min(400, slot.clientWidth);
+          if (!current(id) || width < 1 || Number(place.dataset.width) === width) return;
+          place.dataset.width = width;
+          place.replaceChildren();
+          g.renderButton(place, {theme:"outline",size:"large",shape:"rectangular",
+            text:"signin_with", locale:document.documentElement.lang, width});
+        };
+        paint();
+        const resize = new ResizeObserver(paint);
+        resize.observe(slot);
+        const timer = setTimeout(() => {
+          if (current(id)) { ++attempt; retry(true); }
+        }, 295000);
+        const cleanup = new MutationObserver(() => {
+          if (!place.isConnected || line.hidden) {
+            clearTimeout(timer);
+            resize.disconnect();
+            cleanup.disconnect();
+          }
+        });
+        cleanup.observe(document.body,{childList:true,subtree:true});
+      } catch {
+        if (current(id)) retry(false);
+      }
+    }
+    resetGoogle = () => retry(false);
+    if (handle) btn(slot,t("Привязать Google","Link Google","绑定 Google"),prepare);
+    else requestAnimationFrame(prepare);
+  }
+  async function start(provider) {
+    ++attempt;
+    stage.replaceChildren();
+    try {
+      const options = await begin(provider, handle, () => panel.isConnected);
+      if (panel.isConnected && options) location.assign(options.url);
+    } catch (error) {
+      resetGoogle?.();
+      throw error;
+    }
   }
   function render({ linked = [], canRemove = false } = {}) {
     for (const [p, name] of Object.entries(names)) {
       if (!linked.includes(p)) {
+        if (p === "google" && !status) {
+          Promise.resolve(info || methods()).then(state => {
+            if (state?.googleAllowed === true && panel.isConnected) googleButton();
+          });
+          continue;
+        }
+        if (p === "google") continue;
         const b = btn(
           line,
           (handle ? t("Привязать ", "Link ", "绑定 ") : "") + name,
           () => start(p),
         );
         b.dataset.provider = p;
-      } else if (canRemove)
+      } else if (canRemove || (p === "google" && linked.includes("yandex")))
         btn(line, t("Отвязать ", "Unlink ", "解绑 ") + name, async () => {
           if (confirm(t("Отвязать ", "Unlink ", "解绑 ") + name + "?")) {
             await send("unlink", { provider: p, handle });

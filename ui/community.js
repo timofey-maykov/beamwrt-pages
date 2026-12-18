@@ -958,7 +958,7 @@ export async function community(
         if (isAdmin || username !== "itnitro") {
           settings = document.createElement("details");
           settings.className = "account-settings";
-          settings.open = returning;
+          settings.open = returning || !!info?.needsBackup;
           settings.innerHTML = `<summary>${icon("settings-2")}${t("Способы входа","Sign-in methods","登录方式")}${icon("chevron-down")}</summary>`;
           memberBox.append(settings);
         }

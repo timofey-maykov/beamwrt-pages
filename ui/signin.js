@@ -20,16 +20,10 @@ export function signIn(t) {
   const social = box.querySelector(".login-methods");
   if (social) {
     social.querySelector("strong").remove();
-    for (const b of social.querySelectorAll("[data-provider]")) {
-      const ya = b.dataset.provider === "yandex";
-      b.textContent =
-        t("Войти через ", "Continue with ", "使用 ") + b.textContent;
-      b.insertAdjacentHTML(
-        "afterbegin",
-        ya
-          ? '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fc3f1d"/><text x="12" y="18" fill="white" font-size="17" font-family="Arial" text-anchor="middle">Я</text></svg>'
-          : '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285f4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4h6a5.2 5.2 0 01-2.2 3.4v2.8h3.6c2.1-1.9 3.2-4.7 3.2-8"/><path fill="#34a853" d="M12 23c3 0 5.5-1 7.4-2.8l-3.6-2.8a6.6 6.6 0 01-10-3.4H2v2.9A11 11 0 0012 23"/><path fill="#fbbc05" d="M5.8 14a7 7 0 010-4V7.1H2a11 11 0 000 9.8z"/><path fill="#ea4335" d="M12 5.3c1.7 0 3.1.6 4.3 1.7l3.2-3A10.9 10.9 0 002 7.1L5.8 10A6.7 6.7 0 0112 5.3"/></svg>',
-      );
+    const ya = social.querySelector('[data-provider="yandex"]');
+    if (ya) {
+      ya.textContent = t("Войти через Яндекс ID", "Continue with Yandex ID", "使用 Yandex ID 登录");
+      ya.insertAdjacentHTML("afterbegin",'<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#fc3f1d"/><text x="12" y="18" fill="white" font-size="17" font-family="Arial" text-anchor="middle">Я</text></svg>');
     }
     const privacy = social.querySelector("a");
     privacy.target = "_blank";

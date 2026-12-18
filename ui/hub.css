@@ -1207,3 +1207,17 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .translation-controls:has(button[hidden]) {display:none}
 .translation-controls button {border:0;padding:.3rem .5rem;background:none;color:var(--blue);font:inherit;font-size:.8rem;cursor:pointer}
 .translation-controls button:hover {text-decoration:underline}
+
+.login-methods .google-slot {
+  min-width:0; width:min(100%, 354px); min-height:40px;
+  display:grid; justify-items:center; align-items:center;
+  grid-template-columns:minmax(0,1fr); color:var(--muted); font-size:14px;
+}
+.login-methods .google-slot[data-provider]::before {display:none}
+.login-methods .google-slot > div {max-width:100%}
+#signin .login-methods .fr-line {grid-template-columns:minmax(0,1fr)}
+#signin .login-methods .google-slot {background:none;color:var(--muted);width:100%}
+#signin .login-methods .fr-line [data-provider=yandex] {min-height:40px;border-radius:5px;padding:8px;font-size:14px}
+#signin .login-methods button[data-retry] {margin:0;border:1px solid var(--line);background:transparent;color:inherit}
+.login-methods .fr-line[hidden] {display:none!important}
+.login-methods .google-slot iframe {color-scheme:normal;background:transparent}
