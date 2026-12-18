@@ -28,11 +28,17 @@ export async function confirmOwner(t, challenge, request) {
   const ya=button(t("Яндекс ID","Yandex ID","Yandex ID"));
   const submit=button(t("Подтвердить","Confirm","确认"));
   const cancel=button(t("Отмена","Cancel","取消"));
+  if(challenge.memberKey){
+    help.textContent=t("Подтвердите подключение ключом доступа своего профиля. Если ключа ещё нет, добавьте его в профиле Beam WRT.",
+      "Confirm with your profile passkey. If you do not have one, add one in your Beam WRT profile.",
+      "请使用个人资料中的通行密钥确认。如尚未设置，请先在 Beam WRT 个人资料中添加。");
+  }
   const actions=document.createElement("div");
   actions.className="brm-actions";
   const status=document.createElement("p");
   status.setAttribute("role","status");
-  actions.append(ya,cancel);
+  if(!challenge.memberKey) actions.append(ya);
+  actions.append(cancel);
   dialog.append(heading,help,key,actions,status);
   document.body.append(dialog);
   return new Promise(resolve=>{
@@ -50,9 +56,9 @@ export async function confirmOwner(t, challenge, request) {
       status.textContent=t("Подтверждение не получено. Повторите или выберите другой способ.","Not verified. Retry or choose another method.","未能验证，请重试或选择其他方式。");
       busy(false);
     };
-    const finish=async()=>{
+    const finish=async(response)=>{
       busy(true);
-      const r=await request("confirm",{nonce:challenge.nonce}).catch(()=>null);
+      const r=await request("confirm",{nonce:challenge.nonce,...(challenge.memberKey?{response}:{})}).catch(()=>null);
       if(!dialog.open)return;
       if(r?.status===200 && r.sid===challenge.sid && r.ticket){
         result=r;dialog.close();return;
@@ -66,6 +72,11 @@ export async function confirmOwner(t, challenge, request) {
       status.textContent=t("Подтвердите вход на устройстве…","Verify on your device…","请在设备上验证…");
       try {
         const {ceremony}=await import("./key-login.js");
+        if(challenge.memberKey){
+          const response=await ceremony({challenge:challenge.nonce,rpId:"beamwrt.cc",userVerification:"required",timeout:110000},false);
+          if(dialog.open)await finish(response);
+          return;
+        }
         const options=await verify("member",{action:"owner-verify-start"});
         if(!dialog.open)return;
         const response=await ceremony(options,false);

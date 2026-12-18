@@ -1,7 +1,7 @@
 export const fixes = [
-  {pkg:"beam-fixes", version:"1.6.8-r3",
+  {pkg:"beam-fixes", version:"1.6.8-r4",
     title:["Установщик исправлений","Fix manager","修复管理器"],
-    text:["Установите по SSH один раз и обновите вкладку LuCI. В разделе «Система → Beam WRT» появятся проверка и установка исправлений. Привязанный роутер сообщит сайту, какие исправления уже стоят.","Install once via SSH, then reload LuCI. Check and install fixes under System → Beam WRT. Linked routers report applied fixes to the site.","通过 SSH 安装一次并刷新 LuCI。在系统 → Beam WRT 中检查和安装修复。绑定的路由器会同步已安装的修复。"]},
+    text:["Установите или обновите установщик по SSH и обновите вкладку LuCI. В разделе «Система → Beam WRT» появятся проверка и установка исправлений. Привязанный роутер сообщит сайту, какие исправления уже стоят.","Install or update via SSH, then reload LuCI. Check and install fixes under System → Beam WRT. Linked routers report applied fixes to the site.","通过 SSH 安装或更新并刷新 LuCI。在系统 → Beam WRT 中检查和安装修复。绑定的路由器会同步已安装的修复。"]},
   {pkg:"kmod-ath12k", version:"7.3.8.7.2-r8", reboot:true,
     title:["Драйвер Wi-Fi","Wi-Fi driver","无线驱动"],
     text:["Убирает лишнее ожидание ответа о регионе при переключении MLO. Включает исправление учёта восьми клиентов из r7.","Avoids a redundant wait for country replies when switching MLO modes. Includes the eight-user fix from r7.","切换 MLO 模式时避免重复等待地区响应，包含 r7 的八用户统计修复。"]},

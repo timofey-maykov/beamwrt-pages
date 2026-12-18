@@ -60,7 +60,9 @@ export function devicePanel(root, t, route, renderRemote) {
     b.onclick = fn;
     parent.append(b);
   }
+  let refresh;
   async function update(action = "list", id) {
+    clearTimeout(refresh);
     note.textContent = t(
       "Проверяем привязку…",
       "Checking devices…",
@@ -172,6 +174,30 @@ export function devicePanel(root, t, route, renderRemote) {
           a.textContent=(r.appliedFixes?t("Доступные исправления","Available fixes","可用修复"):t("Установщик исправлений","Fix manager","修复管理器"))+" · "+applicable(r).length;
           line.append(a);
         }
+        if(r.model==="xiaomi,be7000" && r.version==="1.6.8" && r.component && r.component!=="installed"){
+          const opt=document.createElement("section");
+          const msg=document.createElement("p");
+          const label=t("Удалённое управление","Remote management","远程管理");
+          const state={
+            available:t("Не установлено","Not installed","未安装"),
+            blocked:t("Проверьте пакеты и настройки в LuCI","Check packages and settings in LuCI","请在 LuCI 中检查软件包与设置"),
+            queued:t("Ожидаем роутер","Waiting for router","正在等待路由器"),
+            installing:t("Установка…","Installing…","安装中…"),
+            offline:t("Ждём актуальные данные роутера","Waiting for a fresh report","等待路由器更新状态"),
+            failed:t("Установка не подтверждена","Installation not confirmed","无法确认安装")
+          }[r.component];
+          msg.textContent=label+" · "+state;
+          opt.append(msg);
+          if(["available","failed"].includes(r.component))button(opt,t("Установить удалённое управление","Install remote management","安装远程管理"),()=>{
+            if(confirm(h.textContent+"\n"+t("Установить агент и панель LuCI? Доступ останется выключенным. Включить его можно отдельно в локальной LuCI.","Install the agent and LuCI panel? Access stays off until you enable it in local LuCI.","安装代理和 LuCI 面板？远程访问将保持关闭，需在本地 LuCI 中单独开启。")))update("install-remote",r.id);
+          });
+          line.append(opt);
+        }
+        if(r.component==="installed"){
+          const status=document.createElement("p");
+          status.textContent=t("Пакеты удалённого управления установлены","Remote management packages installed","已安装远程管理软件包");
+          line.append(status);
+        }
         rows.append(line);
         if (r.until_ts * 1000 > Date.now() &&
             /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.){2}ts\.net$/.test(r.dns)) {
@@ -226,6 +252,8 @@ export function devicePanel(root, t, route, renderRemote) {
             update("remove", r.id);
         });
       }
+      if (data.devices.some(r=>["queued","installing"].includes(r.component)))
+        refresh=setTimeout(()=>{if(box.isConnected)update()},10000);
       if (slots.size) renderRemote?.(slots, t);
     } catch {
       note.textContent = t(
