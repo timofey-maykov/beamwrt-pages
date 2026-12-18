@@ -1193,27 +1193,45 @@ footer svg {
 .home-fund-list progress::-webkit-progress-value {background:linear-gradient(90deg,#2872ff,#25c7c2);border-radius:8px}
 .home-fund-list progress::-moz-progress-bar {background:linear-gradient(90deg,#2872ff,#25c7c2);border-radius:8px}
 .home-fund-list article:has(.cat-run) > div {flex-basis:300px}
-.cat-run {display:block;position:relative;padding:0 76px 0 34px;margin-top:2px}
-.cat-path {display:block;position:relative;padding-top:47px}
-.cat-path .murka {position:absolute;bottom:7px;left:var(--position);width:68px;height:46px;transform:translateX(-50%);overflow:visible;filter:drop-shadow(0 2px 1px #09182f29)}
-.cat-run .cat-food {position:absolute;bottom:6px;right:0;width:32px;height:26px}
+.cat-run {display:block;position:relative;padding:0 100px 0 60px}
+.cat-path {display:block;position:relative;padding-top:72px}
+.cat-path .murka {position:absolute;bottom:0;left:var(--position);width:120px;height:80px;transform:translateX(-50%);filter:drop-shadow(0 1px 1px #0004) drop-shadow(0 0 2px #ffda9640)}
+.murka > span {position:absolute;inset:0;background-position:0 0}
+.murka .tail-base,.murka .tail-mid,.murka .tail-tip {position:absolute;inset:0;background-position:inherit}
+.murka span::before {content:"";position:absolute;inset:0;background:var(--sheet) no-repeat;background-size:400% 400%;background-position:inherit}
+/* Slight overlap at each joint keeps the fur continuous throughout the swing. */
+.murka > span::before {clip-path:polygon(29px 0,100% 0,100% 100%,0 100%,0 44px,29px 44px)}
+.murka .tail-base {transform-origin:29px 38px}
+.murka .tail-base::before {clip-path:inset(0 89px 36px 20px)}
+.murka .tail-mid {transform-origin:21px 38px}
+.murka .tail-mid::before {clip-path:inset(0 98px 36px 13px)}
+.murka .tail-tip {transform-origin:14px 35px}
+.murka .tail-tip::before {clip-path:inset(0 105px 36px 0)}
+.murka .walking-frames {opacity:0;bottom:-3px;top:3px}
+.cat-run .cat-food {position:absolute;bottom:4px;right:0;width:33px;height:22px;background:var(--bowl) center/contain no-repeat}
 .cat-run .cat-path progress {margin:0}
-.cat-run.fed .murka {margin-left:30px}
-@keyframes beam-walk {from{left:0;margin-left:0}}
-@keyframes beam-step {0%,100%{transform:rotate(-23deg)}45%{transform:rotate(24deg)}72%{transform:translateY(-4px) rotate(4deg)}}
-@keyframes beam-bob {50%{transform:translateY(-1.7px)}}
-@keyframes beam-tail {50%{transform:rotate(-15deg)}}
-@keyframes beam-blink {0%,42%,47%,100%{transform:scaleY(1)}45%{transform:scaleY(.08)}}
-@keyframes beam-bite {0%,100%{transform:rotate(4deg)}45%,70%{transform:rotate(49deg) translate(4px,1px)}}
-@keyframes beam-listen {50%{transform:rotate(-5deg)}}
-@media (prefers-reduced-motion:no-preference){
-  .cat-run.waiting .murka {left:0;margin-left:0}
-  .cat-run.walking .murka {animation:beam-walk calc(.52s * var(--strides)) linear}
-  .cat-run.walking .stride {animation:beam-step .52s linear var(--phase) var(--strides)}
-  .cat-run.walking .cat-body {animation:beam-bob .26s ease-in-out calc(2 * var(--strides))}
-  .cat-tail {transform-origin:29px 35px;animation:beam-tail 2.6s ease-in-out infinite}
-  .cat-eyes {transform-origin:70px 22px;animation:beam-blink 4.6s infinite}
-  .cat-head {transform-origin:58px 32px;animation:beam-listen 3.2s ease-in-out infinite}
-  .fed.walking .cat-head {animation:beam-bite 1.65s ease-in-out calc(.52s * var(--strides)) infinite}
+.cat-run.fed .murka {margin-left:42px}
+.cat-run.fed .resting-frames {background-position:66.666667% 100%}
+.cat-run .murka {z-index:1}
+.cat-food::after {content:"";position:absolute;inset:0;z-index:2;background:inherit;
+  clip-path:polygon(0 35%,8% 40%,20% 44%,36% 47%,50% 47.5%,64% 47%,80% 44%,92% 40%,100% 35%,100% 100%,0 100%)}
+.cat-run.fed::after {content:"";position:absolute;bottom:0;right:2px;width:105px;height:8px;border-radius:0 6px 6px 0;background:#25c7c2}
+.home-funds.wrap {margin-block:14px 0}
+.home-funds h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.home-fund-list article:has(.cat-run) > div {flex:0 1 245px}
+.home-fund-list .cat-run {flex:1 1 220px}
+.home-fund-list .fund-total {justify-content:start}
+@media(max-width:1050px){
+  .home-fund-list article:has(.cat-run) {display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px}
+  .home-fund-list .cat-run {grid-column:1/-1;grid-row:2}
+  .home-fund-list .fund-device-image {width:68px;height:48px}
+  .home-fund-list article:has(.cat-run) > div {grid-row:1;grid-column:2}
+  .home-fund-list .home-fund-detail {grid-column:1/3;grid-row:3}
+  .home-fund-list .btn {grid-column:3;grid-row:3}
 }
-.cat-run.fed::after {content:"";position:absolute;bottom:0;right:2px;width:78px;height:8px;border-radius:6px;background:#25c7c2}
+@media(max-width:650px){
+  .home-fund-list article:has(.cat-run) > div {grid-column:2/-1}
+  .home-fund-list article:has(.cat-run) {grid-template-columns:auto 1fr auto}
+  .home-fund-list .btn {padding:8px 14px}
+  .home-fund-list .fund-total {font-size:12px}
+}

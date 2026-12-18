@@ -70,9 +70,9 @@ function fundProgress(fund) {
 function homeProgress(f,t,lang) {
   const {received,percent,pct}=fundProgress(f);
   const goal=cash(f.target,f.currency,lang);
-  if(percent===null)return `<small>${t("Цель сбора","Funding goal","筹款目标")} · ${goal}</small>`;
+  if(percent===null)return `<div><strong>${esc(f.title)}</strong><small>${t("Цель сбора","Funding goal","筹款目标")} · ${goal}</small></div>`;
   const label=t("Собрано","Raised","已筹集");
-  return `<small class="fund-total"><span>${label} · ${cash(received,f.currency,lang)} / ${goal}</span><b>${pct}%</b></small>
+  return `<div><strong>${t("Сбор на","Fund for","筹款")} ${esc(f.title)}</strong><small class="fund-total"><span>${label} · ${cash(received,f.currency,lang)} / ${goal}</span><b>${pct}%</b></small></div>
     ${catTrack(percent,label+" · "+esc(f.title))}`;
 }
 
@@ -82,9 +82,9 @@ export async function summary(shadow, ctx) {
   box.className = "gs-summary";
   shadow.querySelector(".reach").before(box);
   const featured=document.createElement("section");
-  featured.className="home-funds";
+  featured.className="home-funds wrap";
   featured.hidden=true;
-  shadow.querySelector(".features").before(featured);
+  shadow.querySelector(".home").prepend(featured);
   const url = publicPath(lang, "support");
   const label = t("Поддержка проекта", "Project support", "支持项目");
   function draw(d) {
@@ -93,11 +93,11 @@ export async function summary(shadow, ctx) {
     if(funds.length)featured.innerHTML=`<h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2><div class="home-fund-list">
       ${funds.map(f=>{
         const details=publicPath(lang,"support")+"#support/model/"+f.topic;
-        return `<article>${fundImage(f,ctx.models,true)}<div><strong>${esc(f.title)}</strong>${homeProgress(f,t,lang)}</div>
+        return `<article>${fundImage(f,ctx.models,true)}${homeProgress(f,t,lang)}
           <a class="home-fund-detail" href="${details}">${t("О сборе","About this fund","筹款详情")}</a>
           <a class="btn primary" href="${f.link?esc(f.link):details}" ${f.link?'target="_blank" rel="noopener noreferrer"':""}>${t("Поддержать","Support","支持")}</a></article>`;
       }).join("")}</div>`;
-    if(funds.length)walkOnView(featured);
+    if(funds.length)walkOnView(featured,ctx.signal);
     box.innerHTML = `<div><b>${icon("heart")} ${label}</b><div>${d?.totals.length ? t("В этом месяце", "This month", "本月") + " · " + total(d, lang) : t("Помогите с тестами и разработкой Beam WRT", "Help test and develop Beam WRT", "帮助测试和开发 Beam WRT")}</div></div>${goal(d?.goal, ctx, true)}<a class="btn primary" href="${url}">${t("Подробнее", "Details", "详情")}${icon("arrow-right")}</a>`;
   }
   draw();
