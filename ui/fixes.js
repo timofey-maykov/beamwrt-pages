@@ -8,9 +8,9 @@ export const fixes = [
   {pkg:"be7000-mlo-fix", version:"1.6.8-r2",
     title:["Режимы MLO","MLO modes","MLO 模式"],
     text:["Исправляет переключение режимов 5 ГГц и восстановление настроек. Добавляет диагностику радиомодулей в LuCI.","Fixes 5 GHz mode switching and settings restoration. Adds radio diagnostics in LuCI.","修复 5 GHz 模式切换与配置恢复，在 LuCI 中添加无线诊断。"]},
-  {pkg:"be7000-addons-fix", version:"1.6.8-r7",
-    title:["Восстановление доступа в Beam WRT","Profile recovery in Beam WRT","Beam WRT 账户恢复"],
-    text:["Код из Система → Beam WRT можно ввести в отдельном поле обращения в поддержку. Он подтверждает доступ к роутеру и не открывает профиль. Включены Проверить сейчас, автообновление страницы после установки дополнений и установка Vantage.","Enter the code from System → Beam WRT in the separate verification field in a support ticket. It confirms access to the device without signing in. Includes Check now, automatic refresh after add-on updates and the Vantage installer.","在支持工单的专用字段输入系统 → Beam WRT 中的验证码。它仅验证设备访问权限，不能登录账户。保留立即检查、扩展更新后自动刷新和 Vantage 安装功能。"]}
+  {pkg:"be7000-addons-fix", version:"1.6.8-r8",
+    title:["Plex и Jellyfin в LuCI","Plex and Jellyfin in LuCI","LuCI 中的 Plex 和 Jellyfin"],
+    text:["В разделе «Сервисы → Docker: стеки» появились шаблоны Plex и Jellyfin. Выберите папку с видео, а в медиасервере добавьте /library. Видео доступны только для чтения. Docker и серверы автоматически не устанавливаются. Включены все изменения r7, в том числе восстановление доступа к профилю.","Find Plex and Jellyfin templates in Services → Docker: stacks. Choose a video folder, then add /library in the media server. Videos are mounted read-only. Docker and the servers are not installed automatically. Includes all r7 changes, including profile recovery.","在服务 → Docker 堆栈中选择 Plex 或 Jellyfin 模板。选择视频目录后，在媒体服务器中添加 /library。视频目录以只读方式挂载。不会自动安装 Docker 或媒体服务器。包含 r7 的全部更新及账户恢复功能。"]}
 ].map(f=>({...f,model:"xiaomi,be7000",release:"1.6.8",abi:"633d07812d0a02b6c9911f82074f5e29"}));
 
 export function applicable(router){
