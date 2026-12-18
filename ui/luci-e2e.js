@@ -46,7 +46,7 @@ async function prepareView(overlay) {
   frame.referrerPolicy = "no-referrer";
   // The separate origin permits worker interception without sharing the profile origin.
   frame.sandbox = "allow-scripts allow-forms allow-same-origin";
-  frame.style.cssText = "width:100%;height:100%;border:0;background:#fff";
+  frame.style.cssText = "width:100%;height:100%;border:0;background:#101319";
   const {port1,port2} = new MessageChannel();
   try {
     await new Promise((resolve,reject) => {
@@ -164,6 +164,7 @@ async function connectLuci(t,d,choice){
   overlay.style.display = "";
 
   let closed = false, cfg = null;
+  const language = t("ru", "en", "zh-CN");
   const jar = new Map();
   const pending = new Map();
   let reqId = 0, chain = Promise.resolve();
@@ -199,9 +200,10 @@ async function connectLuci(t,d,choice){
       const hdrs = {};
       for (const [k, v] of Object.entries(m.headers || {})) {
         const lk = k.toLowerCase();
-        if (["cookie", "host", "origin", "referer"].includes(lk)) continue;
+        if (["cookie", "host", "origin", "referer", "accept-language"].includes(lk)) continue;
         hdrs[k] = v;
       }
+      hdrs["Accept-Language"] = language;
       if (jar.size) hdrs["Cookie"] = [...jar].map(([k, v]) => k + "=" + v).join("; ");
 
       const id = String(++reqId);
@@ -210,7 +212,7 @@ async function connectLuci(t,d,choice){
       cfg.request(id, m.method, m.path, JSON.stringify(hdrs), body);
       const res = await p;
       if (closed || !res) return;
-      bc.postMessage({ type: "res", id: m.id, ...res });
+      bc.postMessage({ type: "res", id: m.id, ...res }, [res.body.buffer]);
     } catch { bc.postMessage({ type: "res", id: m.id, status: 502, headers: {}, body: "" }); }
   };
 
@@ -222,8 +224,11 @@ async function connectLuci(t,d,choice){
       const kv = String(sc).split(";")[0], i = kv.indexOf("=");
       if (i > 0) jar.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim());
     }
+    // Keep cookie-bearing responses out of the viewer cache after stripping the header.
+    if (h["Set-Cookie"]) h["Cache-Control"] = ["no-store"];
     delete h["Set-Cookie"];
-    const bytes = new Uint8Array(body || []);
+    const bytes = body instanceof Uint8Array && body.byteOffset === 0 && body.byteLength === body.buffer.byteLength
+      ? body : new Uint8Array(body || []);
     resolve({ status: st, headers: flatten(h), body: bytes });
   };
 
