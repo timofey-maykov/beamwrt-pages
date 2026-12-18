@@ -68,7 +68,7 @@ export function signIn(t) {
   const summary=document.createElement("summary");
   summary.textContent=t("Восстановить через роутер","Recover via router","通过路由器恢复");
   const help=document.createElement("p");
-  help.textContent=t("Если заранее разрешили восстановление в разделе Роутеры, откройте LuCI → Система → Beam Recovery и получите одноразовый код. После входа добавьте почту и пароль в течение 30 минут.","If enabled under Routers, get a code in LuCI → System → Beam Recovery. Add an email and password within 30 minutes.","若已在路由器页面启用，请前往 LuCI → 系统 → Beam Recovery 获取验证码。请在 30 分钟内添加邮箱和密码。");
+  help.textContent=t("Если заранее разрешили восстановление в разделе Роутеры, откройте LuCI → Система → Beam WRT → Восстановление доступа к профилю и получите одноразовый код. После входа добавьте почту и пароль в течение 30 минут.","If enabled under Routers, get a code in LuCI → System → Beam WRT → Recover profile access. Add an email and password within 30 minutes.","若已在路由器页面启用，请前往 LuCI → 系统 → Beam WRT → 恢复账户访问 获取验证码。请在 30 分钟内添加邮箱和密码。");
   const code=document.createElement("input");
   code.autocomplete="off";code.spellcheck=false;code.maxLength=40;
   code.placeholder=t("Код из LuCI","LuCI code","LuCI 验证码");

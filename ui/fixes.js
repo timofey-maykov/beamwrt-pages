@@ -8,9 +8,9 @@ export const fixes = [
   {pkg:"be7000-mlo-fix", version:"1.6.8-r2",
     title:["Режимы MLO","MLO modes","MLO 模式"],
     text:["Исправляет переключение режимов 5 ГГц и восстановление настроек. Добавляет диагностику радиомодулей в LuCI.","Fixes 5 GHz mode switching and settings restoration. Adds radio diagnostics in LuCI.","修复 5 GHz 模式切换与配置恢复，在 LuCI 中添加无线诊断。"]},
-  {pkg:"be7000-addons-fix", version:"1.6.8-r6",
-    title:["Проверить сейчас в LuCI","Check now in LuCI","LuCI 立即检查"],
-    text:["В разделе Система → Beam WRT → Исправления появилась кнопка Проверить сейчас. Она обновляет список без установки пакетов. После следующих обновлений дополнений страница обновится сама, если нет несохранённых изменений. При переходе со старой версии может понадобиться один раз обновить страницу. Включает Система → Beam Recovery. На сайте в разделе Роутеры заранее разрешите восстановление только для личного устройства. По умолчанию выключено. Сохраняет исправления Дополнений и установку Vantage.","Use Check now under System → Beam WRT → Fixes to refresh the list without installing packages. Includes System → Beam Recovery. Future add-on updates reload this page automatically if there are no pending changes. Older versions may need one initial refresh. Opt in under Routers on the site only for a private device. Off by default. Includes the Add-ons fixes and Vantage installer.","在系统 → Beam WRT → 修复中点击立即检查，仅刷新列表，不会安装软件包。包含系统 → Beam Recovery。后续扩展更新完成后，若没有待处理的更改，页面会自动刷新。从旧版升级时可能需要手动刷新一次。仅为自用设备在网站路由器页面提前启用恢复。默认关闭。保留扩展修复和 Vantage 安装功能。"]}
+  {pkg:"be7000-addons-fix", version:"1.6.8-r7",
+    title:["Восстановление доступа в Beam WRT","Profile recovery in Beam WRT","Beam WRT 账户恢复"],
+    text:["Перенесли Beam Recovery в Система → Beam WRT → Восстановление доступа к профилю. Блок виден после привязки роутера. Заранее разрешите восстановление на сайте в разделе Роутеры только для личного устройства. Сохранены кнопка Проверить сейчас, автообновление страницы после установки дополнений и установка Vantage.","Beam Recovery moved to System → Beam WRT → Recover profile access. Link your router first. Enable recovery in advance under Routers on the site only for a personal device. Includes Check now, automatic refresh after add-on updates and the Vantage installer.","Beam Recovery 已移至系统 → Beam WRT → 恢复账户访问，关联路由器后显示。请仅为个人设备在网站路由器页面提前启用恢复。保留立即检查、扩展更新后自动刷新页面和 Vantage 安装功能。"]}
 ].map(f=>({...f,model:"xiaomi,be7000",release:"1.6.8",abi:"633d07812d0a02b6c9911f82074f5e29"}));
 
 export function applicable(router){
