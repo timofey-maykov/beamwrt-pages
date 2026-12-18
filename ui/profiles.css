@@ -240,18 +240,14 @@ main:not(.wrap) > .local-library {
 .router-sources form .local-actions {margin-top:16px}
 
 /* Beam WRT Remote Access (beam-remote-web) */
-.router-sources > .remote {
-  background: linear-gradient(120deg, color-mix(in srgb, var(--blue) 9%, var(--panel)), var(--panel));
-}
 .brm-card {
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
+  margin-top:16px;padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;
 }
-.brm-card:last-child { margin-bottom: 0; }
+.paired-footer {display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px}
+.paired-footer .btn {color:var(--muted);background:transparent}
+.brm-card .brm-note {margin:12px 0 0;padding:10px 12px;background:var(--bg);border-radius:9px}
+.brm-card .brm-actions .btn {white-space:normal;max-width:100%;font-size:14px}
+.brm-card .brm-card-head {flex-wrap:wrap;margin-bottom:8px}
 .brm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .brm-card-head strong { font-size: 16px; }
 .brm-badge {
@@ -263,11 +259,11 @@ main:not(.wrap) > .local-library {
   font-weight: 600;
   white-space: nowrap;
 }
-.brm-sub { color: var(--mute, #667085); font-size: 13px; margin: 4px 0; }
+.brm-sub { color: var(--muted); font-size: 13px; margin: 4px 0; }
 .brm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .brm-actions .btn { margin: 0; min-height: 40px; padding: 8px 14px; }
 .brm-actions .btn.danger { border-color: #c62828; color: #c62828; }
-.dark .brm-actions .btn.danger { border-color: #ef9a9a; color: #ef9a9a; }
+.dark .brm-actions .btn.danger { background:var(--panel); border-color: #ef9a9a; color: #ef9a9a; }
 
 /* SSH console overlay (appended to <body>) */
 .brm-console {
@@ -318,24 +314,81 @@ main:not(.wrap) > .local-library {
   .brm-console { inset: 0; border-radius: 0; }
   .brm-actions .btn { flex: 1 1 100%; }
 }
-.brm-sess-body { flex: 1; overflow: auto; padding: 12px 16px; background: var(--panel); color: var(--text, #151c2b); }
-.brm-sess-body .brm-sess-h { margin: 12px 0 6px; font-size: 15px; }
-.brm-sess-body .brm-sess-h:first-child { margin-top: 0; }
-.brm-sess-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.brm-sess-row .btn { min-height: 36px; padding: 6px 12px; }
-.brm-sess-line { padding: 3px 0; font-size: 13px; color: var(--mute, #667085); border-bottom: 1px solid var(--line); }
-.dark .brm-sess-body { color: #e6edf3; }
+dialog.brm-history {
+  box-sizing:border-box;width:min(660px,calc(100vw - 24px));max-width:none;
+  max-height:88vh;max-height:88dvh;padding:0;overflow:hidden;
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);
+  border-radius:18px;box-shadow:0 24px 80px #0004;overflow-wrap:anywhere;
+}
+dialog.brm-history[open] {display:flex;flex-direction:column}
+dialog.brm-history::backdrop {background:#050d1ea8}
+.brm-history-head,.brm-sess-row,.brm-event {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.brm-history-head {padding:14px 18px;border-bottom:1px solid var(--line);font-size:17px;line-height:1.35}
+dialog.brm-history .btn {flex:none;min-height:42px;padding:8px 13px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+dialog.brm-history .btn:hover {border-color:currentColor}
+.brm-sess-body {overflow:auto;overscroll-behavior:contain;padding:18px;font-size:14px;line-height:1.45}
+.brm-sess-body .brm-sess-h {margin:20px 0 4px;font-size:15px;color:var(--ink)}
+.brm-sess-body .brm-sess-h:first-child {margin-top:0}
+.brm-sess-row,.brm-sess-line {padding:9px 0;color:var(--muted)}
+.brm-sess-row + .brm-sess-row,.brm-event + .brm-event {border-top:1px solid var(--line)}
+.brm-event span {color:var(--ink)}
+.brm-event time {flex:none;font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:540px){
+  .brm-event {flex-direction:column;align-items:flex-start;gap:2px}
+  .brm-sess-row {flex-wrap:wrap}
+  .brm-history-head {font-size:15px;padding:12px}
+  .brm-sess-body {padding:14px}
+}
+.brm-console .brm-console-head .btn {background:#253246;color:#f1f6ff;border-color:#71829e}
+.brm-console .brm-console-head .btn:hover {background:#354765}
 
-.brm-pair { width:min(92vw,520px); background:var(--panel,#142034);color:inherit;border:1px solid #718198;border-radius:16px;padding:20px; }
-.brm-pair::backdrop { background:#060b17aa; }
-.brm-pair textarea,.brm-pair input { display:block;width:100%;box-sizing:border-box;font:13px monospace;margin:12px 0;padding:10px; }
-.brm-pair button { margin:4px; }
+
 .brm-key-state {color:#6ee7b7;font-size:13px;}
 .brm-terminal-hint {padding:8px 15px;background:#121b29;color:#a5bdd5;font-size:12px;}
 .brm-console-out {user-select:text;}
 .brm-console-in {resize:vertical;box-sizing:border-box;display:block;}
 .brm-console-head {flex-wrap:wrap;}
-.brm-pair {color:#e2edf9;background:#101c30;box-shadow:0 30px 90px #0009;}
-.brm-pair input,.brm-pair textarea {background:#071120;color:#ccdff5;border:1px solid #345070;border-radius:10px;}
-.brm-pair p{line-height:1.55;}
 .brm-terminal-hint:empty { display:none; }
+
+dialog.brm-pair {
+  --pair-edge:#8998ae; --pair-accent:#184fc6; --pair-danger:#a22531;
+  --pair-info:#743c08; --pair-tint:#fff5e4;
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);
+  box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-width:none;
+  max-height:92vh;max-height:92dvh;padding:clamp(16px,4vw,24px);
+  border-radius:18px;box-shadow:0 24px 80px #0004;overflow:auto;
+  overscroll-behavior:contain;overflow-wrap:anywhere;counter-reset:pair;
+}
+.dark dialog.brm-pair {
+  --pair-edge:#637a99; --pair-accent:#87d6ff; --pair-danger:#ffa5ac;
+  --pair-info:#ffdb99; --pair-tint:#322719;
+}
+dialog.brm-pair::backdrop {background:#050d1ea8}
+dialog.brm-pair h3 {margin:0;font-size:21px;line-height:1.25;color:var(--ink)}
+.brm-pair .brm-id {display:block;margin:5px 0 12px;font:13px/1.4 monospace;color:var(--muted)}
+dialog.brm-pair p,.brm-pair .brm-feedback {color:var(--muted);font-size:14px;line-height:1.45;margin:6px 0 10px}
+.brm-pair .brm-warning {background:var(--pair-tint);color:var(--pair-info);padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.5}
+.brm-pair .brm-warning strong {color:inherit;display:block;margin-bottom:2px}
+.brm-pair .brm-step {display:flex;align-items:center;gap:9px;color:var(--ink);margin-top:16px;line-height:1.35}
+.brm-step::before {counter-increment:pair;content:counter(pair);border-radius:50%;background:var(--bg);color:var(--pair-accent);flex:0 0 25px;text-align:center;font:700 14px/25px system-ui}
+dialog.brm-pair :is(input,textarea) {display:block;width:100%;box-sizing:border-box;margin:0 0 9px;padding:10px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--pair-edge);border-radius:10px;font:13px/1.45 monospace}
+dialog.brm-pair textarea {resize:vertical;overflow-wrap:anywhere;field-sizing:content;min-height:calc(3lh + 22px)}
+.brm-pair .brm-feedback:empty {display:none}
+@supports not (field-sizing:content) {
+  @media (max-width:480px) { dialog.brm-pair textarea {min-height:calc(6lh + 22px)} }
+}
+dialog.brm-pair input::placeholder {color:var(--muted);opacity:1}
+dialog.brm-pair .btn {display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;margin:0;padding:9px 14px;font:inherit;font-weight:650;font-size:14px;line-height:1.35;white-space:normal;border-radius:10px;color:var(--ink);background:var(--bg);border:1px solid var(--pair-edge)}
+dialog.brm-pair .btn.brm-primary {background:#1e50ce;color:white;border-color:transparent;width:100%}
+dialog.brm-pair .btn.brm-forget {color:var(--pair-danger);background:transparent;border-color:transparent;padding-inline:4px}
+dialog.brm-pair .btn:hover {box-shadow:inset 0 0 0 1px currentColor}
+dialog.brm-pair :is(input,textarea,button):focus-visible {outline:2px solid var(--pair-accent);outline-offset:2px}
+.brm-pair .brm-actions,.brm-pair .brm-footer {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.brm-pair .brm-footer {justify-content:space-between;border-top:1px solid var(--line);margin-top:15px;padding-top:12px}
+@media(max-width:480px){
+  dialog.brm-pair .btn {width:100%}
+  dialog.brm-pair input {font-size:16px}
+  .brm-pair .brm-footer {flex-direction:column-reverse}
+}

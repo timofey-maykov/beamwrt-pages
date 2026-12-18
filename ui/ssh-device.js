@@ -53,17 +53,37 @@ export async function pairing(t,id){
   dialog.className="brm-pair";
   const h=document.createElement("h3"),help=document.createElement("p"),text=document.createElement("textarea");
   h.textContent=t("Ключ этого браузера","This browser’s key","此浏览器的密钥");
-  h.textContent+=" · "+label;
-  help.textContent=t("Добавьте открытый ключ в локальной LuCI в разделе «Система → Администрирование → SSH-ключи». Затем вставьте отпечаток роутера из раздела «Удалённое управление». Ключ даёт root-доступ к роутеру и действует вне профиля Beam WRT — в том числе при прямом SSH из локальной сети. Кнопка «Забыть ключ в этом браузере» удаляет только локальную запись; на роутере ключ остаётся действующим, пока вы не отзовёте его в локальной LuCI (Система → Удалённое управление → Доверенные браузеры).",
-    "Add the public key in local LuCI under System → Administration → SSH-Keys. Enter the router fingerprint from Remote Access. The key grants root access to the router and works outside the Beam WRT profile — including direct SSH from the local network. “Forget key in this browser” removes only the local record; the key stays valid on the router until you revoke it in local LuCI (System → Remote access → Trusted browsers).",
-    "在本地 LuCI 系统 → 管理权 → SSH 密钥中添加公钥，然后从远程管理复制路由器指纹。此密钥授予路由器 root 权限，也适用于 Beam WRT 个人资料之外，包括本地网络的直接 SSH。“在此浏览器中忘记密钥”只删除本地记录；在本地 LuCI（系统 → 远程管理 → 受信任的浏览器）撤销前，密钥在路由器上仍然有效。");
-  text.readOnly=true;text.value=pub;text.rows=4;
+  h.id="brm-title";h.tabIndex=-1;h.autofocus=true;
+  dialog.setAttribute("aria-labelledby",h.id);
+  function part(tag,cls,content){
+    const el=document.createElement(tag);
+    el.className=cls;
+    el.textContent=content;
+    return el;
+  }
+  const identity=part("span","brm-id",label);
+  const first=part("strong","brm-step",t("Добавьте открытый ключ в LuCI","Add the public key in LuCI","在 LuCI 中添加公钥"));
+  help.textContent=t("На роутере откройте «Система → Администрирование → SSH-ключи».","On the router, open System → Administration → SSH-Keys.","在路由器上打开系统 → 管理权 → SSH 密钥。");
+  const second=part("strong","brm-step",t("Сверьте отпечаток роутера","Verify the router fingerprint","核对路由器指纹"));
+  const pinHelp=part("p","",t("Вставьте отпечаток из локальной LuCI, раздел «Система → Удалённое управление».","Paste the fingerprint from local LuCI under System → Remote access.","粘贴本地 LuCI 系统 → 远程管理中的指纹。"));
+  const warning=part("aside","brm-warning","");
+  warning.append(part("strong","",t("Ключ даёт права root","This key grants root access","此密钥授予 root 权限")),
+    part("div","",t("Он работает и вне профиля Beam WRT, включая SSH по локальной сети. Удаление из браузера не отзывает доступ. Для отзыва откройте в LuCI «Система → Удалённое управление → Доверенные браузеры».",
+      "The key also works outside Beam WRT, including SSH over your LAN. Forgetting it here does not revoke access. In LuCI, use System → Remote access → Trusted browsers to revoke it.",
+      "此密钥也可在个人资料之外用于局域网 SSH。仅在浏览器中删除不会撤销权限。请在 LuCI 系统 → 远程管理 → 受信任的浏览器中撤销。")));
+  const feedback=part("div","brm-feedback","");
+  feedback.setAttribute("role","status");
+  text.readOnly=true;text.value=pub;text.rows=3;
+  text.setAttribute("aria-label",t("Открытый ключ","Public key","公钥"));
   const pin=document.createElement("input");pin.placeholder="SHA256:…";pin.value=key.pin;
   pin.setAttribute("aria-label",t("Отпечаток роутера","Router fingerprint","路由器指纹"));
   const save=document.createElement("button"),close=document.createElement("button"),copy=document.createElement("button");
   for(const b of [save,close,copy]){b.className="btn";b.type="button";}
   copy.textContent=t("Копировать ключ","Copy public key","复制公钥");
-  copy.onclick=async()=>{text.select();await navigator.clipboard.writeText(pub).catch(()=>{});};
+  copy.onclick=async()=>{
+    try{await navigator.clipboard.writeText(pub);feedback.textContent=t("Ключ скопирован","Key copied","密钥已复制");}
+    catch{text.focus();text.select();feedback.textContent=t("Скопируйте выделенный ключ вручную","Copy the selected key manually","请手动复制选中的密钥");}
+  };
   save.textContent=t("Подтвердить отпечаток","Confirm fingerprint","确认指纹");
   close.textContent=t("Закрыть","Close","关闭");
   close.onclick=()=>dialog.close();
@@ -83,7 +103,13 @@ export async function pairing(t,id){
     await store(id,{...key,pin:next});dialog.close();
   };
   pin.oninput=()=>pin.setCustomValidity("");
-  dialog.append(h,help,text,copy,pin,save,forget,close);
+  save.classList.add("brm-primary");
+  forget.classList.add("brm-forget");
+  const actions=part("div","brm-actions","");
+  actions.append(copy,feedback);
+  const footer=part("div","brm-footer","");
+  footer.append(forget,close);
+  dialog.append(h,identity,warning,first,help,text,actions,second,pinHelp,pin,save,footer);
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);dialog.showModal();
 }

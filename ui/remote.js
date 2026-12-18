@@ -15,10 +15,10 @@ const ORIGIN = "https://api.beamwrt.cc";
 const STATE = {
   online: ["Доступен", "Online", "在线", "#2e7d32"],
   busy: ["Идёт сеанс", "Session active", "有活动会话", "#1565c0"],
-  connecting: ["Подключение", "Connecting", "连接中", "#ef6c00"],
-  reconnecting: ["Восстановление", "Reconnecting", "重连中", "#ef6c00"],
-  offline: ["Не в сети", "Offline", "离线", "#607d8b"],
-  disabled: ["Выключено", "Disabled", "已禁用", "#607d8b"],
+  connecting: ["Подключение", "Connecting", "连接中", "#995000"],
+  reconnecting: ["Восстановление", "Reconnecting", "重连中", "#995000"],
+  offline: ["Не в сети", "Offline", "离线", "#486174"],
+  disabled: ["Выключено", "Disabled", "已禁用", "#486174"],
   revoked: ["Отозван", "Revoked", "已撤销", "#c62828"],
   error: ["Ошибка", "Error", "错误", "#c62828"],
 };
@@ -96,7 +96,7 @@ function sshConsole(t, device, session, key) {
   const head = document.createElement("div");
   head.className = "brm-console-head";
   const title = document.createElement("strong");
-  title.textContent = t("SSH-консоль", "SSH console", "SSH 控制台") + " · " + (device.model || device.id.slice(0, 6));
+  title.textContent = t("SSH-консоль", "SSH console", "SSH 控制台") + " · " + deviceName(device);
   const close = document.createElement("button");
   close.className = "btn"; close.type = "button";
   close.textContent = t("Закрыть", "Close", "关闭");
@@ -216,15 +216,45 @@ function luciConsole(t, device, session) {
   window.open(url, "_blank", "noopener,noreferrer");
 }
 
+function deviceName(d) {
+  return d.model === "xiaomi,be7000" ? "Xiaomi BE7000" : (d.model || d.id.slice(0, 6));
+}
+
+const EVENT_LABELS = {
+  connected: ["Роутер подключился", "Router connected", "路由器已连接"],
+  disconnected: ["Роутер отключился", "Router disconnected", "路由器已断开"],
+  revoked: ["Доступ отозван", "Access revoked", "访问权限已撤销"],
+  opened: ["Сеанс открыт", "Session opened", "会话已开启"],
+  ended: ["Сеанс завершён", "Session ended", "会话已结束"],
+  closed: ["Сеанс закрыт", "Session closed", "会话已关闭"],
+  error: ["Ошибка подключения", "Connection error", "连接错误"],
+  "confirm-required": ["Нужно подтверждение", "Confirmation required", "需要确认"],
+};
+const REASON_LABELS = {
+  user: ["по запросу пользователя", "by user", "用户请求"],
+  timeout: ["время истекло", "timed out", "超时"],
+  "server-restart": ["перезапуск сервера", "server restart", "服务器重启"],
+  "luci-disabled": ["LuCI отключена", "LuCI disabled", "LuCI 已禁用"],
+  revoked: EVENT_LABELS.revoked,
+};
+
+function eventDescription(t, e) {
+  const label = (dict, value) => Object.hasOwn(dict, value) ? t(...dict[value]) : value;
+  const kind = e.kind === "ssh" ? "SSH" : e.kind === "luci" ? "LuCI" : e.kind;
+  const redundant = e.result === e.reason || (e.result === "revoked" && ["revoke","disconnect"].includes(e.reason));
+  return [kind, label(EVENT_LABELS, e.result), redundant ? null : label(REASON_LABELS, e.reason)].filter(Boolean).join(" · ");
+}
+
 // Sessions & history: active sessions (with per-session end) and connection
 // history for one device (TZ 6 card actions).
 function showSessions(t, device) {
-  const overlay = document.createElement("div");
-  overlay.className = "brm-console";
+  const locale = t("ru-RU", "en-GB", "zh-CN");
+  const overlay = document.createElement("dialog");
+  overlay.className = "brm-history";
   const head = document.createElement("div");
-  head.className = "brm-console-head";
+  head.className = "brm-history-head";
   const title = document.createElement("strong");
-  title.textContent = t("Сеансы и история", "Sessions & history", "会话与历史") + " · " + (device.model || device.id.slice(0, 6));
+  title.textContent = t("Сеансы и история", "Sessions & history", "会话与历史") + " · " + deviceName(device);
   const close = document.createElement("button");
   close.className = "btn"; close.type = "button";
   close.textContent = t("Закрыть", "Close", "关闭");
@@ -233,7 +263,10 @@ function showSessions(t, device) {
   body.className = "brm-sess-body";
   overlay.append(head, body);
   document.body.append(overlay);
-  close.onclick = () => overlay.remove();
+  overlay.setAttribute("aria-label", title.textContent);
+  overlay.onclose = () => overlay.remove();
+  close.onclick = () => { overlay.close(); overlay.remove(); };
+  overlay.showModal();
 
   const line = (text) => {
     const p = document.createElement("div");
@@ -278,8 +311,8 @@ function showSessions(t, device) {
       const label = document.createElement("span");
       label.textContent =
         (sess.kind === "ssh" ? "SSH" : "LuCI") + " · " +
-        t("открыт ", "opened ", "开启时间 ") + new Date(sess.opened * 1000).toLocaleString() +
-        " · " + t("до ", "until ", "至 ") + new Date(sess.expires * 1000).toLocaleTimeString();
+        t("открыт ", "opened ", "开启时间 ") + new Date(sess.opened * 1000).toLocaleString(locale) +
+        " · " + t("до ", "until ", "至 ") + new Date(sess.expires * 1000).toLocaleTimeString(locale);
       const killBtn = document.createElement("button");
       killBtn.className = "btn"; killBtn.type = "button";
       killBtn.textContent = t("Завершить", "End", "终止");
@@ -298,32 +331,26 @@ function showSessions(t, device) {
     const events = h?.status === 200 && Array.isArray(h.events) ? h.events : null;
     if (!events) unavailable(t("Не удалось загрузить историю.", "Could not load history.", "历史记录加载失败。"));
     else if (!events.length) body.append(line(t("История пуста", "No history", "无历史")));
-    for (const e of (events || []).slice(0, 30))
-      body.append(line(
-        new Date(e.ts * 1000).toLocaleString() + " · " + (e.kind || "—") + " · " + (e.result || "") +
-        (e.reason ? " · " + e.reason : ""),
-      ));
+    for (const e of (events || []).slice(0, 30)) {
+      const row = line("");
+      row.classList.add("brm-event");
+      const stamp = document.createElement("time");
+      stamp.textContent = new Date(e.ts * 1000).toLocaleString(locale);
+      const description = document.createElement("span");
+      description.textContent = eventDescription(t, e);
+      row.append(description, stamp);
+      body.append(row);
+    }
   }
   load();
 }
 
 // --- panel -------------------------------------------------------------------
 
-export function remotePanel(root, t, route) {
+export function remotePanel(slots, t) {
   if (location.hostname !== "beamwrt.cc") return;
-  const box = document.createElement("section");
-  box.className = "profiles remote";
-  box.hidden = true;
-  root.prepend(box);
-  const title = document.createElement("h2");
-  title.textContent = t("Удалённое управление", "Remote access", "远程管理");
-  box.append(title);
-  const note = document.createElement("p");
-  note.role = "status";
-  box.append(note);
-  const rows = document.createElement("div");
-  box.append(rows);
-
+  const mounted = () => [...slots.values()].some(slot => slot.isConnected);
+  let generation = 0;
   function button(parent, label, fn, danger) {
     const b = document.createElement("button");
     b.className = "btn" + (danger ? " danger" : "");
@@ -344,22 +371,20 @@ export function remotePanel(root, t, route) {
   }
 
   async function refresh() {
-    note.textContent = t("Проверяем состояние…", "Checking status…", "正在检查状态…");
-    rows.replaceChildren();
+    const current = ++generation;
     const r = await call("status", {}).catch(() => null);
-    if (!box.isConnected) return;
-    if (r?.status !== 200 || !Array.isArray(r.devices)) {
-      box.remove();
-      return;
+    if (!mounted() || current !== generation) return;
+    const devices = new Map();
+    if (r?.status === 200 && Array.isArray(r.devices))
+      for (const d of r.devices) if (d.id) devices.set(d.id, d);
+    for (const [id, slot] of slots) {
+      const device = devices.get(id);
+      const snapshot = JSON.stringify(device);
+      if (slot.snapshot === snapshot) continue;
+      slot.snapshot = snapshot;
+      slot.replaceChildren();
+      if (device) slot.append(card(device));
     }
-    box.hidden = false;
-    const devices = r.devices.filter((d) => d.id);
-    if (!devices.length) {
-      note.textContent = t("Нет привязанных роутеров", "No linked routers", "没有关联的路由器");
-      return;
-    }
-    note.textContent = "";
-    for (const d of devices) rows.append(card(d));
   }
 
   function card(d) {
@@ -368,20 +393,22 @@ export function remotePanel(root, t, route) {
     const head = document.createElement("div");
     head.className = "brm-card-head";
     const name = document.createElement("strong");
-    name.textContent = d.model === "xiaomi,be7000" ? "Xiaomi BE7000" : (d.model || d.id.slice(0, 6));
-    head.append(name, badge(d.state));
+    name.textContent = t("Удалённое управление", "Remote access", "远程管理");
+    const state = d.enabled === false && d.state !== "revoked" ? "disabled" : d.state;
+    const ready = d.enabled === true && !d.stale && ["online", "busy"].includes(state);
+    head.append(name, badge(state));
     const perm = [];
     if (d.permissions?.luci) perm.push(d.luci_available ? "LuCI" : t("LuCI (недоступна)", "LuCI (unavailable)", "LuCI（不可用）"));
     if (d.permissions?.ssh) perm.push("SSH");
     const sub = document.createElement("div");
     sub.className = "brm-sub";
-    sub.textContent = "Beam WRT " + (d.version || "?") + " · " +
-      t("разрешено: ", "allowed: ", "允许：") + (perm.length ? perm.join(", ") : t("нет", "none", "无")) + " · " +
+    sub.textContent =
+      t("Разрешения в LuCI · ", "LuCI permissions · ", "允许：") + (perm.length ? perm.join(", ") : t("нет", "none", "无")) + " · " +
       t("сеансов: ", "sessions: ", "会话：") + (d.active_sessions || 0);
     const meta = document.createElement("div");
     meta.className = "brm-sub";
-    meta.textContent = t("Подключён: ", "Last connected: ", "最后连接：") +
-      (d.last_connected ? new Date(d.last_connected * 1000).toLocaleString() : t("никогда", "never", "从未")) +
+    meta.textContent = t("Последнее подключение: ", "Last connected: ", "最后连接：") +
+      (d.last_connected ? new Date(d.last_connected * 1000).toLocaleString(t("ru-RU","en-GB","zh-CN")) : t("никогда", "never", "从未")) +
       (d.last_error ? " · " + t("ошибка: ", "error: ", "错误：") + d.last_error : "");
     if (d.stale)
       meta.textContent += " · " + t(
@@ -390,21 +417,23 @@ export function remotePanel(root, t, route) {
         "与路由器的连接未确认——显示最后联系时间。");
     const actions = document.createElement("div");
     actions.className = "brm-actions";
-    if (d.luci_available)
+    if (ready && d.permissions?.luci && d.luci_available)
       button(actions, t("Открыть LuCI (защищённо)", "Open LuCI (protected)", "打开 LuCI（受保护）"), () => import("./luci-e2e.js").then((m) => m.openLuciE2E(t, d)));
-    button(actions, t("Открыть SSH-консоль", "Open SSH console", "打开 SSH 控制台"), () => start(d, "ssh"));
+    if (ready && d.permissions?.ssh) button(actions, t("Открыть SSH-консоль", "Open SSH console", "打开 SSH 控制台"), () => start(d, "ssh"));
     button(actions,t("SSH-ключ браузера","Browser SSH key","浏览器 SSH 密钥"),()=>configure(d));
     button(actions, t("Сеансы и история", "Sessions & history", "会话与历史"), () => showSessions(t, d));
-    button(actions, t("Завершить все сеансы", "End all sessions", "终止所有会话"), () => endAll(d), true);
-    button(actions, t("Отключить удалённый доступ", "Disconnect remote access", "断开远程访问"), () => disconnect(d), true);
-    const luciOff = document.createElement("div");
-    luciOff.className = "brm-sub";
-    luciOff.textContent = t(
-      "Удалённая LuCI временно недоступна: канал проходит через сервер Beam WRT, который может видеть её содержимое. Открывайте LuCI в локальной сети роутера. SSH-консоль работает: её ключ и сессия шифруются между вашим браузером и роутером.",
-      "Remote LuCI is temporarily unavailable: the channel goes through the Beam WRT server, which could read its contents. Open LuCI on the router’s local network. The SSH console works: its key and session are encrypted between your browser and the router.",
-      "远程 LuCI 暂时不可用：通道经过可能读取内容的 Beam WRT 服务器。请在路由器的本地网络中打开 LuCI。SSH 控制台仍可使用：密钥和会话在浏览器与路由器之间加密。");
+    if (d.active_sessions > 0) button(actions, t("Завершить все сеансы", "End all sessions", "终止所有会话"), () => endAll(d), true);
+    if (d.enabled && !["disabled","revoked"].includes(state)) button(actions, t("Отключить удалённый доступ", "Disconnect remote access", "断开远程访问"), () => disconnect(d), true);
     el.append(head, sub, meta, actions);
-    if (!d.luci_available) el.append(luciOff);
+    if (!ready || !d.luci_available || !d.permissions?.luci) {
+      const hint = document.createElement("div");
+      hint.className = "brm-sub brm-note";
+      hint.textContent = !ready
+        ? t("Удалённое подключение недоступно. Проверьте состояние роутера в локальной LuCI.",
+            "Remote connection unavailable. Check the router in local LuCI.", "无法远程连接。请在本地 LuCI 检查路由器状态。")
+        : t("LuCI доступна только в локальной сети роутера.", "Use LuCI on the router’s local network.", "请在路由器的本地网络中使用 LuCI。");
+      el.append(hint);
+    }
     return el;
   }
 
@@ -442,8 +471,10 @@ export function remotePanel(root, t, route) {
     refresh();
   }
 
-  let timer;
-  const poll = () => { refresh(); timer = setTimeout(poll, 15000); };
+  async function poll() {
+    if (!mounted()) return;
+    await refresh();
+    if (mounted()) setTimeout(poll, 15000);
+  }
   poll();
-  box.addEventListener("DOMNodeRemoved", () => clearTimeout(timer));
 }

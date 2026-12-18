@@ -31,7 +31,7 @@ export function capturePair() {
   } catch {}
 }
 let working;
-export function devicePanel(root, t, route) {
+export function devicePanel(root, t, route, renderRemote) {
   if (location.hostname !== "beamwrt.cc") return;
   let pending;
   try {
@@ -148,6 +148,7 @@ export function devicePanel(root, t, route) {
           " · In LuCI open System → Beam WRT and select Link to profile",
           " · 在 LuCI 系统 → Beam WRT 中关联设备",
         );
+      const slots = new Map();
       for (const r of data.devices) {
         const line = document.createElement("article");
         line.className = "panel";
@@ -206,7 +207,13 @@ export function devicePanel(root, t, route) {
             launch("SSH", "https://" + r.dns + ":9443/");
           line.append(panel);
         }
-        button(line, t("Отвязать", "Unlink", "取消关联"), () => {
+        const controls = document.createElement("div");
+        slots.set(r.id, controls);
+        line.append(controls);
+        const footer = document.createElement("div");
+        footer.className = "paired-footer";
+        line.append(footer);
+        button(footer, t("Отвязать", "Unlink", "取消关联"), () => {
           if (
             confirm(
               t(
@@ -219,6 +226,7 @@ export function devicePanel(root, t, route) {
             update("remove", r.id);
         });
       }
+      if (slots.size) renderRemote?.(slots, t);
     } catch {
       note.textContent = t(
         "Нет связи с профилем",
