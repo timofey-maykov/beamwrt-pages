@@ -1,0 +1,748 @@
+header #inbox-open {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 38px;
+  padding: 0;
+  flex: none;
+}
+#inbox-open output:not([hidden]),
+.ib-list b {
+  position: absolute;
+  right: 0;
+  top: 0;
+  border-radius: 1em;
+  background: #2257dc;
+  color: white;
+  font:
+    700 11px/18px M,
+    sans-serif;
+  min-width: 18px;
+  text-align: center;
+}
+#beam-inbox {
+  --paper: white;
+  --wash: #f2f5fa;
+  --accent: #224fdf;
+  color: inherit;
+  background: var(--paper);
+  width: min(940px, 96vw);
+  height: min(710px, 90dvh);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 28px 100px #08132335;
+  text-align: left;
+  overflow: hidden;
+  font-size: 15px;
+}
+.dark #beam-inbox {
+  --paper: #151b27;
+  --wash: #202a3c;
+  --accent: #a6c6ff;
+}
+#beam-inbox[open] {
+  display: flex;
+  flex-direction: column;
+}
+#beam-inbox::backdrop {
+  background: #07142670;
+  backdrop-filter: blur(6px);
+}
+#beam-inbox :is(h2, h3, p) {
+  margin: 0;
+  font-size: inherit;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+#beam-inbox :is(h2, h3) {
+  font-size: 20px;
+}
+#beam-inbox :is(small, p) {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+#beam-inbox :is(input, textarea, select) {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  width: 100%;
+  padding: 11px;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  min-width: 0;
+}
+#beam-inbox button,
+.ib-entry {
+  border-radius: 10px;
+  background: var(--wash);
+  padding: 10px 12px;
+  color: inherit;
+  font:
+    650 13px/1.3 M,
+    sans-serif;
+  border: none;
+  cursor: pointer;
+}
+#beam-inbox button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#beam-inbox .ib-primary,
+.ib-entry {
+  color: white;
+  background: #2055dd;
+}
+#beam-inbox .ib-x {
+  font-size: 24px;
+  line-height: 22px;
+}
+#beam-inbox button:disabled {
+  opacity: 0.55;
+}
+.ib-entry {
+  display: block;
+  margin: 14px auto 4px;
+}
+.ib-head,
+.ib-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ib-row strong {
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.ib-head {
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.ib-error:not(:empty) {
+  padding: 10px 20px;
+  color: var(--accent);
+}
+.ib-main {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+.ib-auth {
+  padding: 24px;
+  overflow: auto;
+  margin: auto;
+  width: min(100%, 440px);
+}
+.ib-side,
+.ib-pane,
+.ib-auth form,
+.ib-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+}
+.ib-side {
+  padding: 14px;
+  border-right: 1px solid var(--line);
+}
+.ib-pane {
+  padding: 20px;
+  overflow: auto;
+}
+.ib-list,
+.ib-log {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+#beam-inbox .ib-list button {
+  width: 100%;
+  display: grid;
+  text-align: left;
+  position: relative;
+  gap: 4px;
+  padding: 13px 22px 13px 10px;
+  background: none;
+}
+#beam-inbox .ib-list .ib-selected {
+  background: var(--wash);
+}
+.ib-list b {
+  right: 5px;
+  top: 10px;
+}
+.ib-list :is(strong, span, small) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ib-list span {
+  color: var(--muted);
+  font-weight: 500;
+}
+.ib-empty {
+  margin: auto !important;
+}
+.ib-log {
+  padding: 0 6px;
+  min-height: 105px;
+}
+.ib-mine,
+.ib-theirs {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 85%;
+  width: fit-content;
+  padding: 10px 14px;
+  margin: 10px 0;
+  border-radius: 16px 16px 16px 3px;
+  background: var(--wash);
+  line-height: 1.5;
+}
+.ib-mine {
+  background: #2055d8;
+  color: white;
+  margin-left: auto;
+  border-radius: 16px 16px 3px;
+}
+#beam-inbox .ib-log small {
+  display: block;
+  color: inherit;
+  opacity: 0.8;
+  font-size: 11px;
+  text-align: right;
+  margin-top: 5px;
+}
+.ib-compose {
+  flex: none;
+}
+.ib-compose small {
+  line-height: 1.4;
+}
+.ib-compose textarea {
+  max-height: 28dvh;
+}
+@media (max-width: 700px) {
+  #beam-inbox {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .ib-main {
+    grid-template-columns: 100%;
+  }
+  .ib-pane {
+    padding: 12px;
+  }
+  .ib-main:not(.ib-open) .ib-pane,
+  .ib-open .ib-side {
+    display: none;
+  }
+  .ib-side {
+    border: 0;
+  }
+  #beam-inbox .ib-row button {
+    padding: 9px;
+  }
+  #beam-inbox :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  header .tools:has(#inbox-open) button:not(#account) {
+    width: 31px;
+    padding-inline: 4px;
+  }
+}
+header #inbox-open[hidden] {
+  display: none;
+}
+#beam-inbox[open] {
+  margin: auto;
+}
+.ib-main {
+  grid-template-rows: minmax(0, 1fr);
+}
+#beam-inbox .ib-list button {
+  justify-items: stretch;
+  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr);
+}
+#beam-inbox .ib-list button > * {
+  text-align: left;
+}
+#beam-inbox .ib-head .ib-x {
+  flex: none;
+}
+.ib-proof summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 14px;
+}
+.ib-proof small {
+  display: block;
+  margin: 8px 0;
+}
+.ib-confirmed {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--wash);
+  line-height: 1.45;
+}
+.ib-pane > small:empty {
+  display: none;
+}
+.ib-pane > .ib-row > button {
+  flex: none;
+}
+.ib-log:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .ib-pane > .ib-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .ib-pane > .ib-row > button:last-child {
+    justify-self: end;
+  }
+  .ib-pane > .ib-row > strong {
+    grid-column: 1/-1;
+    grid-row: 2;
+    font-size: 17px;
+  }
+  #beam-inbox .ib-back {
+    white-space: nowrap;
+  }
+  .ib-pane {
+    gap: 8px;
+  }
+  .ib-confirmed {
+    font-size: 12px;
+  }
+  .ib-side {
+    gap: 8px;
+  }
+  .ib-compose {
+    gap: 8px;
+  }
+}
+#beam-inbox .ib-list button > b {
+  text-align: center;
+  color: white;
+  padding-inline: 4px;
+}
+#beam-inbox .ib-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  flex: none;
+  scrollbar-width: thin;
+}
+#beam-inbox .ib-tools button {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 30px;
+  border-radius: 7px;
+  flex: 1;
+  background: none;
+  font-size: 15px;
+}
+#beam-inbox .ib-tools button:hover,
+#beam-inbox .ib-tools button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--accent);
+}
+#beam-inbox .ib-tools .ib-clip {
+  background: var(--wash);
+  color: var(--accent);
+}
+.ib-i-tool {
+  font-style: italic !important;
+}
+.ib-u-tool {
+  text-decoration: underline;
+}
+.ib-s-tool {
+  text-decoration: line-through;
+}
+.ib-tray:empty,
+.ib-compose input[hidden],
+.ib-preview[hidden] {
+  display: none !important;
+}
+.ib-compose {
+  gap: 6px;
+}
+.ib-compose textarea {
+  min-height: 56px;
+}
+.ib-dropping {
+  outline: 2px dashed var(--accent);
+  outline-offset: 5px;
+}
+.ib-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 16dvh;
+  overflow: auto;
+}
+.ib-chip,
+.ib-reference,
+.ib-preview {
+  border-radius: 8px;
+  background: var(--wash);
+  font-size: 13px;
+  padding: 5px 10px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ib-reference,
+.ib-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+}
+.ib-reference {
+  width: 100%;
+  border-left: 3px solid var(--accent);
+}
+.ib-tray span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#beam-inbox .ib-tray button {
+  font-size: 19px;
+  padding: 0 6px;
+}
+.ib-preview {
+  overflow: auto;
+  max-height: 18dvh;
+}
+.ib-bb {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.ib-bb a {
+  color: inherit;
+  text-decoration: underline;
+}
+.ib-bb summary {
+  cursor: pointer;
+  color: inherit;
+}
+.ib-bb blockquote,
+.ib-bb pre,
+.ib-bb details {
+  white-space: pre-wrap;
+  border-radius: 8px;
+  background: #0001;
+  margin: 5px 0;
+  padding: 8px;
+  max-width: 100%;
+  overflow: auto;
+}
+.ib-bb blockquote {
+  border-left: 3px solid currentColor;
+}
+.ib-bb cite {
+  display: block;
+  font-weight: 700;
+}
+.ib-bb pre {
+  font-size: 13px;
+  user-select: text;
+}
+.ib-bb ul,
+.ib-bb ol {
+  padding-left: 22px;
+  margin: 4px 0;
+}
+#beam-inbox .ib-log .ib-file,
+#beam-inbox .ib-log .ib-original {
+  display: block;
+  text-align: left;
+  padding: 7px 10px;
+  max-width: 100%;
+  background: #0002;
+  color: inherit;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+#beam-inbox .ib-log .ib-original {
+  border-left: 3px solid currentColor;
+  white-space: pre-wrap;
+  max-height: 60px;
+  overflow: hidden;
+}
+#beam-inbox .ib-log .ib-answer {
+  font-size: 12px;
+  color: inherit;
+  background: none;
+  padding: 5px 4px 1px 0;
+  opacity: 0.85;
+}
+#beam-inbox .ib-log small {
+  float: right;
+  margin: 6px 0 0 10px;
+}
+.ib-mine:after,
+.ib-theirs:after {
+  display: block;
+  content: "";
+  clear: both;
+}
+.ib-mine,
+.ib-theirs {
+  white-space: normal;
+  min-width: 125px;
+}
+.ib-focus {
+  outline: 2px solid #f59e0b;
+  outline-offset: 2px;
+}
+#beam-inbox .ib-new {
+  align-self: center;
+  color: var(--accent);
+  position: relative;
+}
+.ib-picture[open] {
+  background: var(--panel);
+  color: inherit;
+  padding: 18px;
+  max-height: 94dvh;
+  width: fit-content;
+  max-width: 94vw;
+  margin: auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ib-picture img {
+  max-height: 72dvh;
+  object-fit: contain;
+  display: block;
+  width: auto;
+  max-width: 100%;
+}
+.ib-picture a {
+  display: inline-block;
+  margin-top: 10px;
+}
+.ib-picture button {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  font-size: 24px;
+  background: #151c2b;
+  color: white;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+@media (max-width: 480px) {
+  #beam-inbox .ib-tools button {
+    min-width: 26px;
+  }
+  .ib-compose textarea {
+    height: 68px;
+  }
+  .ib-mine,
+  .ib-theirs {
+    max-width: 92%;
+  }
+}
+#beam-inbox .ib-tools button[aria-expanded="true"] {
+  background: var(--wash);
+  color: var(--accent);
+}
+#beam-inbox .ib-emojis:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(36px, 1fr));
+  padding: 5px;
+  background: var(--wash);
+  border-radius: 12px;
+  max-height: min(150px, 23dvh);
+  overflow: auto;
+}
+#beam-inbox .ib-emojis button {
+  padding: 0;
+  font-size: 22px;
+  height: 37px;
+}
+#beam-inbox .ib-emojis button:hover {
+  background: var(--paper);
+}
+#beam-inbox .ib-log .ib-edit {
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  padding: 1px 7px;
+}
+#beam-inbox .ib-log :is(.ib-answer, .ib-edit):hover {
+  text-decoration: underline;
+}
+#beam-inbox .ib-editor {
+  width: min(94vw, 560px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: inherit;
+  padding: 16px;
+  max-height: 90dvh;
+}
+.ib-editor::backdrop {
+  background: #050e2370;
+}
+@media (max-width: 420px) {
+  #beam-inbox .ib-tools button {
+    min-width: 22px;
+  }
+}
+.ib-settings:not([hidden]) {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: inherit;
+  border-radius: 10px;
+  background: var(--wash);
+}
+.ib-toast {
+  position: fixed;
+  right: 22px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #172237;
+  color: #fff;
+  border: 1px solid #415370;
+  box-shadow: 0 10px 32px #07112633;
+  border-radius: 16px;
+  padding: 5px;
+  max-width: calc(100vw - 24px);
+}
+:is(#beam-inbox, body) .ib-toast button {
+  background: none;
+  color: inherit;
+  padding: 10px 12px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 15px/1.4 system-ui;
+  border: 0;
+  cursor: pointer;
+  border-radius: 11px;
+}
+:is(#beam-inbox, body) .ib-toast button:last-child {
+  font-size: 21px;
+  color: #c2d2ef;
+  padding: 4px 11px;
+}
+:is(#beam-inbox, body) .ib-toast button:hover {
+  background: #ffffff15;
+}
+.ib-toast svg {
+  color: #91caff;
+}
+@media (max-width: 700px) {
+  .ib-toast {
+    top: calc(12px + env(safe-area-inset-top));
+    right: 12px;
+    bottom: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ib-toast {
+    animation: ib-arrive 0.18s ease-out;
+  }
+  @keyframes ib-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+:is(#beam-inbox, body) .ib-toast button:first-child {
+  min-width: 0;
+  text-align: left;
+  flex: 1;
+}
+.ib-toast {
+  width: min(355px, calc(100vw - 24px));
+}
+.ib-toast span {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.ib-toast svg {
+  flex: none;
+}
+.ib-toast strong {
+  color: #baddff;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(#beam-inbox, body) .ib-toast small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: #f4f7fe;
+  font: 400 14px/1.45 system-ui;
+}
+#beam-inbox .ib-list .ib-person {
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 10px;
+}
+#beam-inbox .ib-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  align-self: center;
+  grid-row: 1 / span 3;
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--accent);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  font-weight: 700;
+}
+.ib-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ib-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}

@@ -1,3 +1,4 @@
+import {openInbox} from "./inbox.js";
 import {translator} from "./translation.js";
 
 const element = (name, text, cls) => {
@@ -77,6 +78,11 @@ export function showAuthor(data,t) {
     ];
     d.append(element("p",details.join(" · ")));
     if(data.joined)d.append(element("p",t("Регистрация","Joined","注册")+" "+new Date(data.joined*1000).toLocaleDateString(document.documentElement.lang,{timeZone:"UTC"})));
+  }
+  const account=document.querySelector("#account");
+  if(account?.title?.startsWith("@") && account.title!=="@"+data.handle){
+    const write=element("button",t("Написать сообщение","Send message","发私信"),"ib-entry");
+    write.type="button";write.onclick=()=>{d.close();openInbox(t,data.handle)};d.append(write);
   }
   const values = {};
   for (const [key,label] of fields(t)) {

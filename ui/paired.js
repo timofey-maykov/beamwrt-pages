@@ -171,13 +171,6 @@ export function devicePanel(root, t, route) {
           a.textContent=(r.appliedFixes?t("Доступные исправления","Available fixes","可用修复"):t("Установщик исправлений","Fix manager","修复管理器"))+" · "+applicable(r).length;
           line.append(a);
         }
-        if(data.handle!=="itnitro") {
-          button(line, r.recovery ? t("Отключить восстановление","Disable recovery","关闭恢复") :
-            t("Разрешить восстановление через роутер","Enable router recovery","启用路由器恢复"),()=>{
-              if (r.recovery || confirm(t("Администратор этого роутера сможет войти в ваш профиль по коду из LuCI. Включайте только на личном роутере, перед продажей отвяжите его. Разрешить?","An administrator of this router can access your profile using a LuCI code. Only enable this on your own router. Unlink before selling. Allow?","路由器管理员可以通过 LuCI 验证码访问你的个人资料。仅限自用设备，出售前请解绑。允许吗？")))
-                update(r.recovery?"recovery-off":"recovery-on",r.id);
-            });
-        }
         rows.append(line);
         button(line, t("Отвязать", "Unlink", "取消关联"), () => {
           if (

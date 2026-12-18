@@ -1,3 +1,4 @@
+import {openInbox} from "./inbox.js";
 import { siteRoot } from "./site-path.js";
 import { passwordPanel } from "./password.js";
 import {post} from "./member.js";
@@ -64,31 +65,10 @@ export function signIn(t) {
   d.addEventListener("close", () => d.remove(), { once: true });
   passwordPanel(box,t,post);
   box.prepend(box.querySelector(".password-box"));
-  const recovery=document.createElement("details");
-  const summary=document.createElement("summary");
-  summary.textContent=t("Восстановить через роутер","Recover via router","通过路由器恢复");
-  const help=document.createElement("p");
-  help.textContent=t("Если заранее разрешили восстановление в разделе Роутеры, откройте LuCI → Система → Beam WRT → Восстановление доступа к профилю и получите одноразовый код. После входа добавьте почту и пароль в течение 30 минут.","If enabled under Routers, get a code in LuCI → System → Beam WRT → Recover profile access. Add an email and password within 30 minutes.","若已在路由器页面启用，请前往 LuCI → 系统 → Beam WRT → 恢复账户访问 获取验证码。请在 30 分钟内添加邮箱和密码。");
-  const code=document.createElement("input");
-  code.autocomplete="off";code.spellcheck=false;code.maxLength=40;
-  code.placeholder=t("Код из LuCI","LuCI code","LuCI 验证码");
-  code.setAttribute("aria-label",code.placeholder);
-  const submit=document.createElement("button");
-  submit.type="button";submit.textContent=t("Войти по коду","Use code","使用验证码");
-  const error=document.createElement("p");error.role="status";
-  submit.onclick=async()=>{
-    submit.disabled=true;
-    try {
-      const value=code.value.replace(/[- ]/g,"").toLowerCase();
-      if (!/^[a-f0-9]{32}$/.test(value)) throw Error();
-      const res=await fetch("https://api.beamwrt.cc/site/devices",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"recover",code:value}),signal:AbortSignal.timeout(12000)});
-      if(!res.ok || !(await res.json()).ok) throw Error();
-      code.value="";d.close();location.hash="community/profile";location.reload();
-    }catch{
-      error.textContent=t("Войти не удалось. Проверьте подключение и получите новый код.","Sign-in failed. Check your connection and get a new code.","登录失败，请检查网络并获取新验证码。");
-    }finally{submit.disabled=false}
-  };
-  recovery.append(summary,help,code,submit,error);
-  box.append(recovery);
+  const helpdesk=document.createElement("button");
+  helpdesk.className="ib-entry";helpdesk.type="button";
+  helpdesk.textContent=t("Не получается войти? Написать в поддержку","Can't sign in? Contact support","无法登录？联系支持");
+  helpdesk.onclick=()=>{d.close();openInbox(t)};
+  box.append(helpdesk);
   d.showModal();
 }

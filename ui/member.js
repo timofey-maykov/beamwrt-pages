@@ -1,3 +1,4 @@
+import {ceremony} from "./key-login.js";
 import {sessionChanged} from "./social.js";
 const endpoint = "https://api.beamwrt.cc/site/member";
 export async function post(payload) {
@@ -31,14 +32,7 @@ export function memberPanel(el, t, handle) {
     try {
       if (action === "logout") await post({ action });
       else {
-        const register = action === "register",
-          pk = window.PublicKeyCredential;
-        if (
-          !pk?.parseCreationOptionsFromJSON ||
-          !pk.parseRequestOptionsFromJSON ||
-          !pk.prototype.toJSON
-        )
-          throw Error("unsupported");
+        const register = action==="register";
         const opt = await post({
           action: "start",
           register,
@@ -46,14 +40,8 @@ export function memberPanel(el, t, handle) {
             ? form.querySelector("input").value.trim()
             : undefined,
         });
-        const response = register
-          ? await navigator.credentials.create({
-              publicKey: pk.parseCreationOptionsFromJSON(opt),
-            })
-          : await navigator.credentials.get({
-              publicKey: pk.parseRequestOptionsFromJSON(opt),
-            });
-        await post({ action: "finish", response: response.toJSON() });
+        const response=await ceremony(opt,register);
+        await post({action:"finish",response});
       }
       sessionChanged();
     } catch (e) {

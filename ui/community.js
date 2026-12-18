@@ -1,3 +1,4 @@
+import {keyPanel} from "./profile-keys.js";
 import {translator} from "./translation.js";
 import {patchList,liveUpdates} from "./forum-live.js";
 import {modal,reputation} from "./moderation.js";
@@ -963,6 +964,7 @@ export async function community(
           memberBox.append(settings);
         }
       } else if (!isAdmin && username) memberPanel(memberBox, t, username);
+      if(profile && settings!==memberBox && (isAdmin||username))keyPanel(settings,t,isAdmin?"itnitro":username,post);
       socialPanel(settings, t, username, isAdmin, info);
       if (profile && username && !isAdmin && username !== "itnitro") {
         const box = document.createElement("div");

@@ -1,3 +1,4 @@
+import {setupSound} from "./inbox-notice.js";
 import { voterId } from "./forum-read.js";
 
 export function badge(count,t) {
@@ -51,6 +52,15 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   <div class="alert-content"><small role="status"></small>
   <div data-prefs hidden><strong>${t("Когда уведомлять","Notify me about","通知类型")}</strong>
   ${Object.entries(labels).map(([id,label])=>'<label><input type="checkbox" name="'+id+'">'+label+'</label>').join("")}
+  <strong>${t("Личные сообщения и поддержка","Direct messages and support","私信与支持")}</strong>
+  <label><input type="checkbox" data-inbox-sound> ${t("Звук сообщений в этом браузере","Message sound in this browser","此浏览器中的消息提示音")}</label>
+  <button type="button" class="btn" data-inbox-demo>${t("Прослушать","Preview sound","试听")}</button>
+  <small data-inbox-status role="note"></small>
+  <label><input type="checkbox" name="inboxPush"> ${t("Push о новых сообщениях","Push for new messages","新消息推送")}</label>
+  <label><input type="checkbox" data-inbox-preview disabled> ${t("Показывать отправителя и текст в push на этом устройстве","Show sender and text in push on this device","在此设备的推送中显示发件人和内容")}</label>
+  <small>${t("Сначала включите push в этом браузере. Текст может быть виден на заблокированном экране.","Enable push in this browser first. Text may appear on the lock screen.","请先开启浏览器推送。锁屏上可能显示消息内容。")}</small>
+  <label><input type="checkbox" name="inboxMail"> ${t("Письма о новых сообщениях","Email for new messages","新消息邮件")}</label>
+  <small>${t("Письма приходят только о непрочитанных сообщениях. Имя и текст в письме скрыты.","Emails cover unread messages only and omit the sender and text.","邮件只提醒未读消息，不显示发件人和内容。")}</small>
   <strong>${t("Исправления для привязанных роутеров","Fixes for linked routers","已关联路由器的修复")}</strong>
   <label><input type="checkbox" name="fixPush"> ${t("Push об исправлениях","Push notifications for fixes","修复推送")}</label>
   <label><input type="checkbox" name="fixMail"> ${t("Письма об исправлениях","Email notifications for fixes","修复邮件")}</label>
@@ -66,7 +76,8 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   parent.append(panel);
   const $=s=>panel.querySelector(s), status=$("[role=status]"), push=$("[data-push]"), prefs=$("[data-prefs]"), items=$("[data-items]"), seen=$("[data-seen]"), more=$("[data-more-alerts]");
   const showMail=mailPanel($("[data-email-panel]"),{api,t,lang});
-  const checks=[...prefs.querySelectorAll("input")];
+  setupSound(panel,t,signal);
+  const checks=[...prefs.querySelectorAll("input[name]")];
   const url=item=>"#community/"+item.kind+"/"+(item.topic||item.id)+(item.rid?"/0/"+item.rid:"");
   const supported="Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
   let active=false, newest=0, last=0, loading=false;
@@ -83,6 +94,20 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
       })]);
     }finally{clearTimeout(timer)}
   }
+  const preview=$("[data-inbox-preview]");
+  preview.onchange=async e=>{
+    e.stopPropagation();
+    const value=preview.checked;
+    preview.disabled=push.disabled=true;
+    try{
+      const sub=await waitFor((await waitFor(navigator.serviceWorker.ready)).pushManager.getSubscription());
+      if(!sub)throw Error();
+      const saved=await api({action:"forumPush",sub,lang,inboxPreview:value});
+      if(!saved.active||saved.inboxPreview!==value)throw Error();
+      status.textContent=t("Настройки сохранены","Settings saved","设置已保存");
+    }catch{preview.checked=!value;status.textContent=error}
+    finally{preview.disabled=!active;push.disabled=!supported}
+  };
   async function syncPush(toggle){
     if(!supported){
       push.hidden=true;
@@ -104,7 +129,10 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
         const res=await fetch("https://api.beamwrt.cc/site/key",{signal:AbortSignal.timeout(9000)});
         sub=await waitFor(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:(await res.json()).key}),20000);
       }
-      active=!!sub && (await api({action:"forumPush",sub,lang,...(toggle?{value:!active}:{})})).active;
+      const state=sub&&await api({action:"forumPush",sub,lang,...(toggle?{value:!active}:{})});
+      active=!!state?.active;
+      preview.checked=active&&!!state.inboxPreview;
+      preview.disabled=!active;
       if(toggle)status.textContent=active?t("Push включены","Push enabled","已开启推送"):t("Push отключены","Push disabled","已关闭推送");
     }catch{status.textContent=t("Не удалось подключиться к службе уведомлений, попробуйте ещё раз","Push service unavailable, please retry","推送服务暂不可用，请重试")}finally{updatePush()}
   }

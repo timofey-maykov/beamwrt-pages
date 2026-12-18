@@ -1221,3 +1221,12 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 #signin .login-methods button[data-retry] {margin:0;border:1px solid var(--line);background:transparent;color:inherit}
 .login-methods .fr-line[hidden] {display:none!important}
 .login-methods .google-slot iframe {color-scheme:normal;background:transparent}
+.beam-keys{display:grid;gap:10px;min-width:0;margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:16px}
+.beam-keys form,.beam-keys [data-key-list]>div{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px;margin:5px 0}
+.beam-keys [data-key-list]>div{align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}
+.beam-keys [data-key-list] span{overflow-wrap:anywhere}
+.beam-keys label{display:grid;gap:5px;flex:1 1 150px;min-width:0}
+.beam-keys input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px}
+.beam-keys button{max-width:100%;white-space:normal}
+.beam-keys small{line-height:1.45}
+.beam-keys small:empty,.beam-keys [data-key-list]:empty{display:none}

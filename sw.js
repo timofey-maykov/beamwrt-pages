@@ -1,4 +1,4 @@
-const current="beam-web-2aee2c812c38cfe9", files=["index.html","manifest.webmanifest","stable.json","assets/beam-192.png","assets/beam-512.png","assets/cyrillic.woff2","assets/latin.woff2","assets/login.jpg","assets/logo.svg","assets/luci-bootstrap.jpg","assets/luci-footstrap.jpg","assets/luci-maofan.jpg","assets/luci-material.jpg","assets/luci-openwrt-2020.jpg","assets/luci-openwrt.jpg","assets/luci-volna-dark.jpg","assets/luci-volna-logout.jpg","assets/luci-volna-wireless.jpg","assets/luci-volna.jpg","assets/moons.jpg","assets/nimbus-dark.webp","assets/nimbus-light.webp","assets/nimbus-oled.webp","assets/nimbus-search.webp","assets/overview.jpg","assets/rc06.svg","assets/router-archerax55.svg","assets/router-ax3.svg","assets/router-ax3000t.svg","assets/router-ax3pro.svg","assets/router-be3600.svg","assets/router-be6500.svg","assets/traveller.jpg","assets/vantage.jpg","assets/wireless.jpg","ui/app.css?v=05f324b95c8afe38","ui/app.js?v=d7e65c879c73c399","ui/reader-rc06-ru.json","ui/reader-rc06-en.json","ui/reader-rc06-zh.json"];
+const current="beam-web-5c533709d8bef519", files=["index.html","manifest.webmanifest","stable.json","assets/beam-192.png","assets/beam-512.png","assets/cyrillic.woff2","assets/latin.woff2","assets/login.jpg","assets/logo.svg","assets/luci-bootstrap.jpg","assets/luci-footstrap.jpg","assets/luci-maofan.jpg","assets/luci-material.jpg","assets/luci-openwrt-2020.jpg","assets/luci-openwrt.jpg","assets/luci-volna-dark.jpg","assets/luci-volna-logout.jpg","assets/luci-volna-wireless.jpg","assets/luci-volna.jpg","assets/moons.jpg","assets/nimbus-dark.webp","assets/nimbus-light.webp","assets/nimbus-oled.webp","assets/nimbus-search.webp","assets/overview.jpg","assets/rc06.svg","assets/router-archerax55.svg","assets/router-ax3.svg","assets/router-ax3000t.svg","assets/router-ax3pro.svg","assets/router-be3600.svg","assets/router-be6500.svg","assets/traveller.jpg","assets/vantage.jpg","assets/wireless.jpg","ui/app.css?v=0bf992fc25e1e598","ui/app.js?v=dc2e90a9f2b0d609","ui/reader-rc06-ru.json","ui/reader-rc06-en.json","ui/reader-rc06-zh.json"];
 const path = (f) => new URL(f, self.registration.scope).href;
 const core = new Set(files.map(path));
 // The SOS guide and local profile reader are compiled into the app bundle.
@@ -74,8 +74,15 @@ self.addEventListener("fetch", (e) => {
   );
 });
 self.addEventListener("push", (e) => {
-  const { v, lang, reason, kind, topic, rid } = e.data.json();
+  const { v, lang, reason, kind, topic, rid, thread, from, preview } = e.data.json();
   if(!["ru","en","zh"].includes(lang))return;
+  if(reason==="inbox"){
+    const sender=from==="support"?{ru:"Поддержка",en:"Support",zh:"支持"}[lang]:from==="guest"?{ru:"Гость",en:"Guest",zh:"访客"}[lang]:from;
+    const detailed=typeof sender==="string" && typeof preview==="string" && preview.length>0;
+    const body=detailed?preview:{ru:"У вас новые сообщения",en:"You have new messages",zh:"您有新消息"}[lang];
+    e.waitUntil(self.registration.showNotification(detailed?sender+" · Beam WRT":"Beam WRT",{tag:"beam-inbox",icon:path("assets/beam-192.png"),body,data:{lang,reason,thread}}));
+    return;
+  }
   if(reason==="fixes"){
     const body={ru:"Для вашего роутера доступны исправления",en:"Fixes are available for your router",zh:"您的路由器有可用修复"}[lang];
     e.waitUntil(self.registration.showNotification("Beam WRT",{tag:"beam-fixes",icon:path("assets/beam-192.png"),body,data:{lang,reason}}));
@@ -109,6 +116,10 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const d=e.notification.data;
+  if(d?.reason==="inbox" && ["ru","en","zh"].includes(d.lang)){
+    e.waitUntil(self.clients.openWindow(path("./?lang="+d.lang+"#inbox"+(/^[a-f0-9-]{36}$/.test(d.thread)?"/"+d.thread:""))));
+    return;
+  }
   if(d?.reason==="fixes" && ["ru","en","zh"].includes(d.lang)){
     e.waitUntil(self.clients.openWindow(path("./?lang="+d.lang+"#fixes")));
     return;
