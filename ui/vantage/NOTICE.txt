@@ -1,0 +1,3 @@
+Vantage 1.3.7, https://github.com/anothaDev/luci-theme-vantage/tree/v1.3.7
+GPL-3.0-or-later. main.js includes Beam WRT standalone dashboard changes (r2).
+The demo uses synthetic RPC responses and a local LuCI adapter.

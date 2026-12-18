@@ -1,5 +1,6 @@
-import { themes } from "./theme-list.js";
+import { themes as skins } from "./theme-list.js";
 import { siteRoot } from "./site-path.js";
+const themes=[...skins,{id:"vantage",name:"Vantage"}];
 let expanded = false;
 let page = "admin/status/overview";
 export function render(root, { args, lang, t, icon, device, signal }) {
@@ -17,6 +18,10 @@ export function render(root, { args, lang, t, icon, device, signal }) {
  <p class="livenote">${t("Ниже можно посмотреть интерфейс, кнопка запуска откроет Beam WRT 1.6.8 x86 с LuCI и консолью в новой вкладке, вход root без пароля", "Beam WRT demo " + device.version + ". Simulated network and settings, saved in this tab only.", "Beam WRT " + device.version + " 主题。模拟网络和设置仅保存在当前标签页。")}</p>
  <div class="demo-wait" role="status" hidden><span>${t("Демо загружается дольше обычного", "The demo is taking longer than usual", "演示加载时间较长")}</span> <button class="btn">${t("Повторить", "Retry", "重试")}</button></div>
  <iframe class="livepanel" title="LuCI · ${name}" src="${siteRoot}ui/${theme}/?lang=${lang}&amp;page=${encodeURIComponent(page)}"></iframe>`;
+  if(theme==="vantage"){
+    root.querySelector(".lab-link").remove();
+    root.querySelector(".livenote").textContent=t("Vantage работает с любой темой LuCI. В демо показана вымышленная сеть.","Vantage works with any LuCI theme. The network shown is simulated.","Vantage 兼容所有 LuCI 主题，演示数据为模拟数据。");
+  }
   root.querySelector("#demo-skin").onchange = (e) => {
     location.hash = "demo/" + e.target.value;
   };
