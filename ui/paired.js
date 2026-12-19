@@ -1,4 +1,4 @@
-import {applicable} from "./fixes.js";
+import {applicable,recoveryHint} from "./fixes.js";
 const slot = "beam-pending-link";
 export function capturePair() {
   if (location.hostname !== "beamwrt.cc") return;
@@ -177,6 +177,15 @@ export function devicePanel(root, t, route, renderRemote) {
           t("Данные на ", "Updated ", "更新于 ") +
           new Date(r.updated * 1000).toLocaleString(document.documentElement.lang || undefined);
         line.append(h, p);
+        const hint=recoveryHint(r);
+        if(hint){
+          const help=document.createElement("a");
+          help.href="#fixes/be7000-addons-fix";
+          help.textContent=hint==="r9"
+            ?t("По последнему отчёту стоит r9. Если установка не подтверждена, восстановите обновление через LuCI →","Last report shows r9. If installation was not confirmed, recover via LuCI →","上次报告显示 r9。如未确认安装，请通过 LuCI 修复 →")
+            :t("Не получается обновить r9? Инструкция без SSH →","Trouble updating r9? Recover without SSH →","r9 更新失败？无需 SSH 即可修复 →");
+          line.append(help);
+        }
         if(applicable(r).length){
           const a=document.createElement("a");
           a.href="#fixes/"+r.id;
