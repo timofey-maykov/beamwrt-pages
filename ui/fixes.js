@@ -1,16 +1,16 @@
 export const fixes = [
-  {pkg:"beam-fixes", version:"1.6.8-r4",
+  {pkg:"beam-fixes", version:"1.6.8-r5",
     title:["Установщик исправлений","Fix manager","修复管理器"],
-    text:["Установите или обновите установщик по SSH и обновите вкладку LuCI. В разделе «Система → Beam WRT» появятся проверка и установка исправлений. Привязанный роутер сообщит сайту, какие исправления уже стоят.","Install or update via SSH, then reload LuCI. Check and install fixes under System → Beam WRT. Linked routers report applied fixes to the site.","通过 SSH 安装或更新并刷新 LuCI。在系统 → Beam WRT 中检查和安装修复。绑定的路由器会同步已安装的修复。"]},
+    text:["Если у вас r3 или r4, в LuCI откройте «Система → Beam WRT → Исправления», нажмите «Проверить сейчас» и установите be7000-addons-fix r10. Обновите страницу и подтвердите установку «Установщика исправлений» r5. Дальше он будет показывать новые версии прямо в LuCI. Если раздела ещё нет, используйте команду ниже.","On r3 or r4 open System → Beam WRT → Fixes in LuCI, check now and install be7000-addons-fix r10. Reload and confirm Fix manager r5. Future updates appear directly in LuCI. If Fixes is missing, use the command below.","使用 r3 或 r4 时，在 LuCI 的系统 → Beam WRT → 修复中检查更新，安装 be7000-addons-fix r10。刷新后确认安装修复管理器 r5。后续版本可直接在 LuCI 中更新。如果没有修复页面，请使用下面的命令。"]},
   {pkg:"kmod-ath12k", version:"7.3.8.7.2-r8", reboot:true,
     title:["Драйвер Wi-Fi","Wi-Fi driver","无线驱动"],
     text:["Убирает лишнее ожидание ответа о регионе при переключении MLO. Включает исправление учёта восьми клиентов из r7.","Avoids a redundant wait for country replies when switching MLO modes. Includes the eight-user fix from r7.","切换 MLO 模式时避免重复等待地区响应，包含 r7 的八用户统计修复。"]},
   {pkg:"be7000-mlo-fix", version:"1.6.8-r2",
     title:["Режимы MLO","MLO modes","MLO 模式"],
     text:["Исправляет переключение режимов 5 ГГц и восстановление настроек. Добавляет диагностику радиомодулей в LuCI.","Fixes 5 GHz mode switching and settings restoration. Adds radio diagnostics in LuCI.","修复 5 GHz 模式切换与配置恢复，在 LuCI 中添加无线诊断。"]},
-  {pkg:"be7000-addons-fix", version:"1.6.8-r9",
-    title:["Обзор Arrakis и статус WAN","Arrakis overview and WAN status","Arrakis 概览和 WAN 状态"],
-    text:["В Arrakis график трафика загружается независимо от Wi-Fi. На странице обзора сразу виден статус WAN, если разрешён доступ к данным сети. Тема не переключается. Включены исправления r8. В разделе «Сервисы → Docker: стеки» появились шаблоны Plex и Jellyfin. Выберите папку с видео, а в медиасервере добавьте /library. Видео доступны только для чтения. Docker и серверы автоматически не устанавливаются. Включены все изменения r7, в том числе восстановление доступа к профилю.","Arrakis loads traffic independently of Wi-Fi and shows WAN status on the overview when network permissions allow. Your selected theme stays unchanged. Includes r8. Find Plex and Jellyfin templates in Services → Docker: stacks. Choose a video folder, then add /library in the media server. Videos are mounted read-only. Docker and the servers are not installed automatically. Includes all r7 changes, including profile recovery.","Arrakis 流量图不再等待 Wi-Fi 数据。网络权限允许时，概览页会立即显示 WAN 状态。不会切换当前主题。包含 r8 的修复。在服务 → Docker 堆栈中选择 Plex 或 Jellyfin 模板。选择视频目录后，在媒体服务器中添加 /library。视频目录以只读方式挂载。不会自动安装 Docker 或媒体服务器。包含 r7 的全部更新及账户恢复功能。"]}
+  {pkg:"be7000-addons-fix", version:"1.6.8-r10",
+    title:["Обновление установщика через LuCI","Fix manager upgrade in LuCI","在 LuCI 中更新修复管理器"],
+    text:["Добавляет переход с r3 и r4 на r5 без SSH. Включает изменения r9. В Arrakis график трафика загружается независимо от Wi-Fi. На странице обзора сразу виден статус WAN, если разрешён доступ к данным сети. Тема не переключается. Включены исправления r8. В разделе «Сервисы → Docker: стеки» появились шаблоны Plex и Jellyfin. Выберите папку с видео, а в медиасервере добавьте /library. Видео доступны только для чтения. Docker и серверы автоматически не устанавливаются. Включены все изменения r7, в том числе восстановление доступа к профилю.","Upgrade the r3 or r4 manager to r5 without SSH. Includes r9. Arrakis loads traffic independently of Wi-Fi and shows WAN status on the overview when network permissions allow. Your selected theme stays unchanged. Includes r8. Find Plex and Jellyfin templates in Services → Docker: stacks. Choose a video folder, then add /library in the media server. Videos are mounted read-only. Docker and the servers are not installed automatically. Includes all r7 changes, including profile recovery.","无需 SSH 即可从 r3 或 r4 更新到 r5。包含 r9。Arrakis 流量图不再等待 Wi-Fi 数据。网络权限允许时，概览页会立即显示 WAN 状态。不会切换当前主题。包含 r8 的修复。在服务 → Docker 堆栈中选择 Plex 或 Jellyfin 模板。选择视频目录后，在媒体服务器中添加 /library。视频目录以只读方式挂载。不会自动安装 Docker 或媒体服务器。包含 r7 的全部更新及账户恢复功能。"]}
 ].map(f=>({...f,model:"xiaomi,be7000",release:"1.6.8",abi:"633d07812d0a02b6c9911f82074f5e29"}));
 
 export function applicable(router){
@@ -45,7 +45,7 @@ export function showFixes(root,t,pkg,signal){
   <h2>${t(...f.title)} <code>${f.version.split("-").pop()}</code></h2>
   <p>${t(...f.text)}</p>
   ${f.reboot?`<strong>${t("После обновления драйвера перезагрузите роутер. Связь прервётся.","Reboot required. Connectivity will be interrupted.","需要重启，网络将中断。")}</strong>`:""}
-  <details ${pkg===f.pkg||personal&&f.pkg==="beam-fixes"?"open":""}><summary>${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${f.pkg}</pre></details>
+  <details ${pkg===f.pkg?"open":""}><summary>${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${f.pkg}</pre></details>
   </article>`).join("")}</div>`;
   };
   async function refresh(){
