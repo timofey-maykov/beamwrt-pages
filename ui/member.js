@@ -10,7 +10,9 @@ export async function post(payload) {
     signal: AbortSignal.timeout(15000),
   });
   if (!r.ok) throw Error(String(r.status));
-  return r.json();
+  const dataOut=await r.json();
+  if(r.status===202 && dataOut.otpRequired)return (await import("./otp.js")).loginOtp();
+  return dataOut;
 }
 export function memberPanel(el, t, handle) {
   if (!el) return;

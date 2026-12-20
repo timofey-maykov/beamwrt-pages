@@ -5,7 +5,9 @@ async function verify(path, payload) {
     body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
   });
   if (!r.ok) throw Error("verification failed");
-  return r.json();
+  const dataOut=await r.json();
+  if(r.status===202 && dataOut.otpRequired)return (await import("./otp.js")).loginOtp();
+  return dataOut;
 }
 export async function confirmOwner(t, challenge, request) {
   const dialog = document.createElement("dialog");
@@ -58,7 +60,12 @@ export async function confirmOwner(t, challenge, request) {
     };
     const finish=async(response)=>{
       busy(true);
-      const r=await request("confirm",{nonce:challenge.nonce,...(challenge.memberKey?{response}:{})}).catch(()=>null);
+      const check=code=>request("confirm",{nonce:challenge.nonce,code,...(challenge.memberKey?{response}:{})});
+      let r;
+      try{
+        r=challenge.otp?await (await import("./otp.js")).connectionOtp(t,check):await check();
+      }catch{failed();return;}
+      if(!r){dialog.close();return;}
       if(!dialog.open)return;
       if(r?.status===200 && r.sid===challenge.sid && r.ticket){
         result=r;dialog.close();return;

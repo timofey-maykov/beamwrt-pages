@@ -386,6 +386,12 @@ export function remotePanel(slots, t) {
       button(actions,t("Отпечаток LuCI","LuCI fingerprint","LuCI 指纹"),()=>import("./luci-e2e.js").then(m=>m.manageLuciPin(t,d)));
     if (ready && d.permissions?.ssh) button(actions, t("Открыть SSH-консоль", "Open SSH console", "打开 SSH 控制台"), () => start(d, "ssh"));
     button(actions,t("SSH-ключ браузера","Browser SSH key","浏览器 SSH 密钥"),()=>configure(d));
+    button(actions,d.otp?t("Отключить код роутера","Disable router code","关闭路由器验证码"):
+      t("Настроить код роутера","Set up router code","设置路由器验证码"),async()=>{
+        const {configureOtp}=await import("./otp.js");
+        await configureOtp(t,d.id,!!d.otp);
+        refresh();
+      });
     button(actions, t("Сеансы и история", "Sessions & history", "会话与历史"), () => showSessions(t, d));
     if (d.active_sessions > 0) button(actions, t("Завершить все сеансы", "End all sessions", "终止所有会话"), () => endAll(d), true);
     if (d.enabled && !["disabled","revoked"].includes(state)) button(actions, t("Отключить удалённый доступ", "Disconnect remote access", "断开远程访问"), () => disconnect(d), true);

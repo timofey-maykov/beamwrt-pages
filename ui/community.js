@@ -1093,6 +1093,10 @@ export async function community(
         }
       } else if (!isAdmin && username) memberPanel(memberBox, t, username);
       if(profile && settings!==memberBox && (isAdmin||username))keyPanel(settings,t,isAdmin?"itnitro":username,post);
+      if(profile && settings!==memberBox && (isAdmin||username)){
+        const target=settings;
+        import("./otp.js").then(m=>m.siteOtp(target,t));
+      }
       socialPanel(settings, t, username, isAdmin, info);
       if (profile && username && !isAdmin && username !== "itnitro") {
         const box = document.createElement("div");

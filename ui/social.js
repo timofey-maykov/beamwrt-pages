@@ -8,7 +8,9 @@ async function send(action, data = {}) {
     signal: AbortSignal.timeout(action === "methods" ? 4500 : 15000),
   });
   if (!r.ok) throw Error(String(r.status));
-  return r.json();
+  const dataOut=await r.json();
+  if(r.status===202 && dataOut.otpRequired)return (await import("./otp.js")).loginOtp();
+  return dataOut;
 }
 let googleLoad;
 async function loadGoogle() {

@@ -426,3 +426,8 @@ dialog.brm-pair .brm-files button:disabled {opacity:.6}
 .paired-device>a.btn{align-self:flex-start;color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--panel));box-shadow:none}
 .paired-component{border-top:1px solid var(--line);padding-top:12px}
 @container (max-width:570px){.paired-component{align-items:stretch;flex-direction:column;gap:8px}.paired-device>a.btn{align-self:stretch}}
+dialog.otp-dialog{max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+.otp-dialog canvas{display:block;width:min(100%,260px);margin:12px auto;image-rendering:pixelated}
+.otp-dialog pre{white-space:pre-wrap;word-break:break-all;user-select:all;font:14px/1.7 monospace}
+.otp-dialog label,.otp-dialog input,.brm-pair .otp-input{display:block;width:100%;box-sizing:border-box;margin:12px 0}
+.otp-dialog input,.brm-pair .otp-input{font-size:17px;padding:12px;border:1px solid var(--muted);border-radius:10px;color:var(--ink);background:var(--bg)}
