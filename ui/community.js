@@ -194,7 +194,17 @@ export async function community(
  <small>${privacy}</small>
  <div class="fr-line"><button class="btn primary">${t("Опубликовать", "Publish", "发布")}</button>${reply ? "" : button("cancel", t("Отмена", "Cancel", "取消"))}</div></form>`;
   }
-  const translation = manage ? null : translator({lang,t,signal,list,onTitle(id,value){
+  let lastPhoto;
+  function attachment(){
+    if (!key || list.querySelector("[data-editor] :focus")) return;
+    const visible = node=>{
+      const rect=node.getBoundingClientRect();
+      return rect.bottom>0 && rect.top<innerHeight;
+    };
+    if (lastPhoto?.isConnected && visible(lastPhoto)) return lastPhoto;
+    if (window.scrollY>0) return Array.from(list.querySelectorAll("a[data-picture]")).find(visible);
+  }
+  const translation = manage ? null : translator({lang,t,signal,list,attachment,onTitle(id,value){
     if(key && id===threadData?.id && !signal.aborted) document.title=value+" · "+tabs[kind]+" · Beam WRT";
   }});
   const renderTranslationBody = (node,text) => {
@@ -733,6 +743,7 @@ export async function community(
       const photo=e.target.closest("a.bb-file[data-picture]");
       if(photo && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
         e.preventDefault();
+        lastPhoto=photo;
         const links=Array.from(root.querySelectorAll("a.bb-file[data-picture]"));
         pictures(links.map(a=>({url:a.href,name:a.querySelector("span").textContent,
           size:a.querySelector("small").textContent})),links.indexOf(photo),t,signal);

@@ -3,7 +3,7 @@ const retryAfter = new Map();
 const endpoint = "https://api.beamwrt.cc/site/public/translations";
 const selector = "[data-translation]";
 
-export function translator({lang,t,signal,list,onTitle}) {
+export function translator({lang,t,signal,list,onTitle,attachment}) {
   let observer;
   let timer;
   let busy = false;
@@ -80,6 +80,16 @@ export function translator({lang,t,signal,list,onTitle}) {
   function update(entry) {
     apply(entry.node,entry.id,entry.title,entry.body,entry.field,entry.renderBody,entry.fields);
   }
+  // Keep the visible attachment fixed even while the modal owns keyboard focus.
+  // Measure the viewport position, not scrollY: translated paragraphs can reflow.
+  function preservePosition(change) {
+    const anchor=attachment?.();
+    const before=anchor?.getBoundingClientRect();
+    change();
+    if(!anchor?.isConnected || before.bottom<=0 || before.top>=innerHeight)return;
+    const dy=anchor.getBoundingClientRect().top-before.top;
+    if(Math.abs(dy)>=0.5) window.scrollBy({top:dy,behavior:"instant"});
+  }
   function schedule() {
     if (!busy && !timer && queue.size && !signal.aborted) timer = setTimeout(load,80);
   }
@@ -113,9 +123,11 @@ export function translator({lang,t,signal,list,onTitle}) {
         if (cache.size>=300) cache.delete(cache.keys().next().value);
         cache.set(batch[i],result.text);
       }
-      for (const entry of view.values()) {
-        if (keys(entry).some(value=>batch.includes(value))) update(entry);
-      }
+      preservePosition(()=>{
+        for (const entry of view.values()) {
+          if (keys(entry).some(value=>batch.includes(value))) update(entry);
+        }
+      });
     } catch {
       queue.clear();
     } finally {
@@ -132,7 +144,7 @@ export function translator({lang,t,signal,list,onTitle}) {
     if (!entry) return;
     if (originals.has(toggle.dataset.key)) originals.delete(toggle.dataset.key);
     else originals.add(toggle.dataset.key);
-    update(entry);
+    preservePosition(()=>update(entry));
   },{signal});
   signal.addEventListener("abort",()=>{
     observer?.disconnect();
