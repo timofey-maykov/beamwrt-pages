@@ -187,12 +187,12 @@ export async function render(root, ctx) {
     `<div class="shop-intro"><div><h1>${label}</h1><small>${model}</small></div>
  <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a><a href="#status">${t("Сборки магазина", "Store runs", "商店构建")} ↗</a></div></div>
  <p>${t("Выберите пакет здесь, совместимость проверит магазин на роутере", "Browse packages here. Use the store on your router to check compatibility and install.", "在此查找软件包。兼容性检查和安装请在路由器商店中进行。")} ${help}</p>
- <details class="collection-picker" ${matchMedia("(min-width:621px)").matches ? "open" : ""}><summary>${t("Подборки пакетов","Package collections","软件包合集")}</summary><div class="pack-collections"></div></details>
- ${planPanel(t)}
  <div class="filters"><input type="search" autocomplete="off" spellcheck="false" aria-label="${search}" placeholder="${search}…">
  <select aria-label="${t("Категория", "Category", "分类")}"><option value="">${t("Все категории", "All categories", "全部分类")}</option>${cats.map((c) => '<option value="' + esc(c) + '">' + esc(category(c, t)) + "</option>").join("")}</select>
  <select aria-label="${t("Статус", "Status", "状态")}">${kinds.map(([k, name]) => '<option value="' + k + '">' + name + "</option>").join("")}</select></div>
  <div class="tags">${groups.map(([id, title]) => '<button data-group="' + id + '">' + title + "</button>").join("")}</div>
+ <details class="collection-picker" ${matchMedia("(min-width:621px)").matches ? "open" : ""}><summary>${t("Подборки пакетов","Package collections","软件包合集")}</summary><div class="pack-collections"></div></details>
+ ${planPanel(t)}
  <div class="shop-count"><span role="status"></span><button class="textlink" data-reset>${t("Сбросить", "Reset", "重置")}</button></div>
  <div class="packageRows"></div><button class="btn" data-more>${t("Показать ещё", "Show more", "显示更多")}</button></div>`;
   const find = (s) => root.querySelector(".shop " + s);

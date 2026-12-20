@@ -269,9 +269,9 @@ export function render(root, ctx) {
           : "") +
         "<h2>" +
         t(
-          "Что сейчас на роутере?",
-          "What is installed now?",
-          "当前安装的系统是？",
+          route==="update"?"Какую прошивку обновляем?":"Какая система сейчас на роутере?",
+          route==="update"?"Which firmware are you upgrading?":"What is installed now?",
+          route==="update"?"要升级哪个固件？":"当前安装的系统是？",
         ) +
         "</h2>" +
         check(

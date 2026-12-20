@@ -86,7 +86,9 @@ export function format(text, spoiler = "Spoiler", editing = false) {
           "</a>"
         : escape(node.raw) + h + escape(raw);
     } else if (k === "quote" || k === "spoiler") {
-      const title = escape(label || (k === "spoiler" ? spoiler : ""));
+      const title = k === "quote"
+        ? escape(label.replace(/^@(?=[a-z][a-z0-9_]{2,23}(?:$| · ))/i, ""))
+        : escape(label || spoiler);
       if (editing)
         out =
           '<div data-bb="' +

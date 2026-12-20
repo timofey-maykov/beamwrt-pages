@@ -165,7 +165,7 @@ export function socialPanel(el, t, handle = "", owner = false, info = null) {
         t("Привязать", "Link", "绑定") +
         " " +
         names[data.provider] +
-        " → @" +
+        " → " +
         data.handle +
         "?";
       stage.append(label);

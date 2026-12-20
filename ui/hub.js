@@ -74,7 +74,7 @@ export function dashboard(shadow, { device, icon, t, names, lang }) {
   installs(shadow, { t, lang, icon });
   const el = document.createElement("section");
   el.className = "block launch";
-  el.innerHTML = `<div class="launch-title"><h2>${t("Моя сеть", "My network", "我的网络")}</h2><a href="#community">${names.community} ↗</a></div>
+  el.innerHTML = `<div class="launch-title"><h2>${t("Настройка сети", "Network setup", "网络设置")}</h2><a href="#community">${names.community} ↗</a></div>
  <div class="launch-links">${[
    [
      "routers",

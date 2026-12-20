@@ -202,3 +202,10 @@
 
 .collection-picker > summary {padding:12px 0;font-size:15px;font-weight:750}
 .collection-picker[open] > .pack-collections {margin-top:0}
+.shop .filters{margin:22px 0 14px}
+.shop .filters :is(input,select){border-radius:12px;min-height:48px;background:var(--panel);color:var(--ink)}
+.shop .pack-row{border-radius:15px;border:1px solid var(--line);background:var(--panel);padding:12px 16px;margin-bottom:9px}
+.shop .pack-row:hover{border-color:var(--blue)}
+.shop .pack-row .rowlink{border:0}
+.shop .pack-row .rowlink small{line-height:1.6}
+@media(max-width:560px){.shop .pack-row{padding:10px}}

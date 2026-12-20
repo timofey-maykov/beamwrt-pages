@@ -21,7 +21,7 @@ export function memberPanel(el, t, handle) {
  <small>${t("От 3 до 24 символов, первая буква латинская, дальше латиница, цифры или подчёркивание", "3 to 24 letters, numbers or underscores, starting with a Latin letter", "3 至 24 个英文字母、数字或下划线，以字母开头")}</small>
  <p>${t("Сохраните ключ доступа, он понадобится для входа на других устройствах, без него восстановить профиль нельзя. Гостевые сообщения останутся в истории этого браузера.", "Keep your passkey for other devices. Lost keys cannot be recovered. Guest posts remain in browser history.", "请保存通行密钥以便跨设备登录，丢失后无法恢复。访客帖子保留在此浏览器中。")}</p>
  <button class="btn">${t("Сохранить ключ и войти", "Create passkey and sign in", "创建通行密钥并登录")}</button></form>`;
-  if (handle) el.querySelector("strong").textContent = "@" + handle;
+  if (handle) el.querySelector("strong").textContent = handle;
   const note = document.createElement("small");
   note.setAttribute("role", "status");
   el.append(note);

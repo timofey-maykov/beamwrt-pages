@@ -114,6 +114,11 @@ export async function render(root, ctx) {
  <div class="kit-base panel"><img src="${siteRoot}assets/${esc(device.art)}" alt=""><div><small>${esc(device.name)} · ${esc(device.model)}</small><h2>Beam WRT ${esc(device.version)}</h2><p>${t("Выберите пакеты для прошивки или сохраните список, чтобы установить их позже через LuCI", "Select packages for your image or save a list for LuCI.", "请选择软件包构建镜像，或保存列表以便在 LuCI 中安装。")}</p></div><a href="#devices">${t("Сменить модель", "Change device", "切换设备")}${icon("chevron-right")}</a></div>
  ${device.id==="rc06" ? `<div data-kit-tabs><button class="btn" aria-pressed="true">${t("Свой образ","Custom image","自定义固件")}</button><button class="btn" data-browse aria-pressed="false">${t("Готовые образы","Ready images","现成固件")}</button></div><section data-gallery hidden></section>` : ""}
  <div class="kit-grid"><div>
+ <div class="kit-step-links">
+ ${showTheme?`<button type="button" data-step=".kit-themes">${t("Темы","Themes","主题")}</button>`:""}
+ <button type="button" data-step=".kit-find">${t("Пакеты","Packages","软件包")}</button>
+ <button type="button" data-step=".kit-total">${t("Состав сборки","Selection","已选软件包")}</button>
+ </div>
  ${
    showTheme
      ? `<h2>${t("Оформление LuCI", "LuCI appearance", "LuCI 外观")}</h2>
@@ -144,6 +149,14 @@ export async function render(root, ctx) {
  <div class="kit-links"><a href="#install">${t("Первая установка", "First install", "首次安装")}${icon("chevron-right")}</a><a href="#update">${t("Обновление", "Upgrade", "升级")}${icon("chevron-right")}</a><a href="#docs/store">${t("Установка пакетов", "Install packages", "安装软件包")}${icon("chevron-right")}</a></div>
  </details></section></div></div></div>`;
   const $ = (selector) => root.querySelector(selector);
+  for(const button of root.querySelectorAll(".kit-step-links button")){
+    button.onclick=()=>{
+      const target=$(button.dataset.step);
+      target.tabIndex=-1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"start"});
+    };
+  }
   attachPreview(root,themes,t,icon);
   const status = $(".kit output");
   const download = $("[data-kit-export]");

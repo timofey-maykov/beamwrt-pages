@@ -1,19 +1,26 @@
 import {setupSound} from "./inbox-notice.js";
 import { voterId } from "./forum-read.js";
 
-export function badge(count,t) {
-  const link=document.querySelector("#account");
-  if (!link || !Number.isInteger(count) || link.hasAttribute("aria-haspopup")) return;
-  link.querySelector(".notice-count")?.remove();
-  link.hash=count?"community/profile/alerts":"community/profile";
-  const text=t("Непрочитанные","Unread","未读")+" · "+count;
-  link.setAttribute("aria-label",t("Профиль","Profile","个人资料")+" "+link.title+(count?", "+text:""));
-  if(count){
-    const chip=document.createElement("span");
-    chip.className="notice-count";
-    chip.textContent=count>99?"99+":String(count);
-    chip.title=text;
-    link.append(chip);
+export function badge(count,t,talkUnread) {
+  if(Number.isInteger(talkUnread)){
+    for(const a of document.querySelectorAll('#device-rail a[href="#community/talk"],#quick-dock a[href="#community/talk"]')){
+      a.querySelector(".talk-badge")?.remove();
+      if(!talkUnread)continue;
+      const b=document.createElement("span");
+      b.className="talk-badge";
+      b.textContent=talkUnread>99?"99+":String(talkUnread);
+      b.title=t("Уведомления об обсуждениях","Discussion notifications","讨论通知")+" · "+talkUnread;
+      a.append(b);
+    }
+  }
+  if(!Number.isSafeInteger(count)||count<0)return;
+  const link=document.querySelector("#alerts-open");
+  if(link){
+    const chip=link.querySelector("output");
+    chip.hidden=!count;
+    chip.textContent=count>99?"99+":String(count||"");
+    link.title=t("Уведомления","Notifications","通知")+(count?" · "+count:"");
+    link.setAttribute("aria-label",link.title);
   }
   const current=document.querySelector(".alert-box summary output");
   if(current) current.textContent=count||"";
@@ -21,18 +28,22 @@ export function badge(count,t) {
 export function trackAlerts(account,handle,t,signal) {
   if(account.dataset.tracking || signal.aborted) return;
   account.dataset.tracking="1";
+  let requestId=0;
   async function refresh(){
     if(!account.isConnected || document.hidden || signal.aborted)return;
     try{
+      const token=++requestId;
       const res=await fetch("https://api.beamwrt.cc/site/community",{
         method:"POST",headers:{"content-type":"application/json"},credentials:"include",
         body:JSON.stringify({id:voterId(),action:"unread",asMember:handle}),
         signal:AbortSignal.any([signal,AbortSignal.timeout(7500)])
       });
-      if(res.ok && account.isConnected)badge((await res.json()).unread,t);
+      if(res.ok){const data=await res.json();if(token===requestId && account.isConnected && !signal.aborted)badge(data.unread,t,data.talkUnread)}
     }catch{}
   }
   refresh();
+  window.addEventListener("beam-alerts-read",()=>requestId++,{signal});
+  window.addEventListener("storage",event=>{if(event.key==="beam-alerts-read")refresh()},{signal});
   const timer=setInterval(refresh,60000);
   signal.addEventListener("abort",()=>clearInterval(timer),{once:true});
   document.addEventListener("visibilitychange",refresh,{signal});
@@ -50,6 +61,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   const off=t("Отписаться","Unfollow","取消关注");
   panel.innerHTML=`<summary>${icon("bell")}${t("Уведомления и подписки","Notifications and subscriptions","通知与关注")}<output></output>${icon("chevron-down")}</summary>
   <div class="alert-content"><small role="status"></small>
+  <details data-delivery><summary>${icon("settings-2")}${t("Настроить уведомления","Notification settings","通知设置")}${icon("chevron-down")}</summary>
   <div data-prefs hidden><strong>${t("Когда уведомлять","Notify me about","通知类型")}</strong>
   ${Object.entries(labels).map(([id,label])=>'<label><input type="checkbox" name="'+id+'">'+label+'</label>').join("")}
   <strong>${t("Личные сообщения и поддержка","Direct messages and support","私信与支持")}</strong>
@@ -67,14 +79,28 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   <small>${t("Доставка только через включённые ниже каналы. Уже установленные исправления пропускаем после синхронизации.","Enable each channel below. Installed fixes are skipped after sync.","请在下方启用通知渠道。同步后将跳过已安装的修复。")}</small>
   <button type="button" class="btn" data-push disabled>Push</button>
   <small data-info>${t("На сайте уведомления хранятся 30 дней, push включается отдельно в каждом браузере до выхода из профиля","Notifications stay for 30 days. Enable push per browser until sign-out.","站内通知保留 30 天。请在每个浏览器中单独开启推送，退出登录后停止。")}</small></div>
-  <div data-email-panel hidden></div>
+  <div data-email-panel hidden></div></details>
   <details data-watches><summary>${t("Мои подписки","Following","我的关注")} <span></span></summary><div></div></details>
   <div class="fr-line"><strong>${t("Последние события","Recent activity","最近通知")}</strong>
   <button type="button" data-refresh>${t("Обновить","Refresh","刷新")}</button>
   <button type="button" data-seen hidden>${t("Прочитать все","Mark all as read","全部标为已读")}</button></div>
+  <div class="notice-tabs" role="group" aria-label="${t("Фильтр событий","Filter events","筛选通知")}">
+  ${[["all",t("Все","All","全部")],["unread",t("Непрочитанные","Unread","未读")],["mentions",t("Упоминания","Mentions","提及")],["replies",t("Ответы","Replies","回复")],["followed",t("Подписки","Following","关注")]].map(([key,label])=>`<button type="button" data-alert-filter="${key}" aria-pressed="${key==="all"}">${label}</button>`).join("")}</div>
   <div data-items></div><button class="btn" type="button" data-more-alerts hidden>${t("Показать ещё","Show more","显示更多")}</button></div>`;
   parent.append(panel);
   const $=s=>panel.querySelector(s), status=$("[role=status]"), push=$("[data-push]"), prefs=$("[data-prefs]"), items=$("[data-items]"), seen=$("[data-seen]"), more=$("[data-more-alerts]");
+  let filter="all";
+  const tabs=[...panel.querySelectorAll("[data-alert-filter]")];
+  for(const tab of tabs)tab.onclick=()=>{if(!loading)load(0,tab.dataset.alertFilter)};
+  const compact=document.createElement("select");
+  compact.className="notice-filter";
+  compact.setAttribute("aria-label",$(".notice-tabs").getAttribute("aria-label"));
+  for(const tab of tabs)compact.add(new Option(tab.textContent,tab.dataset.alertFilter));
+  compact.onchange=()=>load(0,compact.value);
+  $(".notice-tabs").before(compact);
+  const delivery=$("[data-delivery]");
+
+  if(open)parent.prepend(panel);
   const showMail=mailPanel($("[data-email-panel]"),{api,t,lang});
   setupSound(panel,t,signal);
   const checks=[...prefs.querySelectorAll("input[name]")];
@@ -147,22 +173,29 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   };
   async function mark(id,all){
     const data=await api({action:"seen",until:id,all});
-    badge(data.unread,t);
-    seen.hidden=!data.unread;
+    if(signal.aborted)return;
+    window.dispatchEvent(new Event("beam-alerts-read"));
+    try{localStorage.setItem("beam-alerts-read",String(Date.now()))}catch{}
+    badge(data.unread,t,data.talkUnread);
+    seen.hidden=!data.unread||!["all","unread"].includes(filter);
   }
-  async function load(before){
+  async function load(before,next=filter){
     if(loading)return;
     loading=true;
+    compact.disabled=true;
+    for(const b of [...tabs,more,seen,$("[data-refresh]")])b.disabled=true;
     status.textContent=t("Загрузка…","Loading…","加载中…");
     try{
-      const data=await api({action:"inbox",before});
+      const data=await api({action:"inbox",before,filter:next});
       if(signal.aborted)return;
-      badge(data.unread,t);
+      filter=next;
+      for(const tab of tabs)tab.setAttribute("aria-pressed",String(tab.dataset.alertFilter===filter));
+      badge(data.unread,t,data.talkUnread);
       status.textContent="";
       if(!before){
         items.replaceChildren();
         newest=data.items[0]?.id||0;
-        seen.hidden=!data.unread;
+        seen.hidden=!data.unread||!["all","unread"].includes(filter);
         prefs.hidden=false;
         showMail(data.mail);
         for(const input of checks)input.checked=!!data.settings[input.name];
@@ -181,14 +214,14 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
           };
           row.append(a,btn);list.append(row);
         }
-        if(!newest)items.textContent=t("Здесь появятся ответы и упоминания","Replies and mentions will appear here","回复和提及将在此显示");
+        if(!newest)items.textContent=filter==="unread"?t("Всё прочитано","All caught up","全部已读"):filter!=="all"?t("Нет событий","No events","暂无通知"):t("Здесь появятся ответы и упоминания","Replies and mentions will appear here","回复和提及将在此显示");
       }
       for(const item of data.items){
         last=item.id;
         const a=document.createElement("a"), line=document.createElement("small"), title=document.createElement("b");
         a.href=url(item);a.className="ad-event";a.classList.toggle("unread",!item.seen);
         title.textContent=item.title;
-        line.textContent=labels[item.reason]+" · @"+item.actor+" · "+new Date(item.created*1000).toLocaleString(lang,{dateStyle:"short",timeStyle:"short"});
+        line.textContent=labels[item.reason]+" · "+item.actor+" · "+new Date(item.created*1000).toLocaleString(lang,{dateStyle:"short",timeStyle:"short"});
         a.append(line,title);
         a.onclick=async e=>{
           if(item.seen||e.ctrlKey||e.metaKey)return;
@@ -196,20 +229,60 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
           try{await mark(item.id,false)}catch{}
           if(!signal.aborted)location.hash=a.hash;
         };
-        items.append(a);
+        const row=document.createElement("div");
+        row.className="notice-row";
+        row.append(a);
+        if(!item.seen){
+          const btn=document.createElement("button");
+          btn.type="button";
+          btn.title=t("Отметить прочитанным","Mark as read","标为已读");
+          btn.setAttribute("aria-label",btn.title+" · "+item.title);
+          btn.textContent="✓";
+          btn.onclick=async()=>{
+            btn.disabled=true;
+            try{
+              await mark(item.id,false);
+              item.seen=true;
+              a.classList.remove("unread");
+              btn.remove();
+              if(filter==="unread"){
+                row.remove();
+                if(!items.children.length)await load();
+              }
+            }catch{btn.disabled=false;status.textContent=error}
+          };
+          row.append(btn);
+        }
+        items.append(row);
       }
       more.hidden=!data.more;
-    }catch{status.textContent=error}finally{loading=false}
+    }catch{status.textContent=error}finally{loading=false;compact.value=filter;compact.disabled=false;for(const b of [...tabs,more,seen,$("[data-refresh]")])b.disabled=false}
   }
   seen.onclick=async()=>{
-    try{await mark(newest,true);items.querySelectorAll(".unread").forEach(a=>a.classList.remove("unread"))}
-    catch{status.textContent=error}
+    if(loading||!newest)return;
+    seen.disabled=true;
+    try{await mark(newest,true);await load()}
+    catch{status.textContent=error}finally{seen.disabled=false}
   };
   more.onclick=()=>load(last);
   $("[data-refresh]").onclick=()=>load();
+  let stale=false;
+  function refreshIfStale(){
+    if(stale && panel.open && !document.hidden && !loading && !delivery.open){
+      stale=false;
+      load();
+    }
+  }
+  window.addEventListener("storage",event=>{
+    if(event.key==="beam-alerts-read"){stale=true;refreshIfStale()}
+  },{signal});
+  document.addEventListener("visibilitychange",refreshIfStale,{signal});
+  delivery.ontoggle=refreshIfStale;
   panel.ontoggle=()=>{if(panel.open){load();syncPush(false)}};
   panel.open=open;
-  if(open)panel.scrollIntoView({block:"nearest"});
+  if(open)requestAnimationFrame(()=>{
+    if(!signal.aborted&&panel.isConnected)panel.scrollIntoView({block:"start",behavior:"instant"});
+  });
 }
 
 function mailPanel(box,{api,t,lang}) {

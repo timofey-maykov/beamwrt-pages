@@ -31,7 +31,7 @@ export function capturePair() {
   } catch {}
 }
 let working;
-export function devicePanel(root, t, route, renderRemote) {
+export function devicePanel(root, t, route, renderRemote, syncDevices) {
   if (location.hostname !== "beamwrt.cc") return;
   let pending;
   try {
@@ -99,6 +99,7 @@ export function devicePanel(root, t, route, renderRemote) {
       if (!box.isConnected) return;
       const { status, data } = result;
       if (status === 401) {
+        syncDevices?.([]);
         note.textContent = pending
           ? t(
               "Войдите, чтобы завершить привязку",
@@ -138,14 +139,15 @@ export function devicePanel(root, t, route, renderRemote) {
         return;
       }
       if (status !== 200) throw Error();
+      syncDevices?.(data.devices);
       if (action === "claim") {
         sessionStorage.removeItem(slot);
         pending = null;
       }
       note.textContent =
         (action === "claim"
-          ? t("Роутер привязан к @", "Router linked to @", "已关联至 @")
-          : "@") + data.handle;
+          ? t("Роутер привязан к ", "Router linked to ", "已关联至 ")
+          : "") + data.handle;
       if (!data.devices.length)
         note.textContent += t(
           " · В LuCI откройте Система → Beam WRT и нажмите «Привязать к профилю»",

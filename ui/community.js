@@ -1,3 +1,5 @@
+import {discussionUI} from "./discussions.js";
+import {openInbox} from "./inbox.js";
 import {keyPanel} from "./profile-keys.js";
 import {translator} from "./translation.js";
 import {patchList,liveUpdates} from "./forum-live.js";
@@ -49,6 +51,7 @@ export async function community(
     poll = kind === "polls",
     idea = kind === "idea",
     path = (manage ? "#admin/" : "#community/") + kind;
+  const talk = !manage && kind==="talk" ? discussionUI({t,icon,esc,lang,signal}) : null;
   let handle = null;
   let authors = new Map();
   root.addEventListener("click", e=>{
@@ -139,6 +142,7 @@ export async function community(
     compose = $("[data-compose]");
   const owner = $("[data-owner]");
 
+  if(talk&&filter)talk.filters(filter);
   if (filter && args[1] === "page") {
     const values = new URLSearchParams(args[3]);
     for (const field of filter.elements)
@@ -218,17 +222,17 @@ export async function community(
   }
   function card(row, reply = false, index = 0) {
     const by = row.admin
-      ? "@itnitro · " + t("Автор проекта", "Maintainer", "项目作者")
+      ? "itnitro · " + t("Автор проекта", "Maintainer", "项目作者")
       : /^[a-f0-9]{8}$/.test(row.author)
         ? t("Гость", "Guest", "访客") + " · " + esc(row.author)
-        : "@" + esc(row.author);
+        : esc(row.author);
     const person = !manage && !row.hidden && authors.get(row.admin ? "itnitro" : row.author);
     const initial = row.admin
       ? "B"
       : String(row.author || "?")[0].toUpperCase();
     const avatar = manage
       ? ""
-      : (person ? `<button type="button" data-person="${esc(person.handle)}" aria-label="@${esc(person.handle)}"` : '<span aria-hidden="true"') +
+      : (person ? `<button type="button" data-person="${esc(person.handle)}" aria-label="${esc(person.handle)}"` : '<span aria-hidden="true"') +
         ' class="author-chip chip-' +
         (String(row.author || "a").charCodeAt(0) % 5) +
         '">' +
@@ -238,12 +242,17 @@ export async function community(
     const writable=key&&handle&&!row.hidden&&!threadData.hidden&&threadData.status!=="closed"&&!rights.muted;
     const rid=reply?row.id:0;
     const control=admin||key&&rights.moderate&&!rights.muted;
+    const controls=` ${control && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${admin?options(row.status):Object.keys(statuses).filter(k=>["open","closed",row.status].includes(k)).map(k=>`<option value="${k}" ${k===row.status?"selected":""}>${statuses[k]}</option>`).join("")}</select>` : ""}
+ ${control&&row.hidden!==2&&(row.canDelete??(admin||!row.admin)) ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
+ ${control&&(row.canDelete??admin)?button(row.hidden===2?"restorePost":"deletePost",row.hidden===2?t("Восстановить","Restore","恢复"):t("Удалить","Delete","删除"),row.id,`data-reply="${reply}"`):""}
+`;
+    if(talk&&!key&&!row.hidden)return talk.summary(row,handle,authors,resume,translationControls+`<div class="fr-line">${controls}</div>`,statuses[row.status],format(row.body,t("Спойлер","Spoiler","剧透")));
     const nick=person ? `<button type="button" class="person-link" data-person="${esc(person.handle)}">${by}</button>` : `<span>${by}</span>`;
-    const rep=key&&row.karma!=null&&!row.hidden?`<span class="rep">${t("Карма","Karma","声望")} ${row.karma} ${writable&&name!==handle?[-1,1].map(v=>button("karma",v>0?"＋":"−",rid,`aria-label="${v>0?t("Повысить карму","Upvote","赞同"):t("Понизить карму","Downvote","反对")} @${esc(name)}" aria-pressed="${v===row.rating}" data-value="${v===row.rating?0:v}"`)).join(""):""}</span>`:"";
+    const rep=key&&row.karma!=null&&!row.hidden?`<span class="rep">${t("Карма","Karma","声望")} ${row.karma} ${writable&&name!==handle?[-1,1].map(v=>button("karma",v>0?"＋":"−",rid,`aria-label="${v>0?t("Повысить карму","Upvote","赞同"):t("Понизить карму","Downvote","反对")} ${esc(name)}" aria-pressed="${v===row.rating}" data-value="${v===row.rating?0:v}"`)).join(""):""}</span>`:"";
     const side=key&&!manage&&!row.hidden;
     const guest=/^[a-f0-9]{8}$/.test(name);
     const role=row.admin?t("Автор проекта","Maintainer","项目作者"):person?.moderator?t("Модератор","Moderator","版主"):guest?t("Гость","Guest","访客"):t("Участник","Member","成员");
-    const authorName=row.admin?"@itnitro":guest?esc(name):"@"+esc(name);
+    const authorName=esc(name);
     const rail=side?`<aside class="post-author" aria-label="${authorName}">
       ${avatar}
       <div class="author-identity">
@@ -257,10 +266,15 @@ export async function community(
       </div>
       ${person?.city?`<span class="author-field">${esc(person.city)}</span>`:""}
       ${person?.gear?`<span class="author-field author-gear">${esc(person.gear)}</span>`:""}
+      ${talk&&handle&&name!==handle&&!guest&&!threadData.hidden?`<button class="talk-dm" type="button" data-dm="${esc(name)}">${icon("send")}${t("Написать ЛС","Message","发私信")}</button>`:""}
     </aside>`:"";
     return `<article class="fr-card" data-entry="${reply?"r":"t"}${row.id}" data-post="${reply ? row.id : 0}" ${translation && !row.hidden && !threadData?.hidden ? "data-translation" : ""} ${row.hidden ? 'data-hidden="yes"' : ""}>
  ${side?rail+'<section class="post-main">':avatar}<div class="fr-line fr-meta">${row.hidden===2?t("Удалено", "Deleted", "已删除"):row.hidden ? t("Скрыто","Hidden","已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${side?"":nick}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a data-translation-title href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
+ ${talk&&key&&!reply&&!row.hidden?`<div class="talk-meta">${talk.categories[row.category]||talk.categories.general}${row.device?" · "+esc(row.device):""}
+ ${row.solution?`<a class="answer-ok" href="${path}/${key}/0/${row.solution}">✓ ${t("Перейти к решению","Go to solution","查看解决方案")}</a>`:""}</div>
+ ${row.diagnostics?`<details><summary>${t("Установленные исправления","Installed fixes","已安装修复")}</summary>${esc(row.diagnostics)}</details>`:""}`:""}
+ ${talk&&reply&&row.id===threadData.solution?`<b class="answer-ok">✓ ${t("Решение","Solution","解决方案")}</b>`:""}
  <div data-translation-body class="bb-text ${key ? "" : "fr-preview"}">${format(row.body, t("Спойлер", "Spoiler", "剧透"))}</div>
  ${translation && !row.hidden && !threadData?.hidden ? translationControls : ""}
  ${key && person?.signature && !threadData.hidden ? `<div data-translation data-signature="${esc(person.handle)}"><p class="post-signature" data-translation-field="signature">${esc(person.signature)}</p>${translationControls}</div>` : ""}
@@ -269,14 +283,14 @@ export async function community(
  ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>${resume(row)}` : ""}
  ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
- ${row.edited?`<small>${t("Изменено","Edited","已编辑")}${row.editedBy?" @"+esc(row.editedBy):""} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
+ ${talk&&key&&!reply&&control&&!row.hidden?button("pin",row.pinned?t("Открепить","Unpin","取消置顶"):t("Закрепить","Pin","置顶"),key):""}
+ ${talk&&reply&&!row.hidden&&!threadData.hidden&&!rights.muted&&handle&&(control||handle===threadData.author)?button("solve",threadData.solution===row.id?t("Снять отметку","Unmark solution","取消采纳"):t("Отметить решением","Mark as solution","采纳回复"),row.id):""}
+ ${row.edited?`<small>${t("Изменено","Edited","已编辑")}${row.editedBy?" "+esc(row.editedBy):""} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
  ${!side?rep:""}
  ${handle&&key&&!manage&&!row.hidden&&!row.admin&&name!==handle?button("report",t("Пожаловаться","Report","举报"),rid):""}
  ${key&&(row.canEdit??(writable&&name===handle))?button("edit",t("Изменить","Edit","编辑"),rid):""}
  ${key&&control&&!row.admin&&row.karma!=null&&name!==handle?button("moderate",t("Модерация","Moderate","管理"),rid):""}
- ${control && !reply ? `<select aria-label="${t("Изменить статус", "Change status", "修改状态")}" data-status="${row.id}">${admin?options(row.status):Object.keys(statuses).filter(k=>["open","closed",row.status].includes(k)).map(k=>`<option value="${k}" ${k===row.status?"selected":""}>${statuses[k]}</option>`).join("")}</select>` : ""}
- ${control&&row.hidden!==2&&(row.canDelete??(admin||!row.admin)) ? button("hide", row.hidden ? t("Вернуть", "Restore", "恢复") : t("Скрыть", "Hide", "隐藏"), row.id, `data-reply="${reply}" data-value="${!row.hidden}"`) : ""}
- ${control&&(row.canDelete??admin)?button(row.hidden===2?"restorePost":"deletePost",row.hidden===2?t("Восстановить","Restore","恢复"):t("Удалить","Delete","删除"),row.id,`data-reply="${reply}"`):""}
+ ${controls}
  </div>${side?"</section>":""}</article>`;
   }
   const ballots = poll ? pollView({t,esc,labels}) : null;
@@ -399,6 +413,7 @@ export async function community(
           offset,
           ...(posted ? {anchor:posted} : key && !payload && /^\d+$/.test(args[3])
             ? { [args[4] === "unread" ? "after" : "anchor"]: Number(args[3]) } : {}),
+          ...(talk&&filter?talk.query(f,handle):{}),
           search: f.search,
           status: f.status,
           hiddenOnly: f.visibility === "hidden",
@@ -432,8 +447,17 @@ export async function community(
         confirmed = true;
         showLogin(admin, handle);
       }
+      if(talk)$(".talk-account").hidden=!handle;
       authors = new Map((data.profiles || []).map(person=>[person.handle,person]));
       rows = data.rows;
+      if(talk&&filter){
+        talk.state(filter,handle);
+        $(".talk-mobile").hidden=!handle;
+        const links=$(".talk-mobile").querySelectorAll("a");
+        links[0].classList.toggle("active",f.view!=="following");
+        links[1].classList.toggle("active",f.view==="following");
+        try{sessionStorage.setItem("beam-talk-return",pageUrl(1+offset/size))}catch{}
+      }
       if (key && Number.isSafeInteger(data.offset)) offset = data.offset;
       if (!key && offset && !rows.length) {
         location.replace(pageUrl(1));
@@ -477,6 +501,7 @@ export async function community(
       if (poll) html = ballots.render(rows,{admin,manage,handle,offset});
       else if (key) {
         const thread = (threadData = data.thread);
+        if(talk)document.title=thread.title+" · "+tabs.talk+" · Beam WRT";
         people = [
           ...new Set([
             thread.admin ? "itnitro" : thread.author,
@@ -528,6 +553,7 @@ export async function community(
       )
         $('[data-editor="reply"] textarea').value = draft;
       const next = list.querySelector("[data-editor=reply]");
+      if(talk&&key)$(".talk-quick").hidden=!next;
       if (
         next &&
         previous &&
@@ -655,6 +681,8 @@ export async function community(
         )
       )
         return;
+      if(!d.diagnostics)delete d.preview;
+      if(action==="new"&&talk&&!d.device)delete d.device;
       const files = form.forumEditor?.media.files;
       if (files?.length) d.files = files;
       if(action==="editPoll")return execute({...d,action,kind,key:Number(form.dataset.poll),version:form.dataset.version});
@@ -680,10 +708,14 @@ export async function community(
   root.addEventListener(
     "click",
     (e) => {
+      const peer=e.target.closest("[data-dm]")?.dataset.dm;
+      if(peer&&handle&&peer!==handle)return openInbox(t,peer);
       const b = e.target.closest("[data-act]");
       if (!b || busy) return;
       const { act, value, reply, option } = b.dataset,
         n = +b.dataset.key;
+      if(act==="pin")return execute({action:act,key,value:!threadData.pinned});
+      if(act==="solve")return execute({action:act,key,rid:threadData.solution===n?0:n});
       if(act==="report")return import("./reports.js").then(({reportDialog})=>{if(!signal.aborted)reportDialog({api,t,key,rid:n,signal})});
       if(act==="karma")return execute({action:act,key,rid:n,value:+value});
       if(act==="edit"||act==="moderate"){
@@ -757,6 +789,7 @@ export async function community(
           else {
             compose.innerHTML = editor();
             mount(compose.querySelector("form"));
+            talk?.devices(compose.querySelector("form"),handle,admin);
           }
         }
         compose.querySelector("input").focus();
@@ -782,7 +815,7 @@ export async function community(
             ?.forumEditor?.quote(
               original.body,
               original.admin
-                ? "@itnitro · " + t("Автор проекта", "Maintainer", "项目作者")
+                ? "itnitro · " + t("Автор проекта", "Maintainer", "项目作者")
                 : original.author,
             );
         return;
@@ -880,6 +913,49 @@ export async function community(
     for (const child of [...forum.children])
       if (child !== rail) area.append(child);
     forum.append(area);
+    if(talk){
+      forum.classList.add("talk-board");
+      const more=document.createElement("details");
+      more.className="talk-account";
+      more.innerHTML=`<summary>${t("Профиль и выход","Account and sign out","账户与退出")}</summary>`;
+      more.append($("[data-member]"),owner);
+      rail.append(more);
+      const h=root.closest("main")?.querySelector("h1");
+      if(h)h.textContent=tabs.talk;
+      document.title=tabs.talk+" · Beam WRT";
+      if(!key){
+        line.querySelector("p").hidden=true;
+        const newBtn=line.querySelector("[data-act=new]");
+        newBtn.textContent="＋ "+t("Новая тема","New topic","新话题");
+        const refresh=line.querySelector("[data-act=reload]");
+        refresh.setAttribute("aria-label",refresh.textContent);
+        refresh.innerHTML=icon("refresh-cw");
+      }else{
+        let previous;try{previous=sessionStorage.getItem("beam-talk-return")}catch{}
+        if(previous?.startsWith("#community/talk/page/"))line.querySelector("a").href=previous;
+        const quick=document.createElement("button");
+        quick.className="talk-quick";
+        quick.textContent=t("Быстрый ответ","Quick reply","快速回复");
+        quick.onclick=()=>{const form=$("[data-editor=reply]");form?.scrollIntoView({block:"center"});form?.querySelector(".bb-write:not([hidden]),textarea:not([hidden])")?.focus()};
+        line.append(quick);
+      }
+    }
+    if(talk&&!key){
+      const bar=document.createElement("nav");
+      bar.className="talk-mobile";
+      bar.setAttribute("aria-label",tabs.talk);
+      bar.innerHTML=`<a href="#community/talk">${icon("messages-square")}${t("Темы","Topics","话题")}</a>
+        <button type="button">${icon("boxes")}${t("Разделы","Categories","分类")}</button>
+        <a href="#community/talk/page/1/view%3Dfollowing">${icon("bell")}${t("Подписки","Following","关注")}</a>
+        <a href="#community/profile/alerts">${icon("bell-ring")}${t("Ответы","Replies","回复")}</a>
+        <a href="#community/profile">${icon("users")}${t("Профиль","Profile","个人资料")}</a>`;
+      bar.querySelector("button").onclick=()=>{
+        const select=filter.elements.category;
+        select.focus();
+        try{select.showPicker()}catch{select.click()}
+      };
+      forum.append(bar);
+    }
     if (!profile) area.append($(".bb-history"));
     else activity.setAttribute("aria-current", "page");
   }
@@ -893,8 +969,9 @@ export async function community(
     if (username && account?.origin === location.origin && account.querySelector("b")) {
       const label = t("Профиль","Profile","个人资料");
       account.querySelector("b").textContent = label;
-      account.setAttribute("aria-label",label+" @"+username);
-      account.title = "@"+username;
+      account.setAttribute("aria-label",label+" "+username);
+      account.dataset.handle = username;
+      account.title = username;
       account.removeAttribute("aria-haspopup");
       account.onclick = null;
     }
@@ -1072,7 +1149,6 @@ export async function community(
         }
         if (!data.handle && !data.admin) return;
         history.querySelector("small").textContent =
-          "@" +
           data.author +
           " · " +
           t("История профиля", "Profile history", "个人历史记录");
@@ -1134,7 +1210,7 @@ export async function community(
       if(!idle())return;
       const seq=generation;
       const f=filter?Object.fromEntries(new FormData(filter)):{};
-      const data=await api({action:key?"detail":"list",kind,key,offset,search:f.search,status:f.status,top:f.sort==="top"});
+      const data=await api({action:key?"detail":"list",kind,key,offset,...(talk&&filter?talk.query(f,handle):{}),search:f.search,status:f.status,top:f.sort==="top"});
       if(!idle()||seq!==generation||data.recovery||data.handle!==handle||data.admin!==admin)return;
       const {focus,...next}=data,{focus:oldFocus,...current}=rights;
       if(JSON.stringify(next)!==JSON.stringify(current))await execute(null,data,true);

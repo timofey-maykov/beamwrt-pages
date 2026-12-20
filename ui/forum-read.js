@@ -57,7 +57,7 @@ async function read(payload, signal) {
               offset, anchor, after,
               search,
               status,
-              top,
+              top,category:payload.category,model:payload.model,sort:payload.sort,view:payload.view,
             }),
             signal: AbortSignal.any([
               signal,
@@ -133,7 +133,7 @@ export async function forumRead(payload, signal) {
     !payload.manage &&
     !payload.search &&
     !payload.status &&
-    !payload.top &&
+    !payload.top && !payload.category && !payload.model && !payload.sort && !payload.view &&
     !payload.offset &&
     ["polls", "list"].includes(payload.action) &&
     performance.now() - first.time < 7000;

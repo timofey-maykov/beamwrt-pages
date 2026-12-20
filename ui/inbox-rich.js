@@ -280,7 +280,7 @@ async function loadFile(file, request) {
   const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
   return URL.createObjectURL(new Blob([bytes], { type: file.mime }));
 }
-function fileButton(file, { request, problem, signal, t }) {
+export function fileButton(file, { request, problem, signal, t }) {
   const image = ["image/png", "image/jpeg", "image/webp"].includes(file.mime);
   const label = file.name + " · " + sizes(file.bytes);
   const b = action(
@@ -350,7 +350,7 @@ export function decorate(line, m, ctx) {
   const reply = t("Ответить", "Reply", "回复"),
     quote = t("Цитировать", "Quote", "引用");
   const trigger = action(
-    "↩ " + reply,
+    "↩",
     reply,
     () => {
       const selected = trigger.excerpt || "";
@@ -372,7 +372,8 @@ export function decorate(line, m, ctx) {
   trigger.onmousedown = (e) => e.preventDefault();
   trigger.toggleQuote = (s) => {
     trigger.excerpt = s;
-    trigger.textContent = s ? "❞ " + quote : "↩ " + reply;
+    trigger.title = s ? quote : reply;
+    trigger.textContent = s ? "❞ " + quote : "↩";
     trigger.setAttribute("aria-label", s ? quote : reply);
   };
   line.append(trigger);

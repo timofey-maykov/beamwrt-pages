@@ -37,7 +37,7 @@ export function directory(root,{t,args,lang,signal},data){
   if(data.profile){
     const m=data.profile, tab=p.get("kind")||"all";
     root.innerHTML=`<a data-directory href="${url({handle:null,kind:null,post:null,manage:null,focus:m.handle})}">← ${t("К списку пользователей","Back to users","返回用户列表")}</a>
-    <section class="fr-card user-info"><div class="fr-line ad-between"><div class="fr-line"><span class="user-photo"></span><div><h2>@${esc(m.handle)}</h2><small>${joined} · ${date(m.joined)}</small></div></div>
+    <section class="fr-card user-info"><div class="fr-line ad-between"><div class="fr-line"><span class="user-photo"></span><div><h2>${esc(m.handle)}</h2><small>${joined} · ${date(m.joined)}</small></div></div>
     <div class="fr-line">${link(profile,{manage:null},!p.has("manage"))}<a class="btn" href="#admin/tickets/q=${encodeURIComponent(m.handle)}">${t("Обращения","Tickets","工单")}</a>${link(management,{manage:1},p.has("manage"))}</div></div>
     <div data-person></div></section>
     <div data-history>
@@ -83,7 +83,7 @@ export function directory(root,{t,args,lang,signal},data){
     <div class="fr-line user-options">${field("role",roles,t("Статус","Status","状态"))}${field("sort",sorting,t("Сортировка","Sort","排序"))}<small>${posts} · ${period}</small></div>
     <div class="member-line member-head"><b>${t("Участник","Member","成员")}</b><b>${joined}</b><b>${posts}</b><b>${last}</b><b>${management}</b></div>
     ${data.rows.map(r=>`<div class="member-line" data-member="${esc(r.handle)}">
-      <a class="user-row" href="${url({handle:r.handle,focus:null})}"><span class="user-photo"></span><div><strong>@${esc(r.handle)}</strong>${badges(r)}${Number.isInteger(r.routerCount)?`<small>${linked} · ${r.routerCount}</small>${r.routerModels?.length?`<small>${[...new Set(r.routerModels)].map(x=>esc(model(x))).join(", ")}</small>`:""}`:""}${r.city?`<small>${esc(r.city)}</small>`:""}</div></a>
+      <a class="user-row" href="${url({handle:r.handle,focus:null})}"><span class="user-photo"></span><div><strong>${esc(r.handle)}</strong>${badges(r)}${Number.isInteger(r.routerCount)?`<small>${linked} · ${r.routerCount}</small>${r.routerModels?.length?`<small>${[...new Set(r.routerModels)].map(x=>esc(model(x))).join(", ")}</small>`:""}`:""}${r.city?`<small>${esc(r.city)}</small>`:""}</div></a>
       <div><small>${joined}</small>${date(r.joined)}</div>
       <div><small>${posts}</small>${r.n}</div>
       <div><small>${last}</small>${r.latest?date(r.latest):"–"}</div>

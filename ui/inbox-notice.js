@@ -157,7 +157,7 @@ export function received(data, t, open, current = "") {
       ? t("Поддержка", "Support", "支持")
       : newest.from === "guest"
         ? t("Гость", "Guest", "访客")
-        : newest.from;
+        : newest.from?.replace(/^@/, "");
   card.querySelector("strong").textContent = [
     label,
     merged ? t("Новые сообщения", "New messages", "新消息") : "",

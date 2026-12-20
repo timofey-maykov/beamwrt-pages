@@ -1,3 +1,4 @@
+import { attachRail } from "./rail.js";
 import { openInbox } from "./inbox.js";
 import { fixes } from "./fix-data.js";
 import { searchDocs } from "./reader.js";
@@ -13,6 +14,7 @@ const esc = (v) =>
 const glyphs = {
   overview: "layout-dashboard",
   attention: "bell-ring",
+  talk: "message-circle",
   users: "users",
   routers: "router",
   tickets: "messages-square",
@@ -21,7 +23,6 @@ const glyphs = {
   store: "package",
   build: "blocks",
   news: "newspaper",
-  talk: "message-circle",
   idea: "lightbulb",
   polls: "list",
   reports: "triangle-alert",
@@ -75,9 +76,17 @@ function shell(box, ctx, pages, tab, data) {
     close = t("Закрыть", "Close", "关闭");
   const title = t("Администрирование", "Administration", "管理中心");
   const links = Object.keys(glyphs);
+  const item = k => `<a href="${href(k)}" ${tab === k ? 'aria-current="page"' : ""}>${icon(glyphs[k])}<span>${pages[k]}${k === "users" && data.totals?.accounts != null ? " · " + data.totals.accounts : ""}</span></a>`;
+  const starts = Object.keys(groups).map(k => links.indexOf(k));
+  const pinned = links.slice(0, starts[0]);
+  const navigation = pinned.map(item).join("") + starts.map((start, i) => {
+    const keys = links.slice(start, starts[i+1]);
+    const open = keys.includes(tab) || (i === 0 && pinned.includes(tab));
+    return `<details name="admin-sections"${open ? " open" : ""}><summary>${icon(glyphs[links[start]])}${groups[links[start]]}</summary>${keys.map(item).join("")}</details>`;
+  }).join("");
   box.innerHTML = `<div class="desk"><aside class="rail" id="admin-nav"><a class="desk-brand" href="#home"><img src="${siteRoot}assets/logo.svg" width="34" alt="">Beam WRT <small>ADMIN</small></a>
- <nav aria-label="${title}">${links.map((k) => `${groups[k] ? `<small>${groups[k]}</small>` : ""}<a href="${href(k)}" ${tab === k ? 'aria-current="page"' : ""}>${icon(glyphs[k])}<span>${pages[k]}${k === "users" && data.totals?.accounts != null ? " · " + data.totals.accounts : ""}</span></a>`).join("")}</nav>
- <a class="desk-account" href="#admin/settings"><b>IT</b> @itnitro ${icon("settings-2")}</a></aside>
+ <nav aria-label="${title}">${navigation}</nav>
+ <a class="desk-account" href="#admin/settings"><b>IT</b> itnitro ${icon("settings-2")}</a></aside>
  <div class="desk-body"><div class="desk-top"><button data-nav aria-controls="admin-nav" aria-expanded="false" aria-label="${title}">${icon("menu")}</button><span>${title}　›</span><b>${pages[tab]}</b>
  <button data-find aria-label="${search}">${icon("search")}<span>${search}</span><kbd>⌘ K</kbd></button>
  <button data-mode aria-label="${t("Сменить тему", "Switch theme", "切换主题")}"></button><a href="#admin/attention" aria-label="${pages.attention}">${icon("bell")}</a>
@@ -87,6 +96,7 @@ function shell(box, ctx, pages, tab, data) {
   const $ = (s) => box.querySelector(s);
   const menu = $("[data-nav]"),
     rail = $(".rail");
+  attachRail(rail,{t,signal});
   function toggle(value) {
     rail.classList.toggle("opened", value);
     menu.setAttribute("aria-expanded", String(value));
@@ -103,9 +113,12 @@ function shell(box, ctx, pages, tab, data) {
   const updateBadge = () => {
     const n = Number(badge.dataset.count);
     badge.querySelector("small")?.remove();
+    badge.title = pages.attention;
     if (n > 0 && preferences().badge) {
       const counter = document.createElement("small");
-      counter.textContent = String(n);
+      counter.textContent = n > 99 ? "99+" : String(n);
+      counter.setAttribute("aria-hidden", "true");
+      badge.title += " · " + n;
       badge.append(counter);
       badge.setAttribute("aria-label", pages.attention + " · " + n);
     } else badge.setAttribute("aria-label", pages.attention);
@@ -271,7 +284,7 @@ async function overviewPanel(root, ctx, pages, days, overview) {
       .map((r) =>
         row(
           model(r.model) + " · " + r.suffix,
-          "@" + r.handle + " · " + when(r.updated, lang),
+          r.handle + " · " + when(r.updated, lang),
           href("routers") + "/q=" + encodeURIComponent(r.suffix),
         ),
       )
@@ -544,9 +557,9 @@ async function section(root, ctx, pages, tab) {
               .map((r) => {
                 const applied =
                   r.applied === null ? null : JSON.parse(r.applied);
-                return `<details><summary>${esc(model(r.model))} · ${esc(r.suffix)}　@${esc(r.handle)}<small>Beam WRT ${esc(r.version)} · ${date(r.updated)} · ${applied ? pages.fixes + " · " + applied.length : no}</small></summary>
+                return `<details><summary>${esc(model(r.model))} · ${esc(r.suffix)}　${esc(r.handle)}<small>Beam WRT ${esc(r.version)} · ${date(r.updated)} · ${applied ? pages.fixes + " · " + applied.length : no}</small></summary>
        ${applied?.map((x) => row(x, "", link("fixes/" + x.split("@")[0]))).join("") || ""}
-       <a class="btn" href="${r.handle === "itnitro" ? "#community/profile" : "#admin/users/handle=" + encodeURIComponent(r.handle)}">@${esc(r.handle)} →</a></details>`;
+       <a class="btn" href="${r.handle === "itnitro" ? "#community/profile" : "#admin/users/handle=" + encodeURIComponent(r.handle)}">${esc(r.handle)} →</a></details>`;
               })
               .join("") || empty),
         ) + paging(more);
@@ -565,7 +578,7 @@ async function section(root, ctx, pages, tab) {
               .map((r) =>
                 row(
                   r.subject,
-                  (r.handle ? "@" + r.handle : t("Гость", "Guest", "访客")) +
+                  (r.handle ? r.handle : t("Гость", "Guest", "访客")) +
                     " · " +
                     date(r.updated),
                   link("inbox/" + r.id),
@@ -627,7 +640,7 @@ async function section(root, ctx, pages, tab) {
             .map((r) =>
               row(
                 r.action + " · " + r.scope,
-                "@" + r.actor + " · " + date(r.created),
+                r.actor + " · " + date(r.created),
               ),
             )
             .join("") || empty,

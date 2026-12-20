@@ -46,7 +46,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     root.textContent=t("Распространение временно приостановлено","Distribution temporarily paused","暂时停止分发");
     return;
   }
-  let previous, busy=false;
+  let previous, busy=false, activeGroup=0;
   const paint=(selected,personal,guide=false)=>{
     const state=guide+":"+personal+":"+selected.map(f=>f.pkg).join(",");
     if(previous===state || signal.aborted)return;
@@ -83,10 +83,22 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
       <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${allFixes[0].release}</span></div>
       ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все исправления для установки через LuCI установлены","All LuCI fixes are installed.","已安装所有可通过 LuCI 安装的修复。")}</p>`:
       `<p class="fx-path">${t('Установка в LuCI','Install in LuCI','在 LuCI 中安装')} <b>${t('Система → Beam WRT → Исправления','System → Beam WRT → Fixes','系统 → Beam WRT → 修复')}</b></p>`}
+      ${personal && selected.length && other.length ? `<div class="flow fx-filters">${[t("Все","All","全部"),t("Доступные","Available","可用"),t("Остальные","Others","其他")].map((label,index)=>`<button class="btn" type="button" aria-pressed="${index===activeGroup}">${label} · ${[selected.length+other.length,selected.length,other.length][index]}</button>`).join("")}</div>`:""}
       ${group(personal?t("Доступные обновления","Available updates","可用更新"):t("Каталог пакетов","Package catalog","软件包目录"),selected)}
       ${group(t("Остальные пакеты","Other packages","其他软件包"),other)}
       ${guide&&recoveryAvailable?`<details class="fx-help"><summary>${icon('circle-help')}${t('Не удалось установить r9?','Installation of r9 failed?','r9 安装失败？')}</summary>${recoveryGuide(t)}</details>`:''}
       </section>`;
+    if(!personal || !selected.length || !other.length)return;
+    const controls=root.querySelectorAll(".fx-filters button");
+    const selectGroup=index=>{
+      activeGroup=index;
+      controls.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
+      root.querySelectorAll(".fx-group").forEach((heading,i)=>{
+        heading.hidden=heading.nextElementSibling.hidden=index!==0&&index!==i+1;
+      });
+    };
+    controls.forEach((button,i)=>button.onclick=()=>selectGroup(i));
+    if(controls.length)selectGroup(activeGroup);
   };
   async function refresh(){
     if(signal.aborted || busy)return;
@@ -116,15 +128,14 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()},{signal});
   refresh();
 }
-export async function fixNotice(account,handle,t,signal){
+export async function fixNotice(account,handle,t,signal,syncDevices){
   if(account.dataset.fixCheck || location.hostname!=="beamwrt.cc")return;
   account.dataset.fixCheck="1";
   personalHome(document.querySelector("#view")?.shadowRoot?.querySelector(".home-fixes"),t);
-  let bar, timer, pending=false;
+  let bar, pending=false;
   function clear(){
     bar?.remove();
     bar=null;
-    clearInterval(timer);
   }
   signal.addEventListener("abort",clear,{once:true});
   async function refresh(){
@@ -134,9 +145,11 @@ export async function fixNotice(account,handle,t,signal){
     const res=await fetch("https://api.beamwrt.cc/site/devices",{method:"POST",credentials:"include",
       headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list"}),
       signal:AbortSignal.any([signal,AbortSignal.timeout(8000)])});
-    if(!res.ok){if(res.status===401)clear();return;}
+    if(!res.ok){if(res.status===401&&!signal.aborted){clear();syncDevices?.([])}return;}
     const data=await res.json();
-    if(signal.aborted || !account.isConnected || data.handle!==handle)return;
+    if(signal.aborted || !account.isConnected)return;
+    if(data.handle!==handle || !Array.isArray(data.devices)){clear();syncDevices?.([]);return}
+    syncDevices?.(data.devices);
     const matches=fixes.filter(f=>data.devices.some(r=>applicable(r).includes(f)));
     if(!matches.length){clear();return;}
     const key="beam-fixes:"+handle;
@@ -156,9 +169,10 @@ export async function fixNotice(account,handle,t,signal){
     link.onclick=close.onclick=()=>{clear();try{localStorage.setItem(key,revision)}catch{}};
     bar.append(link,close);
     document.querySelector("header").after(bar);
-    timer=setInterval(()=>{if(!document.hidden)refresh()},60000);
    }catch{}finally{pending=false}
   }
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden && bar)refresh()},{signal});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()},{signal});
+  const poll=setInterval(()=>{if(bar&&!document.hidden)refresh()},60000);
+  signal.addEventListener("abort",()=>clearInterval(poll),{once:true});
   await refresh();
 }

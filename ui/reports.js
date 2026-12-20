@@ -60,13 +60,13 @@ export async function reportQueue(root,{t,lang,signal,args}) {
       for(const item of data.rows){
         const topic=item.kind=== "talk" || item.kind==="idea"
           ? `<a href="#admin/${item.kind}/${item.topic}${item.reply?"/0/"+item.reply:""}">${escape(item.title)} ↗</a>`:"";
-        const author=item.member?`<a href="#admin/users/handle=${encodeURIComponent(item.author)}">@${escape(item.author)}</a>`:"";
+        const author=item.member?`<a href="#admin/users/handle=${encodeURIComponent(item.author)}">${escape(item.author)}</a>`:"";
         queue.insertAdjacentHTML("beforeend",`<article class="fr-card report-card" data-report="${item.id}">
           <h3>${topic || t("Публикация недоступна","Post unavailable","帖子不可用")}</h3>
-          <small>${date(item.created)} · @${escape(item.reporter)} ${author?" → "+author:""}</small>
+          <small>${date(item.created)} · ${escape(item.reporter)} ${author?" → "+author:""}</small>
           <p><strong>${t("Причина","Reason","原因")}</strong><br>${escape(item.reason)}</p>
           ${item.excerpt?`<blockquote>${escape(item.excerpt)}</blockquote>`:""}
-          ${resolved?`<p>${item.outcome==="reviewed"?t("Рассмотрено","Reviewed","已审查"):t("Отклонено","Dismissed","已驳回")} · @${escape(item.resolver)} · ${date(item.resolved)}</p>`:
+          ${resolved?`<p>${item.outcome==="reviewed"?t("Рассмотрено","Reviewed","已审查"):t("Отклонено","Dismissed","已驳回")} · ${escape(item.resolver)} · ${date(item.resolved)}</p>`:
           `<div class="fr-line"><button type="button" class="btn primary" data-outcome="reviewed">${t("Отметить рассмотренной","Mark reviewed","标为已审查")}</button>
           <button type="button" class="btn" data-outcome="dismissed">${t("Отклонить жалобу","Dismiss report","驳回举报")}</button></div>`}</article>`);
         after=item.id;

@@ -14,7 +14,7 @@ export function panel(el, t, admin) {
   info.setAttribute("role", "alert");
   if (admin) {
     info.textContent =
-      "@itnitro · " + t("Владелец сайта", "Site owner", "网站管理员");
+      "itnitro · " + t("Владелец сайта", "Site owner", "网站管理员");
     const profile = document.createElement("a");
     profile.href = "#community/profile";
     profile.className = "btn";

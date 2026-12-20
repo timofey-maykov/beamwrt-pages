@@ -1,3 +1,4 @@
+import { browserTools } from "./inbox-browser.js";
 import { received, prepareAudio, dismissNotice } from "./inbox-notice.js";
 import { richComposer, decorate, watchSelection } from "./inbox-rich.js";
 // Only invalidations travel over the held request. Every data fetch rechecks membership.
@@ -73,6 +74,10 @@ function element(tag, cls, text) {
 function badge(n) {
   const b = document.querySelector("#inbox-open output");
   if (b) {
+    const link=b.parentElement;
+    link.dataset.label ||= link.title;
+    link.title=link.dataset.label+(n?" · "+n:"");
+    link.setAttribute("aria-label",link.title);
     b.hidden = !n;
     b.textContent = n > 99 ? "99+" : String(n || "");
   }
@@ -227,6 +232,110 @@ export function openInbox(t, peer = "", initialThread = "") {
       hour: "2-digit",
       minute: "2-digit",
     });
+  const clock = (n) =>
+    new Date(n * 1000).toLocaleTimeString(document.documentElement.lang, {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  function day(n) {
+    const d = new Date(n * 1000),
+      now = new Date();
+    if (d.toDateString() === now.toDateString())
+      return t("Сегодня", "Today", "今天");
+    now.setDate(now.getDate() - 1);
+    if (d.toDateString() === now.toDateString())
+      return t("Вчера", "Yesterday", "昨天");
+    return d.toLocaleDateString(document.documentElement.lang, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+  }
+  const blacklist = button(
+    t("Чёрный список", "Blocked users", "黑名单"),
+    async () => {
+      const modal = element("dialog", "ib-blocks"),
+        title = element("h3", "", blacklist.textContent);
+      const close = button("×", () => modal.close(), "ib-x");
+      close.setAttribute("aria-label", exit.getAttribute("aria-label"));
+      const bar = element("div", "ib-row"),
+        items = element("div", "ib-block-items");
+      bar.append(title, close);
+      modal.setAttribute("aria-label", blacklist.textContent);
+      modal.append(
+        bar,
+        element(
+          "p",
+          "",
+          t(
+            "Блокировка запрещает обмен личными сообщениями в обе стороны. История сохраняется.",
+            "Blocking stops direct messages in both directions. Chat history is kept.",
+            "屏蔽后双方无法互发私信，聊天记录会保留。",
+          ),
+        ),
+        items,
+      );
+      dialog.append(modal);
+      modal.onclose = () => modal.remove();
+      modal.showModal();
+      function empty() {
+        if (!items.children.length)
+          items.textContent = t(
+            "Список пуст",
+            "No blocked users",
+            "暂无已屏蔽用户",
+          );
+      }
+      async function page(after, more) {
+        if (more) more.disabled = true;
+        try {
+          const data = await request("blocked", { after });
+          if (!modal.open) return;
+          more?.remove();
+          for (const row of data.rows) {
+            const line = element("div", "ib-row");
+            const unblock = button(
+              t("Разблокировать", "Unblock", "取消屏蔽"),
+              async () => {
+                unblock.disabled = true;
+                try {
+                  await request("block", { id: row.id, value: false });
+                  line.remove();
+                  empty();
+                  if (selected === row.id) await read(row.id);
+                  await refresh();
+                } catch (e) {
+                  modal.close();
+                  problem(e);
+                }
+              },
+            );
+            line.append(
+              portrait(row.peer),
+              element("strong", "", row.peer),
+              unblock,
+            );
+            items.append(line);
+          }
+          if (data.more) {
+            const next = button(
+              t("Показать ещё", "Show more", "查看更多"),
+              () => page(data.rows.at(-1).peer, next),
+            );
+            items.append(next);
+          }
+          empty();
+        } catch (e) {
+          modal.close();
+          problem(e);
+        }
+      }
+      await page();
+    },
+    "ib-blacklist",
+  );
+  blacklist.hidden = true;
+  settings.before(blacklist);
   const portraits = new Map();
   function portrait(peer) {
     const img = element("span", "ib-avatar");
@@ -242,13 +351,13 @@ export function openInbox(t, peer = "", initialThread = "") {
     }
     return img;
   }
-  const title = (r) => (r.kind === "dm" ? "@" + r.peer : r.subject);
+  const title = (r) => (r.kind === "dm" ? r.peer : r.subject);
   const label = (r) =>
     r.kind === "ticket"
       ? (admin
           ? r.peer === "guest"
             ? t("Гость", "Guest", "访客")
-            : "@" + r.peer
+            : r.peer
           : support) +
         " · #" +
         r.id.slice(0, 6) +
@@ -377,10 +486,27 @@ export function openInbox(t, peer = "", initialThread = "") {
       b.append(
         portrait(row.peer),
         element("strong", "", title(row)),
-        element("small", "", label(row) || date(row.created)),
-        element("span", "", row.preview),
+        element(
+          "time",
+          "",
+          day(row.created) === day(Date.now() / 1000)
+            ? clock(row.created)
+            : day(row.created),
+        ),
+        element(
+          "span",
+          "ib-snippet",
+          drafts.get(row.id)
+            ? t("Черновик · ", "Draft · ", "草稿 · ") + drafts.get(row.id)
+            : row.preview,
+        ),
       );
-      if (row.unread) b.append(element("b", "", row.unread));
+      if (label(row)) b.append(element("small", "", label(row)));
+      if (row.unread) {
+        const total = element("b", "", row.unread > 99 ? "99+" : row.unread);
+        total.title=String(row.unread);
+        b.append(total);
+      }
       list.append(b);
     }
     if (!list.children.length)
@@ -421,6 +547,7 @@ export function openInbox(t, peer = "", initialThread = "") {
     me = r.me;
     guest = r.guest;
     settings.hidden = guest;
+    blacklist.hidden = guest;
     admin = r.admin;
     badge(r.unread);
     if (!older) received(r, t, (id) => read(id), selected);
@@ -437,7 +564,7 @@ export function openInbox(t, peer = "", initialThread = "") {
       box = element("textarea", ""),
       send = element("button", "ib-primary", t("Отправить", "Send", "发送"));
     box.maxLength = 4000;
-    box.rows = 3;
+    box.rows = key === selected ? 1 : 3;
     box.placeholder = t("Ваше сообщение", "Your message", "输入消息");
     box.setAttribute("aria-label", box.placeholder);
     box.required = true;
@@ -524,7 +651,7 @@ export function openInbox(t, peer = "", initialThread = "") {
       field = input(
         ticket
           ? t("Тема обращения", "Subject", "工单主题")
-          : "@" + t("Пользователь", "Username", "用户"),
+          : t("Пользователь", "Username", "用户"),
         ticket ? 100 : 25,
       );
     field.value = who;
@@ -555,18 +682,18 @@ export function openInbox(t, peer = "", initialThread = "") {
     form.prepend(field);
     (who ? form.querySelector("textarea") : field).focus();
   }
-  async function jump(mid) {
+  async function jump(mid, active = () => true) {
     const log = pane.querySelector(".ib-log");
     if (!log) return;
     const find = () => log.querySelector('[data-mid="' + mid + '"]');
-    while (!find() && log.isConnected) {
+    while (!find() && log.isConnected && active()) {
       const first = Number(log.querySelector("[data-mid]")?.dataset.mid);
       if (!first || first <= mid) break;
       await read(selected, false, first);
       if (first === Number(log.querySelector("[data-mid]")?.dataset.mid)) break;
     }
     const target = find();
-    if (!target) return;
+    if (!target || !active() || !log.isConnected) return;
     target.scrollIntoView({ block: "center" });
     target.classList.add("ib-focus");
     setTimeout(() => target.classList.remove("ib-focus"), 1600);
@@ -622,7 +749,33 @@ export function openInbox(t, peer = "", initialThread = "") {
             }
           },
         );
-        top.append(action);
+        top.classList.add("ib-chat-head");
+        const options = element("details", "ib-options"),
+          summary = element("summary", "", "•••");
+        summary.setAttribute("aria-label", t("Действия", "Actions", "操作"));
+        options.append(summary, action);
+        options.addEventListener("focusout", (e) => {
+          if (!options.contains(e.relatedTarget)) options.open = false;
+        });
+        if (!ticket && !locked) {
+          const block = action.onclick;
+          action.onclick = () => {
+            if (
+              confirm(
+                t(
+                  "Заблокировать " +
+                    r.peer +
+                    "? Вы не сможете писать друг другу. История останется.",
+                  "Block " +
+                    r.peer +
+                    "? Neither of you will be able to send messages. History will be kept.",
+                  "屏蔽 " + r.peer + "？双方将无法互发私信，聊天记录会保留。",
+                ),
+              )
+            )
+              block();
+          };
+        }
         log = element("div", "ib-log");
         log.role = "log";
         let paging = false;
@@ -651,6 +804,34 @@ export function openInbox(t, peer = "", initialThread = "") {
         log.tabIndex = 0;
         log.dataset.lock = lock;
         pane.replaceChildren(top, element("small", "", label(r)), log);
+        browserTools({
+          top,
+          log,
+          button,
+          element,
+          input,
+          t,
+          id,
+          jump,
+          request,
+          problem,
+          signal,
+          date,
+        });
+        top.append(options);
+        if (!ticket && locked) {
+          const notice = element("div", "ib-row ib-lock");
+          notice.append(
+            element(
+              "small",
+              "",
+              t("Пользователь заблокирован", "User blocked", "用户已屏蔽"),
+            ),
+            action,
+          );
+          options.remove();
+          log.after(notice);
+        }
         if (ticket && r.checked) {
           const proof = element(
             "small",
@@ -760,18 +941,27 @@ export function openInbox(t, peer = "", initialThread = "") {
         );
       for (const m of [...history, ...r.rows]) {
         const stamp =
-          date(m.created) +
+          clock(m.created) +
           (m.edited ? t(" · изменено", " · edited", " · 已编辑") : "") +
-          (m.mine
-            ? m.seen
-              ? t(" · Прочитано", " · Read", " · 已读")
-              : t(" · Отправлено", " · Sent", " · 已发送")
-            : "");
+          (m.mine ? (m.seen ? " ✓✓" : " ✓") : "");
         const existing = log.querySelector('[data-mid="' + m.id + '"]');
         const signature = JSON.stringify([m.revision, m.reply?.excerpt]);
+        const status =
+          date(m.created) +
+          (m.mine
+            ? " · " +
+              (m.seen
+                ? t("Прочитано", "Read", "已读")
+                : t("Отправлено", "Sent", "已发送"))
+            : "");
+        if (m.mine && !before && !existing && update) delete log.dataset.unread;
+        if (!m.mine && !m.seen && !log.dataset.unread)
+          log.dataset.unread = m.id;
         if (existing && existing.dataset.signature === signature) {
           const time = existing.querySelector(":scope > small");
           if (time.textContent !== stamp) time.textContent = stamp;
+          time.title = status;
+          time.setAttribute("aria-label", status);
           continue;
         }
         const line = element("div", m.mine ? "ib-mine" : "ib-theirs");
@@ -791,15 +981,37 @@ export function openInbox(t, peer = "", initialThread = "") {
         });
         line.dataset.signature = signature;
         line.dataset.mid = m.id;
-        line.append(element("small", "", stamp));
+        line.dataset.created = m.created;
+        const time = element("small", "", stamp);
+        time.title = status;
+        time.setAttribute("aria-label", status);
+        line.append(time);
         if (existing) existing.replaceWith(line);
         else group.append(line);
       }
+      const changed = !!group.childElementCount;
+      if (before) log.prepend(group);
+      else log.append(group);
+      if (changed) {
+        log.querySelectorAll(".ib-date").forEach((x) => x.remove());
+        let previous = "";
+        for (const item of log.querySelectorAll(":scope > [data-mid]")) {
+          const label = day(Number(item.dataset.created));
+          if (label !== previous) item.before(element("div", "ib-date", label));
+          previous = label;
+          if (item.dataset.mid === log.dataset.unread)
+            item.before(
+              element(
+                "div",
+                "ib-date ib-unread",
+                t("Новые сообщения", "New messages", "新消息"),
+              ),
+            );
+        }
+      }
       if (before) {
-        log.prepend(group);
         log.scrollTop += log.scrollHeight - prev;
       } else {
-        log.append(group);
         if (end || !update || busy) log.scrollTop = log.scrollHeight;
         else if (
           r.rows.some((m) => !m.mine && !m.seen) &&
@@ -881,7 +1093,30 @@ export function openInbox(t, peer = "", initialThread = "") {
         category = selector.value;
         renderList();
       };
-      side.append(actions, search, selector, element("div", "ib-list"));
+      const filters = element("div", "ib-filters");
+      for (const [value, name] of [
+        ["all", t("Все", "All", "全部")],
+        ["unread", t("Непрочитанные", "Unread", "未读")],
+        ["ticket", support],
+      ]) {
+        const b = button(name, () => {
+          selector.value = value;
+          selector.onchange();
+        });
+        b.value = value;
+        filters.append(b);
+      }
+      const sync = selector.onchange;
+      selector.onchange = () => {
+        for (const b of filters.children)
+          b.setAttribute("aria-pressed", String(b.value === selector.value));
+        selector.title = selector.selectedOptions[0].textContent;
+        sync();
+      };
+      selector.onchange();
+      const tools = element("div", "ib-row ib-filter-row");
+      tools.append(search, selector);
+      side.append(actions, tools, filters, element("div", "ib-list"));
       back();
       if (initialThread) await read(initialThread);
       else if (peer && !guest && peer !== me) {

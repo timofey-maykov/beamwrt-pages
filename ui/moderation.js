@@ -5,7 +5,7 @@ const scopeName=(s,t)=>({polls:t("Опросы","Polls","投票"),talk:t("Обс
 const error=(t,x)=>x.message==="409"?t("Текст уже изменён, обновите страницу","Already edited, reload the page","内容已更改，请刷新页面"):t("Проверьте ник, права и номер темы","Check the username, permissions and topic ID","请检查用户名、权限和主题编号");
 function list(data,t,lang,actor){
   return data.measures.map(m=>`<div class="mod-item"><strong>${m.mode==="warn"?t("Предупреждение","Warning","警告"):t("Блокировка","Ban","禁言")} · ${scopeName(m.scope,t)}</strong>
-  ${m.target?"@"+e(m.target):""} · ${m.expires?t("До","Until","截止")+" "+new Date(m.expires*1000).toLocaleString(lang):t("Бессрочно","No expiry","长期有效")}
+  ${m.target?e(m.target):""} · ${m.expires?t("До","Until","截止")+" "+new Date(m.expires*1000).toLocaleString(lang):t("Бессрочно","No expiry","长期有效")}
   <p>${e(m.reason)}</p>${actor&&(actor==="itnitro"||actor===m.actor)?`<button class="btn" data-lift="${m.id}">${t("Снять","Lift","撤销")}</button>`:""}</div>`).join("");
 }
 export function reputation(card,data,t,lang){
@@ -23,7 +23,7 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
   const choices=owner?context?["topic:"+context.key,context.kind,"all"]:["talk","idea","polls","topic","all"]:context.scopes;
   const btn=t("Применить","Apply","应用");
   box.innerHTML=`<form class="mod-form">
-    <label>${t("Участник","Member","用户")}<input required name="target" placeholder="@nickname" maxlength="40" value="${e(memberTarget||context?.target||"")}"></label>
+    <label>${t("Участник","Member","用户")}<input required name="target" placeholder="nickname" maxlength="40" value="${e(memberTarget||context?.target||"")}"></label>
     <label>${t("Действие","Action","操作")}<select name="action">${(owner?["grant","warn","ban"]:["warn","ban"]).map(a=>`<option value="${a}">${labels[a]}</option>`).join("")}</select></label>
     <label>${t("Область","Scope","范围")}<select name="scope">${choices.map(s=>`<option value="${s}">${s==="topic"?t("Отдельная тема","Single topic","指定主题"):scopeName(s,t)}</option>`).join("")}</select></label>
     <label hidden>${t("Номер темы из адреса","Topic ID from URL","网址中的主题编号")}<input type="number" name="topic" min="1"></label>
@@ -112,12 +112,12 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
         data.measures=data.measures.filter(r=>r.target===memberTarget);
         data.log=data.log.filter(r=>r.target===memberTarget);
       }
-      section.innerHTML=(owner?`<h3>${t("Модераторы","Moderators","版主")}</h3>`+data.roles.map(r=>`<div class="fr-line">@${e(r.handle)} · ${scopeName(r.scope,t)} <button class="btn" data-revoke="${e(r.handle)}" data-scope="${r.scope}">${labels.revoke}</button></div>`).join("")+(memberTarget&&!data.roles.length?`<p>${t("Ролей модератора нет","No moderator roles","无版主角色")}</p>`:""):"")+
+      section.innerHTML=(owner?`<h3>${t("Модераторы","Moderators","版主")}</h3>`+data.roles.map(r=>`<div class="fr-line">${e(r.handle)} · ${scopeName(r.scope,t)} <button class="btn" data-revoke="${e(r.handle)}" data-scope="${r.scope}">${labels.revoke}</button></div>`).join("")+(memberTarget&&!data.roles.length?`<p>${t("Ролей модератора нет","No moderator roles","无版主角色")}</p>`:""):"")+
         `<h3>${t("Предупреждения и блокировки","Warnings and bans","警告和禁言")}</h3>`+list(data,t,lang,context?.handle||"itnitro")+(memberTarget&&!data.measures.length?`<p>${t("Действующих мер нет","No active measures","无有效措施")}</p>`:"")+
         (memberTarget&&data.history?.length?`<details><summary>${t("История мер","Measure history","措施历史")}</summary>${data.history.map(m=>`<div class="mod-item"><strong>${labels[m.mode]} · ${scopeName(m.scope,t)}</strong><p>${e(m.reason)}</p>
-        <small>@${e(m.actor)} · ${new Date(m.created*1000).toLocaleString(lang)} · ${m.expires?t("До","Until","截止")+" "+new Date(m.expires*1000).toLocaleString(lang):t("Бессрочно","No expiry","长期有效")}</small>
-        ${m.lifted?`<p>${t("Снято","Lifted","已解除")} · ${new Date(m.lifted*1000).toLocaleString(lang)}${m.liftedBy?" · @"+e(m.liftedBy):""}</p>`:""}</div>`).join("")}</details>`:"")+
-        (owner?`<details><summary>${t("Последние действия","Recent actions","近期操作")}</summary>`+data.log.map(l=>`<p>${new Date(l.created*1000).toLocaleString(lang)} · @${e(l.actor)} · ${labels[l.action.split(":")[0]]} ${l.action.includes(":")?"#"+e(l.action.split(":")[1]):""} · @${e(l.target)} · ${scopeName(l.scope,t)}</p>`).join("")+"</details>":"");
+        <small>${e(m.actor)} · ${new Date(m.created*1000).toLocaleString(lang)} · ${m.expires?t("До","Until","截止")+" "+new Date(m.expires*1000).toLocaleString(lang):t("Бессрочно","No expiry","长期有效")}</small>
+        ${m.lifted?`<p>${t("Снято","Lifted","已解除")} · ${new Date(m.lifted*1000).toLocaleString(lang)}${m.liftedBy?" · "+e(m.liftedBy):""}</p>`:""}</div>`).join("")}</details>`:"")+
+        (owner?`<details><summary>${t("Последние действия","Recent actions","近期操作")}</summary>`+data.log.map(l=>`<p>${new Date(l.created*1000).toLocaleString(lang)} · ${e(l.actor)} · ${labels[l.action.split(":")[0]]} ${l.action.includes(":")?"#"+e(l.action.split(":")[1]):""} · ${e(l.target)} · ${scopeName(l.scope,t)}</p>`).join("")+"</details>":"");
     }catch(x){note.textContent=error(t,x)}finally{busy=false;submit.disabled=false}
   }
   form.onsubmit=ev=>{
@@ -129,12 +129,12 @@ export async function panel(box,{t,lang,signal,memberTarget},context){
     if(d.scope==="topic")d.scope+=":"+d.topic;
     d.days=+d.days;
     if(memberTarget)d.target=memberTarget;
-    if((!memberTarget&&d.action!=="ban")||confirm(labels[d.action]+" @"+d.target+" · "+scopeName(d.scope,t)+"?"))load(d);
+    if((!memberTarget&&d.action!=="ban")||confirm(labels[d.action]+" "+d.target+" · "+scopeName(d.scope,t)+"?"))load(d);
   };
   section.onclick=ev=>{
     const {lift,revoke,scope}=ev.target.dataset;
-    if(lift&&(!memberTarget||confirm(labels.lift+" @"+memberTarget+"?")))load({action:"lift",key:+lift});
-    if(revoke&&(!memberTarget||confirm(labels.revoke+" @"+memberTarget+"?")))load({action:"revoke",target:revoke,scope});
+    if(lift&&(!memberTarget||confirm(labels.lift+" "+memberTarget+"?")))load({action:"lift",key:+lift});
+    if(revoke&&(!memberTarget||confirm(labels.revoke+" "+memberTarget+"?")))load({action:"revoke",target:revoke,scope});
   };
   await load();
 }

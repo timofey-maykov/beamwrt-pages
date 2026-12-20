@@ -1235,3 +1235,157 @@ footer svg {
   .home-fund-list .btn {padding:8px 14px}
   .home-fund-list .fund-total {font-size:12px}
 }
+
+/* Responsive home inside the site's shadow root. */
+:host {background:#090f1c;--card:#101a2c;--line:#273751;--accent:#88c5ff;--tint:#1a304e;--sky:#164587;--success:#63e7bf}
+:host([data-light]){background:#f5f8fc;--accent:#1854cf;--tint:#ebf2ff;--sky:#d2e6ff;--success:#067659}
+.home{container:landing / inline-size}
+.home .wrap{width:min(1140px,91%);margin-inline:auto}
+.home [hidden]{display:none!important}
+.entry :is(h1,h2,p){margin:0}
+.entry :is(.intro,.router-report){
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:26px;
+  padding:36px 40px;border:1px solid var(--line);border-radius:26px;
+  background:radial-gradient(ellipse at 82% 65%,var(--sky),transparent 53%),linear-gradient(120deg,var(--card),var(--tint))
+}
+.entry .pitch{padding:0;width:auto;max-width:none;min-width:0}
+.entry .pitch h1{font-size:clamp(48px,7cqw,84px);line-height:1.08;letter-spacing:-.06em;margin:0 0 16px;width:auto}
+.entry .pitch h1 span{color:var(--accent);background:none;-webkit-text-fill-color:currentColor}
+.entry .pitch p,.router-report p{max-width:430px;font-size:17px;color:var(--muted);line-height:1.55;margin:12px 0;letter-spacing:normal}
+.entry-actions,.project-info .actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:21px 0 0}
+.home .entry .btn,.home .project-info .btn{margin:0;width:auto;min-height:46px;font-size:15px;padding:12px 18px;border-radius:12px;gap:9px}
+.entry svg,.home .entry .btn svg{width:20px;height:20px;flex:none}
+.model-choice{display:grid;gap:12px}
+.model-choice a:not(.suggest),.task-links a{
+  display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;color:var(--muted);
+  font-size:14px;padding:20px;transition:transform .16s,border-color .16s;overflow-wrap:anywhere
+}
+.model-choice a:not(.suggest){display:flex;align-items:center;gap:16px;box-shadow:0 8px 24px #0016380b}
+.model-choice div{flex:1}
+.model-choice img,.router-report img{width:30%;height:auto;object-fit:contain;filter:drop-shadow(0 9px 6px #10243d25)}
+.model-choice small,.router-report small{font-size:12px;font-weight:750;color:var(--success);padding:4px 9px;border-radius:9px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.model-choice .planned small{color:var(--accent)}
+.entry strong{display:block;color:var(--ink);font-weight:780;font-size:18px;letter-spacing:-.025em;margin:6px 0 2px}
+.model-choice .suggest{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--accent);font-weight:700;font-size:14px;padding:6px}
+.entry :is(.entry-title,.personal h1){margin:24px 0 14px;letter-spacing:-.035em;font-size:26px;line-height:1.3}
+.entry .router-report{grid-template-columns:1.4fr 1fr;margin-bottom:12px;overflow-wrap:anywhere}
+.router-report img{width:100%}
+.router-report h2{font-size:clamp(26px,3.5cqw,40px);margin:12px 0}
+.router-report p{font-size:15px}
+.task-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.entry-icon{display:inline-grid;place-items:center;color:var(--accent);background:var(--tint);width:42px;height:42px;border-radius:13px;margin-bottom:7px}
+.task-links a>svg{float:right;color:var(--accent)}
+.entry .model-choice a:not(.suggest):hover,.task-links a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.project-info{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;margin:26px 0}
+.project-info .actions{margin:0}
+.project-info .bulletin{width:100%;min-width:0;max-width:none;margin:0}
+.project-info .badge,.project-info .browser-launch{margin:0;font-size:14px;display:inline-flex;align-items:center}
+.home .home-funds.wrap{display:grid;gap:16px;margin-block:18px}
+.home .home-funds.with-goals{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}
+.home .home-fund-list article,.home .gs-summary{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 22px;gap:8px 14px;min-width:0;margin:0}
+.home .home-fund-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.home .home-fund-list .fund-device-image{display:none}
+.home .home-fund-list article>div{grid-column:1;grid-row:1}
+.home .home-fund-list strong,.home .gs-summary b{font-size:18px;letter-spacing:-.025em}
+.home .home-fund-list .home-fund-detail{grid-column:2;grid-row:1;font-size:14px;justify-self:end;color:var(--accent)}
+.home .home-fund-list .cat-run{grid-column:1;grid-row:2;zoom:.76;min-width:0}
+.home .home-fund-list .btn{grid-column:2;grid-row:2;justify-self:end;align-self:end}
+.home .home-funds .btn{font-size:14px;min-height:42px;padding:9px 14px;line-height:1.35;text-align:center}
+.home .gs-summary{display:flex;flex-flow:row wrap;justify-content:space-between;align-content:space-between;align-items:center}
+.home .gs-summary>div:first-child{flex:1 1 240px}
+.home .gs-summary>div:first-child>div{margin-top:8px;font-size:13px}
+.home .gs-summary .gs-goal{flex:1 1 190px}
+.home .gs-summary .give{background:transparent;color:var(--accent);border:1px solid currentColor;margin-left:auto}
+.home .gs-summary .give:hover{background:var(--tint)}
+@container landing (max-width:1020px){
+ .home .home-funds.with-goals{grid-template-columns:1fr 1fr;gap:10px}
+ .home .home-fund-list article,.home .gs-summary{padding:14px}
+ .home .home-fund-list .cat-run{grid-column:1/-1}
+ .home .home-fund-list .btn{grid-row:3;grid-column:1/-1}
+ .entry .intro,.entry .router-report{padding:24px;gap:16px}
+ .model-choice a:not(.suggest){padding:13px;gap:10px}
+ .home .entry .btn{font-size:14px;padding:10px}
+}
+@container landing (max-width:780px){
+ .home .home-funds.with-goals,.entry .intro,.task-links,.project-info,.entry .router-report{grid-template-columns:minmax(0,1fr)}
+ .home .home-funds.wrap{margin-block:12px}
+ .home .home-fund-list article,.home .gs-summary{gap:6px 10px;border-radius:16px}
+ .home .home-fund-list strong,.home .gs-summary b{font-size:15px}
+ .home .home-fund-list article>div{grid-column:1/-1}
+ .home .home-fund-list .home-fund-detail{grid-column:1;grid-row:3;justify-self:start}
+ .home .home-fund-list .btn{grid-column:2;grid-row:3}
+ .home .home-funds .btn{padding:8px 11px;font-size:13px}
+ .home .home-fund-list .cat-run{zoom:.63}
+ .home .gs-summary{font-size:13px}
+ .entry .intro,.entry .router-report{padding:20px;border-radius:20px}
+ .entry .pitch h1{font-size:clamp(36px,12cqw,52px);margin:0}
+ .entry .pitch p,.router-report p{font-size:15px;margin:10px 0}
+ .model-choice img{max-width:100px}
+ .model-choice strong{font-size:16px}
+ .model-choice a:not(.suggest){font-size:12px}
+ .entry-actions{margin:14px 0 0;gap:7px}
+ .home .entry .btn{flex:auto;font-size:13px;min-height:42px}
+ .router-report img{max-width:240px;grid-row:1;margin:auto}
+ .task-links a{padding:15px}
+ .entry .entry-title{font-size:22px}
+}
+:host([data-light]) .entry .pitch h1 span{background:none}
+.home .entry .pitch .btn svg{display:inline-block}
+.home .home-funds .gs-summary .btn.give{background:transparent;color:var(--accent);border-color:currentColor}
+.home .home-funds .gs-summary .btn.give:hover{background:var(--tint)}
+.home .home-funds .gs-summary .btn.give:focus-visible{outline-offset:3px}
+@container landing (max-width:780px){
+ .home .with-goals .gs-summary>div:first-child{flex-basis:100%}
+ .home .home-fund-list .btn{min-height:40px}
+ .home .home-fund-list .home-fund-detail{min-height:40px;display:flex;align-items:center}
+}
+.home .home-fund-list .cat-run:not(.fed){padding-right:118px}
+.entry :is(.intro,.router-report){position:relative;isolation:isolate;overflow:hidden}
+.entry :is(.intro,.router-report) .visual{
+  inset:0;height:auto;mask-image:linear-gradient(90deg,transparent 27%,#000 63%);
+}
+.entry .visual canvas{left:25%;width:83%;height:137%;top:47%}
+.entry .intro .visual{bottom:18%}
+.entry .intro{grid-template-columns:1fr;gap:26px}
+.entry .pitch{width:55%}
+.entry .model-choice{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:stretch}
+.entry .model-choice a:not(.suggest){padding:14px;background:color-mix(in srgb,var(--card) 92%,transparent)}
+.entry .model-choice .suggest{align-self:center;justify-self:center}
+@container landing (max-width:780px){
+  .entry .pitch{width:100%}
+  .entry .intro{gap:16px}
+  .entry .model-choice{grid-template-columns:1fr}
+  .entry .intro .visual{height:142px;mask-image:linear-gradient(90deg,transparent 46%,black 88%)}
+  .entry .intro .visual canvas{left:33%;width:90%;top:23%;height:115%;mask-image:linear-gradient(0deg,transparent 24%,black 48%)}
+  .entry .router-report .visual{mask-image:linear-gradient(90deg,transparent 42%,black 87%);height:155px}
+  .entry .router-report .visual canvas{left:32%;width:90%;height:120%;top:36%;mask-image:linear-gradient(0deg,transparent,black 40%)}
+}
+.home .home-fund-list .cat-run:not(.fed)::after{content:"";position:absolute;right:14px;bottom:0;width:104px;height:8px;color:var(--blue,#3776ff);background:color-mix(in srgb,currentColor 22%,transparent);border-radius:0 6px 6px 0}
+.home .cat-run .cat-food{width:46px;height:30px;bottom:1px;z-index:2}
+.home .cat-run.fed .cat-food{width:34px;height:23px;bottom:4px;z-index:auto}
+.home .home-fund-list article,.home .gs-summary{padding:15px 20px;gap:5px 14px}
+.home .gs-summary>div:first-child{flex-basis:210px}
+.entry .router-report{padding:24px 30px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px}
+.entry .router-report h2{font-size:clamp(24px,3cqw,34px);margin:9px 0}
+.entry .router-report .report-time{line-height:1.55;margin:6px 0}
+.entry .router-report .pending-names{font-size:14px;margin:12px 0 0}
+.entry .router-report .entry-actions{margin-top:14px}
+.entry .router-report img{max-width:300px;justify-self:center}
+@container landing (max-width:780px){
+ .home .home-funds.with-goals{gap:8px}
+ .home .home-fund-list article,.home .gs-summary{padding:12px 14px;gap:4px 6px}
+ .home .home-fund-list article>div{grid-row:1;grid-column:1/-1}
+ .home .home-fund-list .cat-run{zoom:.68}
+ .home .with-goals .gs-summary>div:first-child{flex:1 1 130px}
+ .home .with-goals .gs-summary>div:first-child>span{display:none}
+ .home .with-goals .gs-summary>div:first-child>div{margin:2px 0 0;font-size:12px}
+ .home .gs-summary .give{font-size:13px;padding:8px 10px}
+ .entry .personal h1{font-size:21px;margin:16px 0 10px}
+ .entry .router-report{display:block;padding:18px;position:relative}
+ .entry .router-report img{position:absolute;top:18px;right:12px;width:26%;max-width:128px}
+ .entry .router-report h2{font-size:clamp(19px,5.8cqw,26px);max-width:74%;line-height:1.25}
+ .entry .router-report .report-time{font-size:14px}
+ .entry .router-report .entry-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .entry .router-report .btn{padding:7px 4px;min-height:44px;gap:5px}
+ .entry .router-report .pending-names{font-size:13px}
+}

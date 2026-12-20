@@ -66,10 +66,10 @@ function dialog(t) {
 
 export function showAuthor(data,t) {
   const d = dialog(t);
-  d.setAttribute("aria-label","@"+data.handle);
+  d.setAttribute("aria-label",data.handle);
   const image = element("span",null,"account-initial");
   portrait(image,data.avatar,data.handle);
-  d.append(image,element("h2","@"+data.handle));
+  d.append(image,element("h2",data.handle));
   if(Number.isInteger(data.posts)){
     const details=[
       data.handle==="itnitro"?t("Автор проекта","Maintainer","项目作者"):data.moderator?t("Модератор","Moderator","版主"):t("Участник","Member","成员"),
@@ -80,7 +80,7 @@ export function showAuthor(data,t) {
     if(data.joined)d.append(element("p",t("Регистрация","Joined","注册")+" "+new Date(data.joined*1000).toLocaleDateString(document.documentElement.lang,{timeZone:"UTC"})));
   }
   const account=document.querySelector("#account");
-  if(account?.title?.startsWith("@") && account.title!=="@"+data.handle){
+  if(account?.dataset.handle && account.dataset.handle!==data.handle){
     const write=element("button",t("Написать сообщение","Send message","发私信"),"ib-entry");
     write.type="button";write.onclick=()=>{d.close();openInbox(t,data.handle)};d.append(write);
   }

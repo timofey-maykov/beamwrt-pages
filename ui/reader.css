@@ -304,3 +304,16 @@
     grid-template-columns: 1fr;
   }
 }
+/* Keep the chapter list when reading a guide. The index already lists the same links. */
+.reader:not(.reading) .rd-grid{display:block}
+.reader:not(.reading) .rd-nav{display:none}
+.reader:not(.reading) .rd-grid aside{position:static;max-height:none;margin-bottom:20px}
+.reader:not(.reading) .rd-grid aside label{padding:14px 18px;border-radius:14px}
+.reader:not(.reading) .rd-hits section{padding:22px;border-radius:17px;position:relative}
+.reader:not(.reading) .rd-hits section a::after{content:"";position:absolute;inset:0}
+.reader:not(.reading) .rd-hits section:hover{border-color:var(--blue)}
+.reader:not(.reading) .rd-hits section p{font-size:15px;line-height:1.65}
+@media(min-width:1120px) and (max-width:1350px){
+ .has-devices .reader.reading .rd-grid{grid-template-columns:200px minmax(0,1fr)}
+ .has-devices .reader.reading .rd-toc{grid-column:2;position:static}
+}
