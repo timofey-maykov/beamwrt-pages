@@ -1,3 +1,4 @@
+import {labels,shell,section,overviewPanel,preferences,get} from "./admin-shell.js";
 import {directory,selection} from "./admin-users.js";
 import {panel as moderation} from "./moderation.js";
 import { panel } from "./owner.js";
@@ -10,10 +11,12 @@ const esc = (v) =>
     .replaceAll(">", "&gt;");
 export async function render(root, ctx) {
   const { t, args, signal, lang } = ctx;
+  const extra=labels(t);
   const pages = {
+    ...extra,
     overview: t("Обзор", "Overview", "概览"),
     users:t("Пользователи","Users","用户"),
-    support:t("Поддержка проекта","Donations","项目捐赠"),
+    support:t("Сборы и расходы","Funds and expenses","筹款与支出"),
     polls: t("Опросы", "Polls", "投票"),
     idea: t("Идеи", "Ideas", "建议"),
     reports:t("Жалобы","Reports","举报"),
@@ -25,7 +28,7 @@ export async function render(root, ctx) {
   root.innerHTML = `<section class="forum console"><div class="fr-line"><div class="fr-line" data-session></div><a href="#community">${t("К сообществу", "Community", "社区")} ↗</a></div><div data-content></div></section>`;
   const session = root.querySelector("[data-session]"),
     box = root.querySelector("[data-content]");
-  let days = 7;
+  let days = preferences().days;
   const num = (n) => n.toLocaleString(lang);
   async function load() {
     box.setAttribute("aria-busy", "true");
@@ -51,19 +54,44 @@ export async function render(root, ctx) {
       if (signal.aborted) return;
       if (!data.admin) throw Error();
       panel(session, t, true);
-      box.innerHTML = `<nav>${Object.entries(pages)
-        .map(
-          ([k, v]) =>
-            `<a href="#admin${k === "overview" ? "" : "/" + k}" ${k === tab ? 'aria-current="page"' : ""}>${v}${k==="users"&&overview&&Number.isInteger(data.totals?.accounts)?" · "+num(data.totals.accounts):""}</a>`,
-        )
-        .join("")}</nav><div data-work></div>`;
-      const work = box.querySelector("[data-work]");
-      if(tab==="users")return directory(work,ctx,data);
-      if(tab==="support") return (await import("./support.js")).manage(work,ctx);
+      const work=shell(box,ctx,pages,tab,data);
+      work.closest(".desk").classList.toggle("compact",preferences().compact);
+      if(["build","fixes","releases"].includes(tab)){
+        work.innerHTML='<div data-delivery></div><div data-existing></div>';
+        const {controls}=await import("./admin-delivery.js");
+        await Promise.all([controls(work.firstElementChild,ctx,tab),section(work.lastElementChild,ctx,pages,tab)]);
+        return;
+      }
+      if(Object.hasOwn(extra,tab))return await section(work,ctx,pages,tab);
+      if(tab==="users"){
+        if(!data.profile)return directory(work,ctx,data);
+        const p=new URLSearchParams(args[1]);
+        for(const k of ["handle","manage","post","kind","focus"])p.delete(k);
+        const listArgs=["users",p.toString()];
+        work.innerHTML='<div class="desk-directory"></div><div class="desk-profile"></div>';
+        work.classList.add("desk-split");
+        directory(work.lastElementChild,ctx,data);
+        const list=work.firstElementChild;
+        try {
+          const rows=await get(selection(listArgs).query,signal);
+          if(signal.aborted)return;
+          directory(list,{...ctx,args:listArgs},rows);
+          for(const el of list.querySelectorAll("[data-member]"))
+            if(el.dataset.member===data.profile.handle)el.classList.add("selected");
+        } catch {list.remove();work.classList.remove("desk-split")}
+        return;
+      }
+      if(tab==="support"){
+        work.innerHTML=`<div class="fr-line"><a class="btn" href="#admin/support">${t("Сборы","Funds","筹款")}</a><a class="btn" href="#admin/support/expenses">${t("Расходы","Expenses","支出")}</a></div><div data-ledger></div>`;
+        const ledger=work.querySelector("[data-ledger]");
+        if(args[1]==="expenses")return await section(ledger,ctx,pages,"expenses");
+        return await (await import("./support.js")).manage(ledger,ctx);
+      }
       if(tab==="reports")return (await import("./reports.js")).reportQueue(work,ctx);
       if(tab==="moderation")return moderation(work,ctx);
       if (!overview) {
         await community(work, { ...ctx, manage: true });
+        if(tab==="talk"&&args[1]==="compose"&&!signal.aborted)work.querySelector('[data-act="new"]:not([hidden])')?.click();
         return;
       }
       const { stats, series, latest, counts, totals, today } = data;
@@ -101,9 +129,15 @@ export async function render(root, ctx) {
 <section class="fr-card"><h3>${t("Последние сообщения", "Recent posts", "最新发帖")}</h3>${latest.map((e) => `<a class="ad-event" href="#admin/${e.kind}/${e.topic}"><small>${e.reply ? t("Ответ", "Reply", "回复") : pages[e.kind]} · ${new Date(e.created * 1000).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" })}</small><b>${esc(e.title)} ↗</b></a>`).join("") || t("За этот период сообщений нет", "No posts in this period", "这段时间没有帖子")}</section></div>
 <div><section class="fr-card ad-installs"><h3>${t("Активные установки", "Active installations", "活跃安装")}</h3><strong>${num(counts.active)}</strong><small>${t("Добровольные отчёты за 30 дней, каждую установку учитываем один раз", "Voluntary reports over 30 days, each installation counted once.", "最近 30 天自愿上报，每次安装只计一次。")}</small>${breakdown(t("Версии", "Versions", "版本"), counts.versions)}${breakdown(t("Модели", "Models", "型号"), counts.models)}</section>
 <section class="fr-card"><h3>${t("Голоса за всё время", "All-time votes", "累计投票")}</h3><a class="fr-line ad-between" href="#admin/polls">${pages.polls}<b>${num(totals.votes)}</b></a><a class="fr-line ad-between" href="#admin/idea">${pages.idea}<b>${num(totals.stars)}</b></a><a href="#admin/polls" class="btn primary">${totals.activePolls ? t("К текущему опросу", "Active poll", "当前投票") : t("Управление опросами", "Manage polls", "管理投票")} →</a></section></div></div>`;
+      const extraPanel=document.createElement("div");
+      work.prepend(extraPanel);
+      box.querySelector("[data-period]").append(work.querySelector(".ad-tools > .fr-line"));
+      try{await overviewPanel(extraPanel,ctx,pages,days,true)}catch{
+        extraPanel.textContent=t("Сводка устройств недоступна","Device summary unavailable","设备概览不可用");
+      }
     } catch {
       if (signal.aborted) return;
-      box.innerHTML = `<p role="alert">${t("Не удалось загрузить панель", "Could not load dashboard", "无法加载面板")}</p><button class="btn" data-refresh>${t("Повторить", "Retry", "重试")}</button>`;
+      (box.querySelector("[data-work]")||box).innerHTML = `<p role="alert">${t("Не удалось загрузить панель", "Could not load dashboard", "无法加载面板")}</p><button class="btn" data-refresh>${t("Повторить", "Retry", "重试")}</button>`;
     } finally {
       box.removeAttribute("aria-busy");
     }

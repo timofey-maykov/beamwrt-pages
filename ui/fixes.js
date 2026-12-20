@@ -1,7 +1,9 @@
-import {fixes} from "./fix-data.js";
-export {fixes};
+import {fixes as allFixes} from "./fix-data.js";
+export const fixes=allFixes.filter(f=>!f.paused);
+const recoveryAvailable=!allFixes.some(f=>f.paused&&["beam-fixes","be7000-addons-fix"].includes(f.pkg));
 
 export function recoveryHint(router){
+  if(!recoveryAvailable)return "";
   if(router.model!=="xiaomi,be7000" || router.version!=="1.6.8")return "";
   const addon=router.appliedFixes?.find(x=>x.startsWith("be7000-addons-fix@"));
   // Older managers report only targets already reached. Missing data is inconclusive.
@@ -28,15 +30,19 @@ export function homeFixes(shadow,t){
   const a=document.createElement("a");
   a.href="#fixes";
   a.className="home-fixes";
-  a.textContent=t("Каталог исправлений","Fix catalog","修复目录")+" · "+fixes[0].release+" ↗";
+  a.textContent=t("Каталог исправлений","Fix catalog","修复目录")+" · "+allFixes[0].release+" ↗";
   shadow.querySelector(".pitch").append(a);
   const account=document.querySelector("#account");
   if(account?.dataset.fixCheck)personalHome(a,t);
 }
 function personalHome(link,t){
-  if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+fixes[0].release+" ↗";
+  if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+allFixes[0].release+" ↗";
 }
 export function showFixes(root,t,pkg,signal,icon=()=>""){
+  if(!fixes.length||allFixes.some(f=>f.pkg===pkg&&f.paused)){
+    root.textContent=t("Распространение временно приостановлено","Distribution temporarily paused","暂时停止分发");
+    return;
+  }
   let previous, busy=false;
   const paint=(selected,personal,guide=false)=>{
     const state=guide+":"+personal+":"+selected.map(f=>f.pkg).join(",");
@@ -71,12 +77,12 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     }
     const group=(title,rows)=>rows.length?`<h2 class="fx-group">${title} <span>${rows.length}</span></h2><div class="fix-cards">${rows.map(card).join('')}</div>`:'';
     root.innerHTML=`<section class="fx">
-      <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${fixes[0].release}</span></div>
+      <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${allFixes[0].release}</span></div>
       ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все исправления для установки через LuCI установлены","All LuCI fixes are installed.","已安装所有可通过 LuCI 安装的修复。")}</p>`:
       `<p class="fx-path">${t('Установка в LuCI','Install in LuCI','在 LuCI 中安装')} <b>${t('Система → Beam WRT → Исправления','System → Beam WRT → Fixes','系统 → Beam WRT → 修复')}</b></p>`}
       ${group(personal?t("Доступные обновления","Available updates","可用更新"):t("Каталог пакетов","Package catalog","软件包目录"),selected)}
       ${group(t("Остальные пакеты","Other packages","其他软件包"),other)}
-      ${guide?`<details class="fx-help"><summary>${icon('circle-help')}${t('Не удалось установить r9?','Installation of r9 failed?','r9 安装失败？')}</summary>${recoveryGuide(t)}</details>`:''}
+      ${guide&&recoveryAvailable?`<details class="fx-help"><summary>${icon('circle-help')}${t('Не удалось установить r9?','Installation of r9 failed?','r9 安装失败？')}</summary>${recoveryGuide(t)}</details>`:''}
       </section>`;
   };
   async function refresh(){

@@ -28,6 +28,8 @@ export function directory(root,{t,args,lang,signal},data){
   root.classList.add("users-panel");
   const joined=t("Регистрация","Joined","注册时间"),last=t("Последняя публикация","Last post","最近发帖"),posts=t("Публикации","Posts","发帖");
   const profile=t("Профиль","Profile","资料"),management=t("Управление","Manage","管理");
+  const linked=t("Привязанные роутеры","Linked routers","已绑定的路由器");
+  const model=value=>value.startsWith("xiaomi,")?"Xiaomi "+value.slice(7).toUpperCase():value;
   const roles={all:t("Все участники","All members","全部成员"),moderator:t("Модераторы","Moderators","版主"),warn:t("Предупреждения","Warnings","警告"),ban:t("Ограничения","Restrictions","限制")};
   const sorting={recent:t("Сначала новые","Newest first","最新注册"),name:t("По нику","Username","用户名"),posts:t("По публикациям","Post count","发帖数"),activity:t("По последней публикации","Latest post","最近发帖")};
   const badges=m=>`<span class="user-badges"><em>${m.isMod?t("Модератор","Moderator","版主"):t("Участник","Member","成员")}</em>${m.banned?`<em class="limited">${roles.ban}</em>`:""}${m.warned?`<em class="limited">${roles.warn}</em>`:""}</span>`;
@@ -36,7 +38,7 @@ export function directory(root,{t,args,lang,signal},data){
     const m=data.profile, tab=p.get("kind")||"all";
     root.innerHTML=`<a data-directory href="${url({handle:null,kind:null,post:null,manage:null,focus:m.handle})}">← ${t("К списку пользователей","Back to users","返回用户列表")}</a>
     <section class="fr-card user-info"><div class="fr-line ad-between"><div class="fr-line"><span class="user-photo"></span><div><h2>@${esc(m.handle)}</h2><small>${joined} · ${date(m.joined)}</small></div></div>
-    <div class="fr-line">${link(profile,{manage:null},!p.has("manage"))}${link(management,{manage:1},p.has("manage"))}</div></div>
+    <div class="fr-line">${link(profile,{manage:null},!p.has("manage"))}<a class="btn" href="#admin/tickets/q=${encodeURIComponent(m.handle)}">${t("Обращения","Tickets","工单")}</a>${link(management,{manage:1},p.has("manage"))}</div></div>
     <div data-person></div></section>
     <div data-history>
     <div class="fr-line ad-between"><h3>${t("Публикации","Posts","发帖")} · ${filter==="active"?period:t("За всё время","All time","全部时间")}</h3>
@@ -50,6 +52,11 @@ export function directory(root,{t,args,lang,signal},data){
     }else{
       const info=[[t("Карма","Karma","声望"),m.karma==null?"":String(m.karma)],[t("Город","City","城市"),m.city],[t("О себе","About","简介"),m.bio],[t("Оборудование","Equipment","设备"),m.gear],[t("Подпись","Signature","签名"),m.signature],[last,m.latest?date(m.latest):""]];
       detail.innerHTML=badges(m)+`<dl>${info.filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+        ${Array.isArray(m.routers)?`<section class="linked-routers">
+          <h3>${linked} · ${m.routers.length}</h3>
+          ${m.routers.length?`<ul>${m.routers.map(r=>`<li><a href="#admin/routers/q=${encodeURIComponent(r.suffix)}">${esc(model(r.model))} · ${esc(r.suffix)}</a><span>Beam WRT ${esc(r.version)}</span></li>`).join("")}</ul>`:
+            `<small>${t("Нет привязанных роутеров","No linked routers","暂无绑定的路由器")}</small>`}
+        </section>`:""}
         <div class="user-counts">${kind.talk} <b>${m.topics ?? "–"}</b> · ${kind.idea} <b>${m.ideas ?? "–"}</b> · ${kind.reply} <b>${m.replies ?? "–"}</b> · ${t("За всё время","All time","全部时间")}</div>`;
     }
     return;
@@ -76,7 +83,7 @@ export function directory(root,{t,args,lang,signal},data){
     <div class="fr-line user-options">${field("role",roles,t("Статус","Status","状态"))}${field("sort",sorting,t("Сортировка","Sort","排序"))}<small>${posts} · ${period}</small></div>
     <div class="member-line member-head"><b>${t("Участник","Member","成员")}</b><b>${joined}</b><b>${posts}</b><b>${last}</b><b>${management}</b></div>
     ${data.rows.map(r=>`<div class="member-line" data-member="${esc(r.handle)}">
-      <a class="user-row" href="${url({handle:r.handle,focus:null})}"><span class="user-photo"></span><div><strong>@${esc(r.handle)}</strong>${badges(r)}${r.city?`<small>${esc(r.city)}</small>`:""}</div></a>
+      <a class="user-row" href="${url({handle:r.handle,focus:null})}"><span class="user-photo"></span><div><strong>@${esc(r.handle)}</strong>${badges(r)}${Number.isInteger(r.routerCount)?`<small>${linked} · ${r.routerCount}</small>${r.routerModels?.length?`<small>${[...new Set(r.routerModels)].map(x=>esc(model(x))).join(", ")}</small>`:""}`:""}${r.city?`<small>${esc(r.city)}</small>`:""}</div></a>
       <div><small>${joined}</small>${date(r.joined)}</div>
       <div><small>${posts}</small>${r.n}</div>
       <div><small>${last}</small>${r.latest?date(r.latest):"–"}</div>
@@ -96,7 +103,7 @@ export function directory(root,{t,args,lang,signal},data){
   for(const select of root.querySelectorAll(".user-options select"))select.onchange=()=>go({[select.name]:select.value,page:null,focus:null});
   const focus=Array.from(root.querySelectorAll("[data-member]")).find(el=>el.dataset.member===p.get("focus"));
   if(focus){focus.querySelector("a").focus({preventScroll:true});focus.scrollIntoView({block:"center"})}
-  else if(day||p.has("q")||page>1||p.has("role")||p.has("sort"))root.querySelector(".user-list").scrollIntoView({block:"nearest"});
+  else if(!root.classList.contains("desk-directory")&&(day||p.has("q")||page>1||p.has("role")||p.has("sort")))root.querySelector(".user-list").scrollIntoView({block:"nearest"});
   root.querySelector(".user-list form").onsubmit=e=>{
     e.preventDefault();
     const input=e.currentTarget.elements.q;
