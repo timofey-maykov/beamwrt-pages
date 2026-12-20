@@ -96,7 +96,7 @@ export function warm(hash) {
   if (hash !== location.hash || early) return;
   const match = /^#community(?:\/(idea|talk|polls))?$/.exec(hash);
   if (!match) return;
-  const kind = match[1] || "idea";
+  const kind = match[1] || "talk";
   const controller = new AbortController();
   const id = voterId();
   const first = {

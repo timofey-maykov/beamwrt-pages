@@ -28,8 +28,8 @@ export async function community(
   { t, lang, signal, args, icon, manage = false },
 ) {
   const tabs = {
-    idea: t("Идеи", "Ideas", "建议"),
     talk: t("Обсуждения", "Discussions", "讨论"),
+    idea: t("Идеи", "Ideas", "建议"),
     polls: t("Опросы", "Polls", "投票"),
   };
   const statuses = {
@@ -46,7 +46,7 @@ export async function community(
     vpn: "VPN",
     mobile: t("Мобильный интерфейс", "Mobile UI", "移动界面"),
   };
-  const kind = Object.hasOwn(tabs, args[0]) ? args[0] : "idea",
+  const kind = Object.hasOwn(tabs, args[0]) ? args[0] : !manage&&!args[0]?"talk":"idea",
     key = Number(args[1]) || 0,
     poll = kind === "polls",
     idea = kind === "idea",
@@ -142,7 +142,7 @@ export async function community(
     compose = $("[data-compose]");
   const owner = $("[data-owner]");
 
-  if(talk&&filter)talk.filters(filter);
+  if(talk&&filter)talk.filters(filter,new URLSearchParams(args[3]).get("category"));
   if (filter && args[1] === "page") {
     const values = new URLSearchParams(args[3]);
     for (const field of filter.elements)
@@ -271,7 +271,7 @@ export async function community(
     return `<article class="fr-card" data-entry="${reply?"r":"t"}${row.id}" data-post="${reply ? row.id : 0}" ${translation && !row.hidden && !threadData?.hidden ? "data-translation" : ""} ${row.hidden ? 'data-hidden="yes"' : ""}>
  ${side?rail+'<section class="post-main">':avatar}<div class="fr-line fr-meta">${row.hidden===2?t("Удалено", "Deleted", "已删除"):row.hidden ? t("Скрыто","Hidden","已隐藏") : ""}${reply ? "" : `<span class="fr-tag" data-state="${row.status}">${statuses[row.status]}</span>`}${side?"":nick}<time>${new Date(row.created * 1000).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" })}</time>${key ? `<a class="pg-post" title="${t("Ссылка на сообщение","Link to post","帖子链接")}" href="#community/${kind}/${key}/${reply ? offset : 0}/${reply ? row.id : 0}">#${reply ? offset+index+2 : 1}</a>` : ""}</div>
  ${reply ? "" : `<h3><a data-translation-title href="${path}/${row.id}">${esc(row.title)}</a></h3>`}
- ${talk&&key&&!reply&&!row.hidden?`<div class="talk-meta">${talk.categories[row.category]||talk.categories.general}${row.device?" · "+esc(row.device):""}
+ ${talk&&key&&!reply&&!row.hidden?`<div class="talk-meta">${esc(talk.categories[row.category]||talk.categories.general)}${row.device?" · "+esc(row.device):""}
  ${row.solution?`<a class="answer-ok" href="${path}/${key}/0/${row.solution}">✓ ${t("Перейти к решению","Go to solution","查看解决方案")}</a>`:""}</div>
  ${row.diagnostics?`<details><summary>${t("Установленные исправления","Installed fixes","已安装修复")}</summary>${esc(row.diagnostics)}</details>`:""}`:""}
  ${talk&&reply&&row.id===threadData.solution?`<b class="answer-ok">✓ ${t("Решение","Solution","解决方案")}</b>`:""}
@@ -283,6 +283,7 @@ export async function community(
  ${!reply && idea && (manage || !handle) ? `<span>${t("Голосов", "Votes", "票数")} · ${row.score}</span>` : !reply && idea ? button("star", (row.mine ? "✓ " : "↑ ") + row.score + " · " + (row.mine ? t("Поддержано", "Supported", "已支持") : t("Поддержать", "Support", "支持")), row.id, `aria-pressed="${!!row.mine}" ${row.status === "closed" ? "disabled" : ""}`) : ""}
  ${!reply && !key ? `<a href="${path}/${row.id}">${t("Ответы", "Replies", "回复")} · ${row.comments} ↗</a>${resume(row)}` : ""}
  ${handle && key && !row.hidden && threadData.status !== "closed" && !threadData.hidden ? button("quote", "❝ " + t("Цитировать", "Quote", "引用"), row.id, 'data-reply="' + reply + '"') + button("mention", "@ " + t("Упомянуть", "Mention", "提及"), row.id, 'data-reply="' + reply + '"') : ""}
+ ${talk&&key&&!reply&&control&&!row.hidden&&(admin||row.category!=="news")?button("moveTopic",t("Перенести тему","Move topic","移动话题"),key):""}
  ${talk&&key&&!reply&&control&&!row.hidden?button("pin",row.pinned?t("Открепить","Unpin","取消置顶"):t("Закрепить","Pin","置顶"),key):""}
  ${talk&&reply&&!row.hidden&&!threadData.hidden&&!rights.muted&&handle&&(control||handle===threadData.author)?button("solve",threadData.solution===row.id?t("Снять отметку","Unmark solution","取消采纳"):t("Отметить решением","Mark as solution","采纳回复"),row.id):""}
  ${row.edited?`<small>${t("Изменено","Edited","已编辑")}${row.editedBy?" "+esc(row.editedBy):""} · ${new Date(row.edited*1000).toLocaleString(lang)}</small>`:""}
@@ -440,6 +441,7 @@ export async function community(
           return;
         }
       }
+      if(talk)talk.update(data,filter);
       rights=data;
       admin = data.admin;
       handle = data.handle || null;
@@ -447,15 +449,11 @@ export async function community(
         confirmed = true;
         showLogin(admin, handle);
       }
-      if($(".talk-account"))$(".talk-account").hidden=!handle;
+
       authors = new Map((data.profiles || []).map(person=>[person.handle,person]));
       rows = data.rows;
       if(talk&&filter){
         talk.state(filter,handle);
-        $(".talk-mobile").hidden=!handle;
-        const links=$(".talk-mobile").querySelectorAll("a");
-        links[0].classList.toggle("active",f.view!=="following");
-        links[1].classList.toggle("active",f.view==="following");
         try{sessionStorage.setItem("beam-talk-return",pageUrl(1+offset/size))}catch{}
       }
       if (key && Number.isSafeInteger(data.offset)) offset = data.offset;
@@ -492,7 +490,7 @@ export async function community(
         return;
       }
 
-      $('[data-act="new"]').hidden = !handle || !!key || (poll && !admin);
+      $('[data-act="new"]').hidden = !handle || !!key || (!admin && (poll || talk && f.category==="news"));
       join.hidden = poll || !!handle || manage || !!data.recovery;
       if (!handle) compose.replaceChildren();
       const previous = $('[data-editor="reply"]');
@@ -557,6 +555,15 @@ export async function community(
         }
       }
       bindPages(list,pageUrl);
+      if(talk&&filter&&!silent&&!payload){
+        try{
+          const pos=JSON.parse(sessionStorage.getItem("beam-talk-scroll"));
+          if(pos?.url===pageUrl(1+offset/size)){
+            sessionStorage.removeItem("beam-talk-scroll");
+            if(!signal.aborted)window.scrollTo(0,pos.y);
+          }
+        }catch{}
+      }
       if (key && !data.recovery) stopReading = reading(handle,key).watch(list,signal);
       if (
         draft &&
@@ -711,7 +718,7 @@ export async function community(
           status: e.target.value,
           key: +e.target.dataset.status,
         });
-      else if (filter?.contains(e.target) && e.target.matches("select")) {
+      else if (!talk && filter?.contains(e.target) && e.target.matches("select")) {
         resetPage();
       }
     },
@@ -726,6 +733,8 @@ export async function community(
       if (!b || busy) return;
       const { act, value, reply, option } = b.dataset,
         n = +b.dataset.key;
+      if(act==="createSection"||act==="moveTopic")
+        return talk.dialog(act,threadData,admin,api,()=>{forgetRecent();execute()});
       if(act==="pin")return execute({action:act,key,value:!threadData.pinned});
       if(act==="solve")return execute({action:act,key,rid:threadData.solution===n?0:n});
       if(act==="report")return import("./reports.js").then(({reportDialog})=>{if(!signal.aborted)reportDialog({api,t,key,rid:n,signal})});
@@ -801,7 +810,7 @@ export async function community(
           else {
             compose.innerHTML = editor();
             mount(compose.querySelector("form"));
-            talk?.devices(compose.querySelector("form"),handle,admin);
+            talk?.devices(compose.querySelector("form"),handle,admin,filter?.elements.category.value);
           }
         }
         compose.querySelector("input").focus();
@@ -902,9 +911,15 @@ export async function community(
     activity.className = "my-feed";
     activity.innerHTML =
       glyph("profile") + t("Моя активность", "My activity", "我的动态");
-    rail.append(nav, activity);
+    nav.append(activity);
+    const hero=document.createElement("div");
+    hero.className="community-title";
+    hero.innerHTML=`<svg aria-hidden="true" viewBox="0 0 500 180" preserveAspectRatio="none" fill="none">
+      ${Array.from({length:26},(_,i)=>`<path d="M-5 ${65+i*3} C130 ${198-i*4} 280 ${-120+i*7} 510 ${106+i*2}" stroke="${i%3?"#338eff":"#40cafa"}" opacity=".23"/>`).join("")}</svg>
+      <h1>${t("Сообщество","Community","社区")}</h1>`;
+    rail.append(hero,nav);
     forum.prepend(rail);
-    if (!profile) rail.append($("[data-member]"), owner);
+
     const line = top.nextElementSibling;
     line.classList.add("topic-head");
     line.querySelector("p").textContent = tabs[kind];
@@ -927,14 +942,10 @@ export async function community(
     forum.append(area);
     if(!profile){
       forum.classList.add(talk?"talk-board":idea?"ideas-board":"polls-board");
-      const more=document.createElement("details");
-      more.className="talk-account";
-      more.innerHTML=`<summary>${t("Профиль и выход","Account and sign out","账户与退出")}</summary>`;
-      more.append($("[data-member]"),owner);
-      if(talk)rail.append(more);
-      else forum.append(more);
-      const h=root.closest("main")?.querySelector("h1");
-      if(h)h.textContent=tabs[kind];
+      if(!new URL(location.href).searchParams.has("login")){
+        $("[data-member]").hidden=true;
+        owner.hidden=true;
+      }
       document.title=tabs[kind]+" · Beam WRT";
     }
     if(!profile&&!talk&&!key){
@@ -966,6 +977,11 @@ export async function community(
     }
     if(talk){
       if(!key){
+        list.addEventListener("click",e=>{
+          if(e.target.closest('a[href^="#community/talk/"]')){
+            try{sessionStorage.setItem("beam-talk-scroll",JSON.stringify({url:pageUrl(1+offset/size),y:window.scrollY}))}catch{}
+          }
+        });
         line.querySelector("p").hidden=true;
         const newBtn=line.querySelector("[data-act=new]");
         newBtn.textContent="＋ "+t("Новая тема","New topic","新话题");
@@ -982,24 +998,16 @@ export async function community(
         line.append(quick);
       }
     }
-    if(talk&&!key){
-      const bar=document.createElement("nav");
-      bar.className="talk-mobile";
-      bar.setAttribute("aria-label",tabs.talk);
-      bar.innerHTML=`<a href="#community/talk">${icon("messages-square")}${t("Темы","Topics","话题")}</a>
-        <button type="button">${icon("boxes")}${t("Разделы","Categories","分类")}</button>
-        <a href="#community/talk/page/1/view%3Dfollowing">${icon("bell")}${t("Подписки","Following","关注")}</a>
-        <a href="#community/profile/alerts">${icon("bell-ring")}${t("Ответы","Replies","回复")}</a>
-        <a href="#community/profile">${icon("users")}${t("Профиль","Profile","个人资料")}</a>`;
-      bar.querySelector("button").onclick=()=>{
-        const select=filter.elements.category;
-        select.focus();
-        try{select.showPicker()}catch{select.click()}
-      };
-      forum.append(bar);
+    if(!profile){
+      area.append($(".bb-history"));
+      if(!key){
+        hero.append($('[data-act="new"]'),$('[data-act="reload"]'));
+        if(talk)line.remove();
+      }
+    }else{
+      nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      activity.setAttribute("aria-current","page");
     }
-    if (!profile) area.append($(".bb-history"));
-    else activity.setAttribute("aria-current", "page");
   }
   const memberBox = $("[data-member]");
   let rendered,
@@ -1028,6 +1036,7 @@ export async function community(
     }
     memberBox.replaceChildren();
     owner.replaceChildren();
+    if (!profile && !new URL(location.href).searchParams.has("login")) return;
     if (!profile && !username && !isAdmin) {
       if (new URL(location.href).searchParams.has("login"))
         panel(owner, t, false);
@@ -1100,8 +1109,7 @@ export async function community(
       const title = !username && returning
           ? t("Завершение входа", "Finish signing in", "完成登录")
           : t("Мой профиль", "My profile", "个人资料");
-      const h = root.closest("main")?.querySelector("h1");
-      if (h) h.textContent = title;
+      memberBox.setAttribute("aria-label",title);
       if (!username) {
         const headline = memberBox.querySelector(".login-methods > strong");
         if (headline) headline.hidden = true;
@@ -1229,7 +1237,7 @@ export async function community(
         $('[data-act="reload"]'),
       ])
         if (el) el.remove();
-      $(".forum nav [aria-current]")?.removeAttribute("aria-current");
+
       history.open = true;
     }
     history.ontoggle = () => {
