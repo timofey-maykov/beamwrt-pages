@@ -1617,3 +1617,47 @@ main.wrap:has(.desk), main:has(.desk) .wrap-inner,.console:has(.desk){width:100%
  .forum.commons .talk-sections button{font-size:12px;gap:5px;padding:6px 8px;min-height:34px}
  .talk-sections{gap:6px}
 }
+
+/* Community notification centre */
+.account-view .alert-box:first-child{border-top:0}
+.alert-box>summary{color:var(--ink);font-size:clamp(16px,2vw,20px);padding-block:18px}
+.alert-box summary{cursor:pointer;overflow-wrap:anywhere}
+.alert-box summary svg{flex:none}
+.alert-box summary svg:first-child{color:var(--blue)}
+.notice-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.notice-tools:has(details[open]){grid-template-columns:minmax(0,1fr)}
+.alert-box .notice-tools details{border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--panel)}
+.alert-box .notice-tools details summary{color:var(--ink);min-height:46px;line-height:1.4}
+.alert-box .notice-tools details:not([open]) summary svg:last-child{transform:none}
+.alert-box .notice-tools summary span{border-radius:14px;padding:1px 8px;background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--blue)}
+.alert-box .notice-tools :is([data-prefs],[data-email-panel]){padding:14px 0;border:0;border-top:1px solid var(--line);border-radius:0;margin:0}
+.alert-box [data-prefs] strong:not(:first-child){margin-top:8px;padding-top:16px;width:100%;border-top:1px solid var(--line)}
+.alert-box [data-watches]>div{padding-bottom:10px;overflow-wrap:anywhere}
+.alert-box [data-watches] div>div{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.alert-box .fr-line{margin-top:6px}
+.alert-box [data-refresh]{display:inline-flex;align-items:center;gap:6px}
+.alert-box [data-refresh] svg{width:16px;height:16px}
+.alert-box [data-items]{border-top:1px solid var(--line);overflow-wrap:anywhere}
+.alert-box [data-items][aria-busy]{opacity:.65}
+.alert-box [data-items]:not(:has(.notice-row)){padding:30px 0;text-align:center;color:var(--muted)}
+.alert-box .notice-row{padding:0}
+.alert-box [data-items] .notice-link{grid-template-columns:38px minmax(0,1fr) auto;grid-template-areas:"symbol title date" "symbol meta date";align-items:center;justify-content:start;gap:3px 14px;text-align:left;padding:15px 12px;color:var(--ink)}
+.notice-link b{grid-area:title;font-size:15px}
+.notice-link small{grid-area:meta}
+.notice-link time{grid-area:date;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.notice-symbol{grid-area:symbol;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;color:var(--muted);background:color-mix(in srgb,var(--muted) 10%,transparent);font-size:19px;font-weight:700}
+.notice-link.unread .notice-symbol,.notice-link:hover .notice-symbol{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.notice-symbol svg{width:19px;height:19px}
+.alert-box .notice-row button{width:40px;height:40px}
+@media(max-width:760px){
+ .notice-tools{grid-template-columns:minmax(0,1fr);gap:6px}
+ .alert-box .notice-tools details{padding-inline:10px}
+ .alert-box [data-items] .notice-link{grid-template-columns:28px minmax(0,1fr);grid-template-areas:"symbol title" "symbol meta" "symbol date";gap:3px 9px;padding:12px 4px}
+ .notice-symbol{width:28px;height:28px;font-size:16px;align-self:start}
+ .notice-symbol svg{width:16px;height:16px}
+ .notice-link time{font-size:12px}
+ .alert-box [data-watches] div>div{grid-template-columns:minmax(0,1fr);justify-items:start}
+}
+.alert-box [data-watches] a{justify-self:start;text-align:left}
+.alert-box [data-watches] div button{color:var(--muted);padding:8px 10px;border:1px solid var(--line);border-radius:9px}
+.alert-box [data-watches] div button:hover{color:var(--ink);border-color:currentColor}

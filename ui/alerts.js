@@ -1,3 +1,4 @@
+import {translator} from "./translation.js";
 import {setupSound} from "./inbox-notice.js";
 import { voterId } from "./forum-read.js";
 
@@ -61,7 +62,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   const off=t("Отписаться","Unfollow","取消关注");
   panel.innerHTML=`<summary>${icon("bell")}${t("Уведомления и подписки","Notifications and subscriptions","通知与关注")}<output></output>${icon("chevron-down")}</summary>
   <div class="alert-content"><small role="status"></small>
-  <details data-delivery><summary>${icon("settings-2")}${t("Настроить уведомления","Notification settings","通知设置")}${icon("chevron-down")}</summary>
+  <div class="notice-tools"><details data-delivery><summary>${icon("settings-2")}${t("Настроить уведомления","Notification settings","通知设置")}${icon("chevron-down")}</summary>
   <div data-prefs hidden><strong>${t("Когда уведомлять","Notify me about","通知类型")}</strong>
   ${Object.entries(labels).map(([id,label])=>'<label><input type="checkbox" name="'+id+'">'+label+'</label>').join("")}
   <strong>${t("Личные сообщения и поддержка","Direct messages and support","私信与支持")}</strong>
@@ -80,15 +81,23 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   <button type="button" class="btn" data-push disabled>Push</button>
   <small data-info>${t("На сайте уведомления хранятся 30 дней, push включается отдельно в каждом браузере до выхода из профиля","Notifications stay for 30 days. Enable push per browser until sign-out.","站内通知保留 30 天。请在每个浏览器中单独开启推送，退出登录后停止。")}</small></div>
   <div data-email-panel hidden></div></details>
-  <details data-watches><summary>${t("Мои подписки","Following","我的关注")} <span></span></summary><div></div></details>
+  <details data-watches><summary>${icon("bell")}${t("Мои подписки","Following","我的关注")} <span></span>${icon("chevron-down")}</summary><div></div></details></div>
   <div class="fr-line"><strong>${t("Последние события","Recent activity","最近通知")}</strong>
-  <button type="button" data-refresh>${t("Обновить","Refresh","刷新")}</button>
+  <button type="button" data-refresh>${icon("refresh-cw")}${t("Обновить","Refresh","刷新")}</button>
   <button type="button" data-seen hidden>${t("Прочитать все","Mark all as read","全部标为已读")}</button></div>
   <div class="notice-tabs" role="group" aria-label="${t("Фильтр событий","Filter events","筛选通知")}">
   ${[["all",t("Все","All","全部")],["unread",t("Непрочитанные","Unread","未读")],["mentions",t("Упоминания","Mentions","提及")],["replies",t("Ответы","Replies","回复")],["followed",t("Подписки","Following","关注")]].map(([key,label])=>`<button type="button" data-alert-filter="${key}" aria-pressed="${key==="all"}">${label}</button>`).join("")}</div>
   <div data-items></div><button class="btn" type="button" data-more-alerts hidden>${t("Показать ещё","Show more","显示更多")}</button></div>`;
   parent.append(panel);
   const $=s=>panel.querySelector(s), status=$("[role=status]"), push=$("[data-push]"), prefs=$("[data-prefs]"), items=$("[data-items]"), seen=$("[data-seen]"), more=$("[data-more-alerts]");
+  const translation=translator({lang,t,signal,list:panel});
+  const titles=new WeakMap();
+  function topicTitle(node,target,item){
+    target.dataset.translationTitle="";
+    target.textContent=item.title;
+    target.title=item.title;
+    titles.set(node,{node,id:item.topic||item.id,title:item.title});
+  }
   let filter="all";
   const tabs=[...panel.querySelectorAll("[data-alert-filter]")];
   for(const tab of tabs)tab.onclick=()=>{if(!loading)load(0,tab.dataset.alertFilter)};
@@ -184,7 +193,8 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
     loading=true;
     compact.disabled=true;
     for(const b of [...tabs,more,seen,$("[data-refresh]")])b.disabled=true;
-    status.textContent=t("Загрузка…","Loading…","加载中…");
+    items.setAttribute("aria-busy","true");
+    status.textContent=items.childNodes.length?"":t("Загрузка…","Loading…","加载中…");
     try{
       const data=await api({action:"inbox",before,filter:next});
       if(signal.aborted)return;
@@ -205,7 +215,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
         if(!data.watches.length)list.textContent=t("Нажмите «Подписаться» в интересующей теме","Follow a topic to see it here","在主题中点击关注即可在此查看");
         for(const topic of data.watches){
           const row=document.createElement("div"), a=document.createElement("a"), btn=document.createElement("button");
-          a.href=url(topic);a.textContent=topic.title;
+          a.href=url(topic);topicTitle(row,a,topic);
           btn.type="button";btn.textContent=off;
           btn.onclick=async()=>{
             btn.disabled=true;
@@ -219,10 +229,17 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
       for(const item of data.items){
         last=item.id;
         const a=document.createElement("a"), line=document.createElement("small"), title=document.createElement("b");
-        a.href=url(item);a.className="ad-event";a.classList.toggle("unread",!item.seen);
-        title.textContent=item.title;
-        line.textContent=labels[item.reason]+" · "+item.actor+" · "+new Date(item.created*1000).toLocaleString(lang,{dateStyle:"short",timeStyle:"short"});
-        a.append(line,title);
+        a.href=url(item);a.className="notice-link";a.classList.toggle("unread",!item.seen);
+        topicTitle(a,title,item);
+        const when=document.createElement("time"), glyph=document.createElement("span");
+        const date=new Date(item.created*1000);
+        when.dateTime=date.toISOString();
+        when.textContent=date.toLocaleString(lang,{dateStyle:"short",timeStyle:"short"});
+        glyph.className="notice-symbol";
+        glyph.setAttribute("aria-hidden","true");
+        glyph.innerHTML=item.reason==="mentions"?"@":icon(item.reason==="followed"?"bell":"message-circle");
+        line.textContent=[item.actor,labels[item.reason]].filter(Boolean).join(" · ");
+        a.append(glyph,title,line,when);
         a.onclick=async e=>{
           if(item.seen||e.ctrlKey||e.metaKey)return;
           e.preventDefault();
@@ -255,8 +272,11 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
         }
         items.append(row);
       }
+      const entries=[...panel.querySelectorAll(".notice-link,[data-watches] div>div")].map(node=>titles.get(node)).filter(Boolean);
+      for(const {node,id,title} of entries)translation.apply(node,id,title);
+      translation.observe(entries);
       more.hidden=!data.more;
-    }catch{status.textContent=error}finally{loading=false;compact.value=filter;compact.disabled=false;for(const b of [...tabs,more,seen,$("[data-refresh]")])b.disabled=false}
+    }catch{status.textContent=error}finally{items.removeAttribute("aria-busy");loading=false;compact.value=filter;compact.disabled=false;for(const b of [...tabs,more,seen,$("[data-refresh]")])b.disabled=false}
   }
   seen.onclick=async()=>{
     if(loading||!newest)return;
