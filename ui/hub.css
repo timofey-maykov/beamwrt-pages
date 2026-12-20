@@ -1671,3 +1671,8 @@ main.wrap:has(.desk), main:has(.desk) .wrap-inner,.console:has(.desk){width:100%
  .forum.commons .forum-rail .community-title+nav:has(.notice-nav) a{grid-column:span 2;justify-content:center;font-size:13px;padding:8px 0}
  .forum.commons .forum-rail .community-title+nav a:is(.my-feed,.notice-nav){grid-column:span 3}
 }
+.bb-history .activity-row{min-width:0;overflow-wrap:anywhere}
+.bb-history .activity-row .ad-event{width:100%;margin-bottom:0}
+.bb-history .activity-row:has([data-original-toggle]:not([hidden])) .ad-event{padding-bottom:4px}
+.bb-history .activity-row .translation-controls{flex-wrap:wrap;margin:0 0 8px;gap:4px 10px;font-size:13px}
+.bb-history .activity-row .translation-controls button{min-height:36px;padding-inline:6px}

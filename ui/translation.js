@@ -15,14 +15,14 @@ export function translator({lang,t,signal,list,onTitle,attachment}) {
   const translatedLabel = t("Перевод","Translation","译文");
   const notice = t("Автоперевод","Machine translation","机器翻译");
 
-  function apply(node, id, title, body, bodyField, renderBody, fields = {}) {
+  function apply(node, id, title, body, bodyField, renderBody, fields = {}, titleId = id) {
     const values = {...fields,...(title?{title}:{}),...(body?{[bodyField]:body}:{})};
-    const state = JSON.stringify([lang,id,values]);
+    const state = JSON.stringify([lang,id,titleId,values]);
     const useOriginal = originals.has(state);
     let changed = false;
     for (const [field,text] of Object.entries(values)) {
       if (!text) continue;
-      const translated = cache.get(key(id,field,text));
+      const translated = cache.get(key(field==="title"?titleId:id,field,text));
       if (!translated) continue;
       const target = node.querySelector(
         field==="title" && title ? "[data-translation-title]"
@@ -35,7 +35,7 @@ export function translator({lang,t,signal,list,onTitle,attachment}) {
         if (target.querySelector("details[open]")) continue;
         renderBody(target,value);
       } else target.textContent = value;
-      if (field==="title" && title) onTitle?.(id,value);
+      if (field==="title" && title) onTitle?.(titleId,value);
       changed = true;
     }
     const toggle = node.querySelector("[data-original-toggle]");
@@ -49,9 +49,9 @@ export function translator({lang,t,signal,list,onTitle,attachment}) {
     badge.textContent = notice;
   }
 
-  function keys({id,title,body,field,fields = {}}) {
+  function keys({id,titleId=id,title,body,field,fields = {}}) {
     return [
-      title && key(id,"title",title),
+      title && key(titleId,"title",title),
       body && key(id,field,body),
       ...Object.entries(fields).map(([name,text])=>text && key(id,name,text)),
     ].filter(Boolean);
@@ -78,7 +78,7 @@ export function translator({lang,t,signal,list,onTitle,attachment}) {
     for (const entry of articles) observer.observe(entry.node);
   }
   function update(entry) {
-    apply(entry.node,entry.id,entry.title,entry.body,entry.field,entry.renderBody,entry.fields);
+    apply(entry.node,entry.id,entry.title,entry.body,entry.field,entry.renderBody,entry.fields,entry.titleId);
   }
   // Keep the visible attachment fixed even while the modal owns keyboard focus.
   // Measure the viewport position, not scrollY: translated paragraphs can reflow.
@@ -150,5 +150,5 @@ export function translator({lang,t,signal,list,onTitle,attachment}) {
     observer?.disconnect();
     clearTimeout(timer);
   },{once:true});
-  return {apply,observe};
+  return {apply,observe,update};
 }

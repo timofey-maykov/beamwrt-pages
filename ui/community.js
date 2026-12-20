@@ -1201,9 +1201,12 @@ export async function community(
       mentions: labels.mentions,
     };
     const box = history.querySelector("section");
+    const activityTranslation = translator({lang,t,signal,list:box});
+    const preview = text => activityPreview(text,t("Спойлер","Spoiler","剧透"));
     let generation = 0;
     async function load(section = "mine", offset = 0) {
       const seq = ++generation;
+      activityTranslation.observe([]);
       history.querySelector(".fr-line").innerHTML = Object.entries(labels)
         .map(
           ([k, v]) =>
@@ -1262,13 +1265,28 @@ export async function community(
           data.rows
             .map(
               (r) =>
-                `<a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}"><small>${esc(tabs[r.kind] || "")} · ${new Date(r.created * 1000).toLocaleString(lang,{dateStyle:"medium",timeStyle:"short"})}</small><b>${esc(r.title)} ↗</b><span class="fr-preview">${activityPreview(r.body,t("Спойлер","Spoiler","剧透"))}</span></a>`,
+                `<div data-translation class="activity-row">
+                  <a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}">
+                    <small>${esc(tabs[r.kind] || "")} · ${new Date(r.created * 1000).toLocaleString(lang,{dateStyle:"medium",timeStyle:"short"})}</small>
+                    <b><span data-translation-title>${esc(r.title)}</span> ↗</b>
+                    <span class="fr-preview" data-translation-body>${preview(r.body)}</span>
+                  </a>
+                  ${translationControls}
+                </div>`,
             )
             .join("") || (section === "mentions"
               ? t("Когда вас упомянут в сообщении, оно появится здесь", "Posts mentioning you will appear here", "提及您的帖子将显示在这里")
               : section === "replies"
                 ? t("Здесь появятся ответы других участников в ваших темах", "Replies to your topics will appear here", "其他人对您主题的回复将显示在这里")
                 : t("Здесь появятся ваши темы и ответы", "Your topics and replies will appear here", "您的主题和回复将显示在这里"));
+        // A reply has its own id, but the title always belongs to the thread.
+        const entries = [...box.querySelectorAll(".activity-row")].map((node,index)=>{
+          const {rid,topic,title,body}=data.rows[index];
+          return {node,id:rid||topic,titleId:topic,title,body,field:rid?"reply":"body",
+            renderBody(target,text){target.innerHTML=preview(text)}};
+        });
+        entries.forEach(activityTranslation.update);
+        activityTranslation.observe(entries);
         const url = n => "#community/profile/"+section+"/"+n;
         const controls = pager(t,data.total,offset,15,url);
         box.insertAdjacentHTML("afterbegin", controls);
