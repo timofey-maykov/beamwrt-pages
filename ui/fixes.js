@@ -11,15 +11,18 @@ export function recoveryHint(router){
   return addon==="be7000-addons-fix@1.6.8-r9"?"r9":"";
 }
 function recoveryGuide(t){
+  const addon=fixes.find(f=>f.pkg==="be7000-addons-fix" && f.release==="1.6.8" && f.model==="xiaomi,be7000");
+  if(!addon || !/^1\.6\.8-r[0-9]+$/.test(addon.version))return "";
+  const file=addon.pkg+"-"+addon.version+".apk";
   return `<aside class="panel fix-repair">
-    <h2>${t("r9 → r12. LuCI пишет «Установка не подтверждена»?","r9 → r12. Does LuCI say “Installation not confirmed”?","r9 → r12。LuCI 提示“未确认安装”？")}</h2>
+    <h2>${t("LuCI пишет «Установка не подтверждена»?","Does LuCI say “Installation not confirmed”?","LuCI 提示“未确认安装”？")}</h2>
     <p>${t("Только для Xiaomi BE7000 с Beam WRT 1.6.8, если be7000-addons-fix остаётся на r9 после неудачного обновления. С r10 и выше пропустите инструкцию для r9.","Only for Xiaomi BE7000 on Beam WRT 1.6.8 if be7000-addons-fix stays on r9 after a failed update. Skip these r9 steps on r10 or later.","仅适用于 Beam WRT 1.6.8 的 Xiaomi BE7000，且更新失败后 be7000-addons-fix 仍为 r9。r10 或更高版本请跳过这些 r9 步骤。")}</p>
     <ol>
       <li>${t("В LuCI откройте «Система → Программное обеспечение» и нажмите «Обновить списки».","In LuCI open System → Software and click Update lists.","在 LuCI 中打开「系统 → 软件包」，点击「更新列表」。")}</li>
       <li>${t("В поле установки по имени введите","In the install-by-name field enter","在按名称安装的输入框中输入")} <code>beam-repair-r9</code> ${t("и подтвердите установку.","and confirm installation.","并确认安装。")}</li>
-      <li>${t("Обновите страницу. В разделе «Система → Beam WRT» нажмите «Проверить сейчас» и подтвердите обновление установщика до r8, если оно доступно.","Reload the page. Under System → Beam WRT click Check now and confirm the r8 manager update if offered.","刷新页面，在「系统 → Beam WRT」点击「立即检查」，如有提示，请确认将安装器更新至 r8。")}</li>
+      <li>${t("Обновите страницу. В разделе «Система → Beam WRT» нажмите «Проверить сейчас» и подтвердите обновление установщика, если оно доступно.","Reload the page. Under System → Beam WRT click Check now and confirm the manager update if offered.","刷新页面，在「系统 → Beam WRT」点击「立即检查」，如有提示，请确认将安装器更新。")}</li>
     </ol>
-    <p>${t("Если r9 ставили файлом и возник конфликт версий, через «Загрузить пакет» установите","If you installed r9 from a file and see a version conflict, use Upload Package to install","如果通过文件安装 r9 后出现版本冲突，请使用「上传软件包」安装")} <a href="https://timofey-maykov.github.io/be7000-openwrt/feed/beam-1.6.0/aarch64_cortex-a73/base/be7000-addons-fix-1.6.8-r12.apk">be7000-addons-fix r12</a>.</p>
+    <p>${t("Если r9 ставили файлом и возник конфликт версий, через «Загрузить пакет» установите","If you installed r9 from a file and see a version conflict, use Upload Package to install","如果通过文件安装 r9 后出现版本冲突，请使用「上传软件包」安装")} <a href="https://timofey-maykov.github.io/be7000-openwrt/feed/beam-1.6.0/aarch64_cortex-a73/base/${file}">${file}</a>.</p>
   </aside>`;
 }
 export function applicable(router){
