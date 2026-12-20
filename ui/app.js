@@ -525,7 +525,7 @@ I can test a build on my router`,`
     <h2>${t("LuCI пишет «Установка не подтверждена»?","Does LuCI say “Installation not confirmed”?","LuCI 提示“未确认安装”？")}</h2>
     <p>${t("Только для Xiaomi BE7000 с Beam WRT 1.6.8, если be7000-addons-fix остаётся на r9 после неудачного обновления. С r10 и выше пропустите инструкцию для r9.","Only for Xiaomi BE7000 on Beam WRT 1.6.8 if be7000-addons-fix stays on r9 after a failed update. Skip these r9 steps on r10 or later.","仅适用于 Beam WRT 1.6.8 的 Xiaomi BE7000，且更新失败后 be7000-addons-fix 仍为 r9。r10 或更高版本请跳过这些 r9 步骤。")}</p>
     <ol>
-      <li>${t("В LuCI откройте «Система → Программное обеспечение» и нажмите «Обновить списки».","In LuCI open System → Software and click Update lists.","在 LuCI 中打开「系统 → 软件包」，点击「更新列表」。")}</li>
+      <li>${t("В LuCI откройте «Система → Пакеты» и нажмите «Обновить списки».","In LuCI open System → Software and click Update lists.","在 LuCI 中打开「系统 → 软件包」，点击「更新列表」。")}</li>
       <li>${t("В поле установки по имени введите","In the install-by-name field enter","在按名称安装的输入框中输入")} <code>beam-repair-r9</code> ${t("и подтвердите установку.","and confirm installation.","并确认安装。")}</li>
       <li>${t("Обновите страницу. В разделе «Система → Beam WRT» нажмите «Проверить сейчас» и подтвердите обновление установщика, если оно доступно.","Reload the page. Under System → Beam WRT click Check now and confirm the manager update if offered.","刷新页面，在「系统 → Beam WRT」点击「立即检查」，如有提示，请确认将安装器更新。")}</li>
     </ol>
