@@ -21,7 +21,7 @@ function recoveryGuide(t){
   </aside>`;
 }
 export function applicable(router){
-  return fixes.filter(f=>router.model===f.model && router.version===f.release &&
+  return fixes.filter(f=>!f.standalone && router.model===f.model && router.version===f.release &&
     (router.appliedFixes || f.pkg==="beam-fixes") && !router.appliedFixes?.includes(f.pkg+"@"+f.version));
 }
 export function homeFixes(shadow,t){
@@ -54,15 +54,16 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
       const steps=items=>items.length?'<ol>'+items.map(x=>'<li>'+line(x)+'</li>').join('')+'</ol>':'';
       return `<details class="fx-row panel" ${open?'open':''}>
         <summary>
-          <span class="fx-symbol">${icon(symbols[name]||'package')}</span>
-          <span class="fx-copy"><span class="fx-title">${t(...f.title)} <span class="fx-rev">${f.version.split('-').pop()}</span></span>
+          <span class="fx-symbol">${icon(Object.hasOwn(symbols,name)?symbols[name]:'package')}</span>
+          <span class="fx-copy"><span class="fx-title">${t(...f.title)} <span class="fx-rev">${f.version.split('-').pop()}${f.standalone?' · SSH':''}</span></span>
           <span class="fx-brief">${brief}</span></span>
           ${f.reboot?`<span class="fx-warn">${icon('rotate-ccw')}${t('Перезагрузка','Reboot required','需重启')}</span>`:''}
           <span class="fx-chevron">${icon('chevron-down')}</span>
         </summary>
         <div class="fx-info">
-          ${f.usage?`<p>${details.map(line).join('</p><p>')}</p><h3>${t('Как сменить профиль','Switch profiles','切换配置')}</h3>${steps(sentences(t(...f.usage)))}`:details.length?steps(details):''}
-          ${f.rollback?`<section class="fx-undo"><h3>${icon('rotate-ccw')}${t("Возврат на Beam WRT","Return to Beam WRT","恢复 Beam WRT")}</h3><p>${sentences(t(...f.rollback)).map(line).join('</p><p>')}</p></section>`:''}
+          ${f.standalone?`<p>${t("Установите пакет через SSH, установщик в LuCI пока его не поддерживает","Install via SSH, the LuCI installer does not yet support this package.","请通过 SSH 安装，LuCI 安装程序暂不支持此软件包。")}</p>`:''}
+          ${f.usage?`<p>${details.map(line).join('</p><p>')}</p><h3>${name==='luci-app-beam-bdf'?t('Как сменить профиль','Switch profiles','切换配置'):t('Как пользоваться','How to use','使用方法')}</h3>${steps(sentences(t(...f.usage)))}`:details.length?steps(details):''}
+          ${f.rollback?`<section class="fx-undo"><h3>${icon('rotate-ccw')}${name==='luci-app-beam-bdf'?t("Возврат на Beam WRT","Return to Beam WRT","恢复 Beam WRT"):t("Как откатить","Rollback","回退方法")}</h3><p>${sentences(t(...f.rollback)).map(line).join('</p><p>')}</p></section>`:''}
           ${f.reboot?`<p>${t('После установки перезагрузите роутер. Связь ненадолго прервётся.','Reboot after installation. The connection will drop briefly.','安装后请重启路由器，连接将暂时中断。')}</p>`:''}
           <details class="fx-ssh"><summary>${icon("terminal")}${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${name}</pre></details>
         </div>
@@ -71,7 +72,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     const group=(title,rows)=>rows.length?`<h2 class="fx-group">${title} <span>${rows.length}</span></h2><div class="fix-cards">${rows.map(card).join('')}</div>`:'';
     root.innerHTML=`<section class="fx">
       <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${fixes[0].release}</span></div>
-      ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все доступные исправления установлены.","All available fixes are installed.","所有可用修复均已安装。")}</p>`:
+      ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все исправления для установки через LuCI установлены","All LuCI fixes are installed.","已安装所有可通过 LuCI 安装的修复。")}</p>`:
       `<p class="fx-path">${t('Установка в LuCI','Install in LuCI','在 LuCI 中安装')} <b>${t('Система → Beam WRT → Исправления','System → Beam WRT → Fixes','系统 → Beam WRT → 修复')}</b></p>`}
       ${group(personal?t("Доступные обновления","Available updates","可用更新"):t("Каталог пакетов","Package catalog","软件包目录"),selected)}
       ${group(t("Остальные пакеты","Other packages","其他软件包"),other)}
