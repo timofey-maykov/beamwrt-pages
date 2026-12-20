@@ -23,6 +23,9 @@ function promptCode(t,title,run,setup){
   const input=el("input");
   input.setAttribute("aria-label",label.textContent);
   input.autocomplete="one-time-code";
+  input.name="otp";
+  input.spellcheck=false;
+  input.autocapitalize="off";
   input.required=true;
   input.maxLength=24;
   input.inputMode="numeric";
@@ -94,19 +97,38 @@ export async function loginOtp(){
 async function setup(t,scope,content){
   const {default:qr}=await import("qrcode-generator");
   const {seed,handle}=await api("begin",scope);
-  const account=handle+" "+(scope?"router "+scope:"site");
+  const account=scope?handle+" · router "+scope:handle;
+  const uri="otpauth://totp/beamwrt.cc:"+encodeURIComponent(account)+"?secret="+encodeURIComponent(seed)+
+    "&issuer=beamwrt.cc&algorithm=SHA1&digits=6&period=30";
+  if(/Macintosh|Mac OS X|iPhone|iPad|iPod/.test(navigator.userAgent)){
+    const apple=el("button",t("Добавить в «Пароли» Apple","Add to Apple Passwords","添加到 Apple 密码"),"btn otp-apple");
+    apple.type="button";
+    // Keep the enrollment URI out of link previews, copying and link analytics.
+    apple.onclick=()=>location.assign("apple-"+uri);
+    content.append(apple,el("p",scope?t(
+      "Выбери отдельную запись для этого роутера в «Паролях», чтобы сохранить код входа на сайт. Для SSH и LuCI используется одна запись.",
+      "Choose a separate entry for this router to keep your website code. SSH and LuCI use the same generator.",
+      "请为此路由器选择单独的条目，以保留网站登录验证码。SSH 和 LuCI 共用此生成器。"):t(
+      "Выбери запись для beamwrt.cc в «Паролях» и введи шестизначный код ниже.",
+      "Choose the beamwrt.cc entry in Passwords and enter its six-digit code below.",
+      "在“密码”中选择 beamwrt.cc 条目，然后在下方输入六位验证码。")));
+  }
   const q=qr(0,"M");
-  q.addData("otpauth://totp/Beam%20WRT:"+encodeURIComponent(account)+"?secret="+seed+"&issuer=Beam%20WRT&algorithm=SHA1&digits=6&period=30");
+  q.addData(uri);
   q.make();
   const canvas=el("canvas"),size=q.getModuleCount();
   canvas.width=canvas.height=(size+8)*5;
   const c=canvas.getContext("2d");
   c.fillStyle="white";c.fillRect(0,0,canvas.width,canvas.height);c.fillStyle="black";
   for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(q.isDark(y,x))c.fillRect((x+4)*5,(y+4)*5,5,5);
+  // Safari can offer verification code setup from the context menu of a raster QR.
+  const image=el("img");
+  image.alt=t("QR-код для настройки","Setup QR code","设置二维码");
+  image.src=canvas.toDataURL("image/png");
   const manual=el("details");
   manual.append(el("summary",t("Ввести ключ вручную","Enter key manually","手动输入密钥")),el("code",seed));
   content.append(el("strong",account),el("p",t("Отсканируйте QR-код в приложении-аутентификаторе. Не передавайте этот ключ другим.",
-    "Scan in your authenticator app. Keep the key private.","请用验证器扫码，不要分享密钥。")),canvas,manual);
+    "Scan in your authenticator app. Keep the key private.","请用验证器扫码，不要分享密钥。")),image,manual);
 }
 export async function configureOtp(t,scope,enabled){
   const title=scope?t("Код для SSH и LuCI","SSH and LuCI code","SSH 和 LuCI 验证码"):t("Код для входа на сайт","Website sign-in code","网站登录验证码");
