@@ -16,7 +16,7 @@ import { post } from "./member.js";
 import { socialPanel, methods } from "./social.js";
 import { memberPanel } from "./member.js";
 import { attach } from "./editor.js";
-import { format } from "./bb.js";
+import { format, activityPreview } from "./bb.js";
 import { panel } from "./owner.js";
 const esc = (s) =>
   String(s)
@@ -903,6 +903,7 @@ export async function community(
     { signal },
   );
   const profile = !manage && args[0] === "profile";
+  const alertsPage = profile && args[1] === "alerts";
   if (!manage) {
     const forum = $(".forum");
     forum.classList.add("commons");
@@ -933,7 +934,11 @@ export async function community(
     activity.className = "my-feed";
     activity.innerHTML =
       glyph("profile") + t("Моя активность", "My activity", "我的动态");
-    nav.append(activity);
+    const notifications = document.createElement("a");
+    notifications.href = "#community/profile/alerts";
+    notifications.className = "notice-nav";
+    notifications.innerHTML = icon("bell") + t("Уведомления","Notifications","通知");
+    nav.append(activity,notifications);
     const hero=document.createElement("div");
     hero.className="community-title";
     hero.innerHTML=`<svg aria-hidden="true" viewBox="0 0 500 180" preserveAspectRatio="none" fill="none">
@@ -1028,10 +1033,36 @@ export async function community(
       }
     }else{
       nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
-      activity.setAttribute("aria-current","page");
+      (alertsPage ? notifications : activity).setAttribute("aria-current","page");
     }
   }
   const memberBox = $("[data-member]");
+  if (alertsPage) {
+    // Keep existing bell, inbox and bookmarked links on a separate screen.
+    $(".topic-area").replaceChildren(memberBox);
+    const title=t("Уведомления и подписки","Notifications and subscriptions","通知与关注");
+    document.title=title+" · Beam WRT";
+    memberBox.setAttribute("aria-label",title);
+    memberBox.textContent=t("Загрузка…","Loading…","加载中…");
+    try {
+      const info=await methods() || await api({action:"history",section:"mine"});
+      if(signal.aborted)return;
+      handle=info.handle || (info.owner || info.admin ? "itnitro" : null);
+      memberBox.replaceChildren();
+      if(handle)alertPanel(memberBox,{api,t,lang,icon,signal});
+      else {
+        const login=document.createElement("button");
+        login.className="btn primary";
+        login.textContent=t("Войти, чтобы увидеть уведомления","Sign in to view notifications","登录以查看通知");
+        login.onclick=()=>document.querySelector("#account")?.click();
+        memberBox.classList.add("account-guest");
+        memberBox.append(login);
+      }
+    } catch {
+      if(!signal.aborted)memberBox.textContent=t("Не удалось загрузить уведомления, обновите страницу","Could not load notifications, reload the page","无法加载通知，请刷新页面");
+    }
+    return;
+  }
   let rendered,
     confirmed = false;
   function showLogin(isAdmin, username, info) {
@@ -1105,7 +1136,6 @@ export async function community(
         card.append(actions);
         if (isAdmin) owner.append(card);
         memberBox.append(isAdmin ? owner : card);
-        alertPanel(memberBox,{api,t,lang,icon,signal,open:args[1]==="alerts"});
         if (isAdmin || username !== "itnitro") {
           settings = document.createElement("details");
           settings.className = "account-settings";
@@ -1232,7 +1262,7 @@ export async function community(
           data.rows
             .map(
               (r) =>
-                `<a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}"><small>${esc(tabs[r.kind] || "")} · ${new Date(r.created * 1000).toLocaleString(lang,{dateStyle:"medium",timeStyle:"short"})}</small><b>${esc(r.title)} ↗</b><span class="fr-preview">${esc(r.body.slice(0, 140))}</span></a>`,
+                `<a class="ad-event" href="#community/${r.kind}/${r.topic}/${30 * Math.floor(r.preceding / 30)}/${r.rid}"><small>${esc(tabs[r.kind] || "")} · ${new Date(r.created * 1000).toLocaleString(lang,{dateStyle:"medium",timeStyle:"short"})}</small><b>${esc(r.title)} ↗</b><span class="fr-preview">${activityPreview(r.body,t("Спойлер","Spoiler","剧透"))}</span></a>`,
             )
             .join("") || (section === "mentions"
               ? t("Когда вас упомянут в сообщении, оно появится здесь", "Posts mentioning you will appear here", "提及您的帖子将显示在这里")

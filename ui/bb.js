@@ -168,3 +168,19 @@ export function serialize(root) {
   }
   return walk(root);
 }
+
+// A history row is itself a link. Keep inline formatting, without nested
+// interactive controls, spoiler contents or partial BB tags in the excerpt.
+export function activityPreview(body, spoiler) {
+  const template = document.createElement("template");
+  template.innerHTML = format(body, spoiler);
+  const fragment = template.content;
+  for (const el of fragment.querySelectorAll("details"))
+    el.replaceWith("▸ " + el.querySelector("summary").textContent + " ");
+  for (const el of fragment.querySelectorAll("a,blockquote,cite,pre,ol,ul,li")) {
+    const prefix = el.matches("li") ? "• " : el.matches("blockquote") ? "“" : "";
+    const suffix = el.matches("blockquote") ? "” " : el.matches("cite") ? " · " : el.matches("a") ? "" : " ";
+    el.replaceWith(prefix,...el.childNodes,suffix);
+  }
+  return template.innerHTML;
+}

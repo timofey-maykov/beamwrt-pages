@@ -23,7 +23,7 @@ export function badge(count,t,talkUnread) {
     link.title=t("Уведомления","Notifications","通知")+(count?" · "+count:"");
     link.setAttribute("aria-label",link.title);
   }
-  const current=document.querySelector(".alert-box summary output");
+  const current=document.querySelector(".alert-box h2 output");
   if(current) current.textContent=count||"";
 }
 export function trackAlerts(account,handle,t,signal) {
@@ -50,8 +50,8 @@ export function trackAlerts(account,handle,t,signal) {
   document.addEventListener("visibilitychange",refresh,{signal});
 }
 
-export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
-  const panel=document.createElement("details");
+export function alertPanel(parent,{api,t,lang,icon,signal}) {
+  const panel=document.createElement("section");
   panel.className="account-settings alert-box";
   const labels={
     replies:t("Ответы в моих темах","Replies to my topics","我的主题有新回复"),
@@ -60,7 +60,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   };
   const error=t("Не удалось обновить, попробуйте ещё раз","Update failed, please retry","更新失败，请重试");
   const off=t("Отписаться","Unfollow","取消关注");
-  panel.innerHTML=`<summary>${icon("bell")}${t("Уведомления и подписки","Notifications and subscriptions","通知与关注")}<output></output>${icon("chevron-down")}</summary>
+  panel.innerHTML=`<h2>${icon("bell")}${t("Уведомления и подписки","Notifications and subscriptions","通知与关注")}<output></output></h2>
   <div class="alert-content"><small role="status"></small>
   <div class="notice-tools"><details data-delivery><summary>${icon("settings-2")}${t("Настроить уведомления","Notification settings","通知设置")}${icon("chevron-down")}</summary>
   <div data-prefs hidden><strong>${t("Когда уведомлять","Notify me about","通知类型")}</strong>
@@ -109,7 +109,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   $(".notice-tabs").before(compact);
   const delivery=$("[data-delivery]");
 
-  if(open)parent.prepend(panel);
+
   const showMail=mailPanel($("[data-email-panel]"),{api,t,lang});
   setupSound(panel,t,signal);
   const checks=[...prefs.querySelectorAll("input[name]")];
@@ -288,7 +288,7 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   $("[data-refresh]").onclick=()=>load();
   let stale=false;
   function refreshIfStale(){
-    if(stale && panel.open && !document.hidden && !loading && !delivery.open){
+    if(stale && panel.isConnected && !document.hidden && !loading && !delivery.open){
       stale=false;
       load();
     }
@@ -298,11 +298,8 @@ export function alertPanel(parent,{api,t,lang,icon,signal,open}) {
   },{signal});
   document.addEventListener("visibilitychange",refreshIfStale,{signal});
   delivery.ontoggle=refreshIfStale;
-  panel.ontoggle=()=>{if(panel.open){load();syncPush(false)}};
-  panel.open=open;
-  if(open)requestAnimationFrame(()=>{
-    if(!signal.aborted&&panel.isConnected)panel.scrollIntoView({block:"start",behavior:"instant"});
-  });
+  load();
+  syncPush(false);
 }
 
 function mailPanel(box,{api,t,lang}) {

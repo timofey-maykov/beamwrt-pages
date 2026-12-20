@@ -1476,8 +1476,8 @@ main.wrap:has(.desk), main:has(.desk) .wrap-inner,.console:has(.desk){width:100%
 .talk-board .talk-author:hover{text-decoration:underline}
 .talk-board .talk-preview[open] .fr-line:empty{display:none}
 .alert-box{scroll-margin-top:90px}
-.alert-box>summary{min-width:0;line-height:1.4}
-.alert-box>summary output{flex:none;font-variant-numeric:tabular-nums}
+.alert-box>h2{display:flex;align-items:center;gap:10px;margin:0;min-width:0;line-height:1.4}
+.alert-box>h2 output{flex:none;font-variant-numeric:tabular-nums}
 .alert-box .alert-content{grid-template-columns:minmax(0,1fr);gap:12px}
 .alert-box [data-delivery],.alert-box [data-watches]{border-bottom:1px solid var(--line);min-width:0}
 .alert-box :is([data-delivery],[data-watches]) summary{padding:10px 0;color:var(--muted);font-size:14px}
@@ -1620,7 +1620,7 @@ main.wrap:has(.desk), main:has(.desk) .wrap-inner,.console:has(.desk){width:100%
 
 /* Community notification centre */
 .account-view .alert-box:first-child{border-top:0}
-.alert-box>summary{color:var(--ink);font-size:clamp(16px,2vw,20px);padding-block:18px}
+.alert-box>h2{color:var(--ink);font-size:clamp(16px,2vw,20px);padding-block:18px}
 .alert-box summary{cursor:pointer;overflow-wrap:anywhere}
 .alert-box summary svg{flex:none}
 .alert-box summary svg:first-child{color:var(--blue)}
@@ -1661,3 +1661,13 @@ main.wrap:has(.desk), main:has(.desk) .wrap-inner,.console:has(.desk){width:100%
 .alert-box [data-watches] a{justify-self:start;text-align:left}
 .alert-box [data-watches] div button{color:var(--muted);padding:8px 10px;border:1px solid var(--line);border-radius:9px}
 .alert-box [data-watches] div button:hover{color:var(--ink);border-color:currentColor}
+
+.alert-box>h2 svg{flex:none;color:var(--blue)}
+.alert-box .notice-tools details[open] summary svg:last-child{transform:rotate(180deg)}
+.bb-history .fr-preview{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:left}
+.bb-history .fr-preview code{font-size:.93em;white-space:pre-wrap}
+@media(max-width:680px){
+ .forum.commons .forum-rail .community-title+nav:has(.notice-nav){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 4px}
+ .forum.commons .forum-rail .community-title+nav:has(.notice-nav) a{grid-column:span 2;justify-content:center;font-size:13px;padding:8px 0}
+ .forum.commons .forum-rail .community-title+nav a:is(.my-feed,.notice-nav){grid-column:span 3}
+}
