@@ -36,29 +36,47 @@ export function homeFixes(shadow,t){
 function personalHome(link,t){
   if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+fixes[0].release+" ↗";
 }
-export function showFixes(root,t,pkg,signal){
+export function showFixes(root,t,pkg,signal,icon=()=>""){
   let previous, busy=false;
   const paint=(selected,personal,guide=false)=>{
     const state=guide+":"+personal+":"+selected.map(f=>f.pkg).join(",");
     if(previous===state || signal.aborted)return;
     previous=state;
     const other=personal?fixes.filter(f=>!selected.includes(f)):[];
-    const more=other.length?'<details class="panel"><summary>'+t("Все остальные исправления и инструкции","Other fixes and instructions","其他修复及说明")+'</summary>'+other.map(f=>`<p><a href="#fixes/${f.pkg}">${t(...f.title)} · ${f.version}</a></p>`).join("")+'</details>':"";
-    if(personal && !selected.length){
-      root.innerHTML='<p class="description">'+t("Все доступные исправления установлены.","All available fixes are installed.","所有可用修复均已安装。")+'</p>'+more;
-      return;
+    const symbols={"beam-fixes":"download","kmod-ath12k":"cpu","be7000-mlo-fix":"network","be7000-addons-fix":"boxes","luci-app-beam-bdf":"wifi"};
+    const sentences=text=>text.split(/(?<=[.!?])\s+|(?<=。)/u);
+    function card(f){
+      const name=f.pkg, open=pkg===name;
+      const [first,...rest]=sentences(t(...f.text));
+      const brief=f.summary?t(...f.summary):first;
+      const details=f.summary?[first,...rest]:rest;
+      const line=x=>t(x.replace(/\.$/u,""),x,x);
+      const steps=items=>items.length?'<ol>'+items.map(x=>'<li>'+line(x)+'</li>').join('')+'</ol>':'';
+      return `<details class="fx-row panel" ${open?'open':''}>
+        <summary>
+          <span class="fx-symbol">${icon(symbols[name]||'package')}</span>
+          <span class="fx-copy"><span class="fx-title">${t(...f.title)} <span class="fx-rev">${f.version.split('-').pop()}</span></span>
+          <span class="fx-brief">${brief}</span></span>
+          ${f.reboot?`<span class="fx-warn">${icon('rotate-ccw')}${t('Перезагрузка','Reboot required','需重启')}</span>`:''}
+          <span class="fx-chevron">${icon('chevron-down')}</span>
+        </summary>
+        <div class="fx-info">
+          ${f.usage?`<p>${details.map(line).join('</p><p>')}</p><h3>${t('Как сменить профиль','Switch profiles','切换配置')}</h3>${steps(sentences(t(...f.usage)))}`:details.length?steps(details):''}
+          ${f.rollback?`<section class="fx-undo"><h3>${icon('rotate-ccw')}${t("Возврат на Beam WRT","Return to Beam WRT","恢复 Beam WRT")}</h3><p>${sentences(t(...f.rollback)).map(line).join('</p><p>')}</p></section>`:''}
+          ${f.reboot?`<p>${t('После установки перезагрузите роутер. Связь ненадолго прервётся.','Reboot after installation. The connection will drop briefly.','安装后请重启路由器，连接将暂时中断。')}</p>`:''}
+          <details class="fx-ssh"><summary>${icon("terminal")}${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${name}</pre></details>
+        </div>
+      </details>`;
     }
-  root.innerHTML=(guide?recoveryGuide(t):"")+`<p class="description">${t("Обновления без перепрошивки. Проверьте модель и версию в LuCI. Если в LuCI есть «Система → Beam WRT → Исправления», выберите «Установить всё» или отдельный пакет. Для установки по SSH откройте нужную карточку.","Updates without reflashing. Check the model and release in LuCI. If available, use System → Beam WRT → Fixes in LuCI to install one or all updates. For SSH, open a card below.","无需刷机。请在 LuCI 核对型号和版本，如有「系统 → Beam WRT → 修复」，可安装单个或全部修复。也可展开下方 SSH 命令。")}</p>
-  <div class="fix-cards">${selected.map(f=>`<article class="panel">
-  <small>Xiaomi BE7000 · Beam WRT ${f.release}</small>
-  <h2>${t(...f.title)} <code>${f.version.split("-").pop()}</code></h2>
-  <p>${t(...f.text)}</p>
-  ${f.usage?`<h3>${t("Как пользоваться","How to use","使用方法")}</h3><p>${t(...f.usage)}</p>`:""}
-  ${f.rollback?`<h3>${t("Как вернуть настройки","How to revert","如何恢复")}</h3><p>${t(...f.rollback)}</p>`:""}
-  ${!f.reboot?`<p>${t("Установка без перезагрузки","No reboot on installation","安装无需重启")}</p>`:""}
-  ${f.reboot?`<strong>${t("После обновления драйвера перезагрузите роутер. Связь прервётся.","Reboot required. Connectivity will be interrupted.","需要重启，网络将中断。")}</strong>`:""}
-  <details ${pkg===f.pkg?"open":""}><summary>${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${f.pkg}</pre></details>
-  </article>`).join("")}</div>`+more;
+    const group=(title,rows)=>rows.length?`<h2 class="fx-group">${title} <span>${rows.length}</span></h2><div class="fix-cards">${rows.map(card).join('')}</div>`:'';
+    root.innerHTML=`<section class="fx">
+      <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${fixes[0].release}</span></div>
+      ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все доступные исправления установлены.","All available fixes are installed.","所有可用修复均已安装。")}</p>`:
+      `<p class="fx-path">${t('Установка в LuCI','Install in LuCI','在 LuCI 中安装')} <b>${t('Система → Beam WRT → Исправления','System → Beam WRT → Fixes','系统 → Beam WRT → 修复')}</b></p>`}
+      ${group(personal?t("Доступные обновления","Available updates","可用更新"):t("Каталог пакетов","Package catalog","软件包目录"),selected)}
+      ${group(t("Остальные пакеты","Other packages","其他软件包"),other)}
+      ${guide?`<details class="fx-help"><summary>${icon('circle-help')}${t('Не удалось установить r9?','Installation of r9 failed?','r9 安装失败？')}</summary>${recoveryGuide(t)}</details>`:''}
+      </section>`;
   };
   async function refresh(){
     if(signal.aborted || busy)return;
@@ -80,7 +98,7 @@ export function showFixes(root,t,pkg,signal){
     }finally{busy=false}
   }
   if(fixes.some(f=>f.pkg===pkg)){
-    paint(fixes.filter(f=>f.pkg===pkg),false,true);
+    paint(fixes.filter(f=>f.pkg===pkg),false,["beam-fixes","be7000-addons-fix"].includes(pkg));
     return;
   }
   const timer=setInterval(()=>{if(!document.hidden)refresh()},60000);
