@@ -1,3 +1,4 @@
+import { publicPath } from "./site-path.js";
 import { packageText } from "./package-labels.js";
 import { planner, panel as planPanel } from "./collections.js";
 const esc = (value) =>
@@ -45,10 +46,17 @@ export async function render(root, ctx) {
   const label = t("Магазин пакетов", "Package store", "软件包商店");
   const help =
     '<a class="textlink" href="' +
-    link("docs/store") +
+    publicPath(lang,"docs/"+device.id+"/store") + '" data-navigate="' + link("docs/store") +
     '">' +
     t("Как установить пакет", "Installation guide", "安装指南") +
     " ↗</a>";
+  const model = esc(
+    device.name + " · " + device.model + " · Beam WRT " + device.version,
+  );
+  const intro = `<div class="shop-intro"><div><h1>${label}</h1><small>${model}</small></div>
+ <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a><a href="#status">${t("Сборки магазина", "Store runs", "商店构建")} ↗</a></div></div>
+ <p>${t("Найдите пакет OpenWrt и скопируйте его название в магазин Beam WRT в LuCI. Роутер проверит совместимость и предложит установить готовый APK или запросить сборку, если она доступна.", "Find an OpenWrt package and copy its name into the Beam WRT store in LuCI. Your router checks compatibility and offers a ready APK or a custom build where available.", "查找 OpenWrt 软件包，将名称复制到 LuCI 中的 Beam WRT 商店。路由器会检查兼容性，并在支持时提供 APK 安装或按需构建。")} ${help}</p>`;
+  if (!args.length) root.innerHTML='<div class="shop">'+intro+'</div>';
   const list = await ctx.catalog();
   if (ctx.signal?.aborted) return;
   const apk = t("Есть APK", "APK available", "已有 APK");
@@ -57,9 +65,6 @@ export async function render(root, ctx) {
   const availability = (p) => (p.ready ? apk : p.allowed ? build : recipe);
   const url = (name) => link("store/" + name);
   const panel = '<div class="shop">';
-  const model = esc(
-    device.name + " · " + device.model + " · Beam WRT " + device.version,
-  );
   const back =
     '<a class="textlink" href="' + link("store") + '">← ' + label + "</a>";
   const step = t(
@@ -182,12 +187,8 @@ export async function render(root, ctx) {
     ["build", build],
     ["recipe", recipe],
   ];
-  root.innerHTML =
-    panel +
-    `<div class="shop-intro"><div><h1>${label}</h1><small>${model}</small></div>
- <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a><a href="#status">${t("Сборки магазина", "Store runs", "商店构建")} ↗</a></div></div>
- <p>${t("Выберите пакет здесь, совместимость проверит магазин на роутере", "Browse packages here. Use the store on your router to check compatibility and install.", "在此查找软件包。兼容性检查和安装请在路由器商店中进行。")} ${help}</p>
- <div class="filters"><input type="search" autocomplete="off" spellcheck="false" aria-label="${search}" placeholder="${search}…">
+  root.innerHTML = panel + intro +
+    ` <div class="filters"><input type="search" autocomplete="off" spellcheck="false" aria-label="${search}" placeholder="${search}…">
  <select aria-label="${t("Категория", "Category", "分类")}"><option value="">${t("Все категории", "All categories", "全部分类")}</option>${cats.map((c) => '<option value="' + esc(c) + '">' + esc(category(c, t)) + "</option>").join("")}</select>
  <select aria-label="${t("Статус", "Status", "状态")}">${kinds.map(([k, name]) => '<option value="' + k + '">' + name + "</option>").join("")}</select></div>
  <div class="tags">${groups.map(([id, title]) => '<button data-group="' + id + '">' + title + "</button>").join("")}</div>
