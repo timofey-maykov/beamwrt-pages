@@ -714,6 +714,7 @@ dialog#signin{width:min(420px,calc(100vw - 24px));padding:clamp(20px,5vw,32px);t
 .bb-files {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));white-space:normal!important}
 .bb-files .bb-file {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;border-radius:14px;border:1px solid var(--line);padding:10px;font-size:13px;overflow-wrap:anywhere;max-width:100%;text-decoration:none}
 .bb-files a.bb-file:hover {border-color:var(--blue)}
+.bb-files a[data-picture] img {height:250px}
 .bb-file img {width:100%;height:auto;max-height:250px;object-fit:contain;grid-column:1/-1;border-radius:8px;background:rgba(128,128,128,.08)}
 .bb-file button {font-size:20px;line-height:1}
 @media(max-width:520px){.bb-react{gap:4px}.bb-react button{padding:5px;min-width:36px}.bb-access{padding:10px}}

@@ -3,7 +3,7 @@ const retryAfter = new Map();
 const endpoint = "https://api.beamwrt.cc/site/public/translations";
 const selector = "[data-translation]";
 
-export function translator({lang,t,signal,list}) {
+export function translator({lang,t,signal,list,onTitle}) {
   let observer;
   let timer;
   let busy = false;
@@ -35,6 +35,7 @@ export function translator({lang,t,signal,list}) {
         if (target.querySelector("details[open]")) continue;
         renderBody(target,value);
       } else target.textContent = value;
+      if (field==="title" && title) onTitle?.(id,value);
       changed = true;
     }
     const toggle = node.querySelector("[data-original-toggle]");
@@ -99,11 +100,13 @@ export function translator({lang,t,signal,list}) {
         method:"POST", body:JSON.stringify({lang,items}), signal,
         headers:{"content-type":"text/plain"},
       });
+      if (signal.aborted) return;
       if (!response.ok) {
         if ([429,503].includes(response.status)) queue.clear();
         return;
       }
       const {results} = await response.json();
+      if (signal.aborted) return;
       for (const [i,item] of items.entries()) {
         const result = results.find(r=>r.id===item.id && r.field===item.field);
         if (!result) continue;
@@ -116,6 +119,8 @@ export function translator({lang,t,signal,list}) {
     } catch {
       queue.clear();
     } finally {
+      // An interrupted request has no usable result on a quick switch back.
+      if(signal.aborted) for(const value of batch) retryAfter.delete(value);
       busy = false;
       schedule();
     }

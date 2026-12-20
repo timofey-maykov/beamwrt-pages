@@ -194,7 +194,9 @@ export async function community(
  <small>${privacy}</small>
  <div class="fr-line"><button class="btn primary">${t("Опубликовать", "Publish", "发布")}</button>${reply ? "" : button("cancel", t("Отмена", "Cancel", "取消"))}</div></form>`;
   }
-  const translation = manage ? null : translator({lang,t,signal,list});
+  const translation = manage ? null : translator({lang,t,signal,list,onTitle(id,value){
+    if(key && id===threadData?.id && !signal.aborted) document.title=value+" · "+tabs[kind]+" · Beam WRT";
+  }});
   const renderTranslationBody = (node,text) => {
     const html = format(text,t("Спойлер", "Spoiler", "剧透"));
     if (node.innerHTML!==html) node.innerHTML = html;
