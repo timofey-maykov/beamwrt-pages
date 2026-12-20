@@ -52,6 +52,7 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
   box.append(note);
   const rows = document.createElement("div");
   const guide=document.createElement("a");
+  rows.className="paired-list";
   box.append(rows);
   function button(parent, label, fn) {
     const b = document.createElement("button");
@@ -165,7 +166,7 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
       const slots = new Map();
       for (const r of data.devices) {
         const line = document.createElement("article");
-        line.className = "panel";
+        line.className = "panel paired-device";
         const h = document.createElement("strong");
         h.textContent =
           (r.model === "xiaomi,be7000" ? "Xiaomi BE7000" : r.model) +
@@ -178,7 +179,12 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
           " · " +
           t("Данные на ", "Updated ", "更新于 ") +
           new Date(r.updated * 1000).toLocaleString(document.documentElement.lang || undefined);
-        line.append(h, p);
+        const head=document.createElement("div");
+        head.className="paired-head";
+        const identity=document.createElement("div");
+        identity.append(h,p);
+        head.append(identity);
+        line.append(head);
         const hint=recoveryHint(r);
         if(hint){
           const help=document.createElement("a");
@@ -197,6 +203,7 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
         }
         if(r.model==="xiaomi,be7000" && r.version==="1.6.8" && r.component && r.component!=="installed"){
           const opt=document.createElement("section");
+          opt.className="paired-component";
           const msg=document.createElement("p");
           const label=t("Удалённое управление","Remote management","远程管理");
           const state={
@@ -257,13 +264,27 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
         const controls = document.createElement("div");
         slots.set(r.id, controls);
         line.append(controls);
-        const footer = document.createElement("div");
-        footer.className = "paired-footer";
-        line.append(footer);
+        const menu = document.createElement("button");
+        menu.type="button";
+        menu.className="paired-more";
+        menu.textContent="•••";
+        menu.setAttribute("aria-label",t("Действия","Actions","操作")+" · "+h.textContent);
+        const footer=document.createElement("div");
+        footer.popover="auto";
+        footer.className="paired-menu";
+        menu.popoverTargetElement=footer;
+        head.append(menu,footer);
+        footer.addEventListener("toggle",()=>{
+          if(!footer.matches(":popover-open"))return;
+          const rect=menu.getBoundingClientRect();
+          footer.style.left=Math.max(8,rect.right-footer.offsetWidth)+"px";
+          footer.style.top=(rect.bottom+footer.offsetHeight+12<innerHeight?rect.bottom+5:rect.top-footer.offsetHeight-5)+"px";
+        });
         button(footer, t("Отвязать", "Unlink", "取消关联"), () => {
+          footer.hidePopover();
           if (
             confirm(
-              t(
+              h.textContent+"\n"+t(
                 "Отвязать этот роутер?",
                 "Unlink this router?",
                 "取消关联此设备？",

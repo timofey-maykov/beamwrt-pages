@@ -447,7 +447,7 @@ export async function community(
         confirmed = true;
         showLogin(admin, handle);
       }
-      if(talk)$(".talk-account").hidden=!handle;
+      if($(".talk-account"))$(".talk-account").hidden=!handle;
       authors = new Map((data.profiles || []).map(person=>[person.handle,person]));
       rows = data.rows;
       if(talk&&filter){
@@ -501,7 +501,7 @@ export async function community(
       if (poll) html = ballots.render(rows,{admin,manage,handle,offset});
       else if (key) {
         const thread = (threadData = data.thread);
-        if(talk)document.title=thread.title+" · "+tabs.talk+" · Beam WRT";
+        if(!manage)document.title=thread.title+" · "+tabs[kind]+" · Beam WRT";
         people = [
           ...new Set([
             thread.admin ? "itnitro" : thread.author,
@@ -544,6 +544,18 @@ export async function community(
       }
       translation?.observe(translationRows(list));
       ballots?.animate(list,prior);
+      if(poll&&!manage){
+        const archive=list.querySelector(".poll-archive");
+        const active=list.querySelector(".ballot");
+        if(archive&&active){
+          const jump=document.createElement("button");
+          jump.type="button";
+          jump.className="past-jump";
+          jump.textContent=t("К завершённым опросам","Past polls","查看过往投票")+" ↓";
+          jump.onclick=()=>{archive.scrollIntoView({block:"center"});archive.querySelector("summary")?.focus({preventScroll:true})};
+          active.querySelector(".poll-foot").append(jump);
+        }
+      }
       bindPages(list,pageUrl);
       if (key && !data.recovery) stopReading = reading(handle,key).watch(list,signal);
       if (
@@ -913,16 +925,46 @@ export async function community(
     for (const child of [...forum.children])
       if (child !== rail) area.append(child);
     forum.append(area);
-    if(talk){
-      forum.classList.add("talk-board");
+    if(!profile){
+      forum.classList.add(talk?"talk-board":idea?"ideas-board":"polls-board");
       const more=document.createElement("details");
       more.className="talk-account";
       more.innerHTML=`<summary>${t("Профиль и выход","Account and sign out","账户与退出")}</summary>`;
       more.append($("[data-member]"),owner);
-      rail.append(more);
+      if(talk)rail.append(more);
+      else forum.append(more);
       const h=root.closest("main")?.querySelector("h1");
-      if(h)h.textContent=tabs.talk;
-      document.title=tabs.talk+" · Beam WRT";
+      if(h)h.textContent=tabs[kind];
+      document.title=tabs[kind]+" · Beam WRT";
+    }
+    if(!profile&&!talk&&!key){
+      line.querySelector("p").hidden=true;
+      const refresh=line.querySelector("[data-act=reload]");
+      refresh.setAttribute("aria-label",refresh.textContent);
+      refresh.innerHTML=icon("refresh-cw");
+      line.insertAdjacentHTML("afterbegin",`<span class="board-intro">${idea?t("Предлагайте улучшения и поддерживайте идеи участников","Suggest improvements and support other ideas","提出改进建议，支持其他用户的想法"):t("Выбирайте, что добавить в Beam WRT","Help decide what comes next for Beam WRT","投票决定 Beam WRT 的下一步")}</span>`);
+      if(idea){
+        const search=filter.elements.search, status=filter.elements.status;
+        search.placeholder=t("Поиск по идеям","Search ideas","搜索建议");
+        status.hidden=true;
+        const tabs=document.createElement("div");
+        tabs.className="idea-states";
+        for(const option of status.options){
+          const btn=document.createElement("button");
+          btn.type="button";
+          btn.textContent=option.value?option.textContent:t("Все","All","全部");
+          btn.setAttribute("aria-pressed",String(option.selected));
+          btn.onclick=()=>{
+            status.value=option.value;
+            for(const item of tabs.children)item.setAttribute("aria-pressed",String(item===btn));
+            resetPage();
+          };
+          tabs.append(btn);
+        }
+        filter.append(tabs);
+      }
+    }
+    if(talk){
       if(!key){
         line.querySelector("p").hidden=true;
         const newBtn=line.querySelector("[data-act=new]");

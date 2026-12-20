@@ -243,8 +243,6 @@ main:not(.wrap) > .local-library {
 .brm-card {
   margin-top:16px;padding:16px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;
 }
-.paired-footer {display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px}
-.paired-footer .btn {color:var(--muted);background:transparent}
 .brm-card .brm-note {margin:12px 0 0;padding:10px 12px;background:var(--bg);border-radius:9px}
 .brm-card .brm-actions .btn {white-space:normal;max-width:100%;font-size:14px}
 .brm-card .brm-card-head {flex-wrap:wrap;margin-bottom:8px}
@@ -407,3 +405,24 @@ dialog.brm-pair .brm-files button:disabled {opacity:.6}
   align-self:flex-start; margin-bottom:16px; max-width:100%; white-space:normal; text-align:start; line-height:1.4;
   color:var(--blue); overflow-wrap:anywhere;
 }
+
+/* Linked devices */
+.router-sources>.paired.profiles{padding:clamp(14px,2vw,24px);gap:12px;display:flex;flex-direction:column}
+.router-sources .paired h2 svg{width:36px;height:36px;padding:8px}
+.router-sources .paired>p[role=status]:not(:empty){font-size:14px;margin:0}
+.router-sources .paired .router-guide{padding:0;background:none;border:0;box-shadow:none;min-height:30px;margin:0;align-self:flex-start;font-size:14px;justify-content:start}
+.router-sources .paired .paired-list{margin:0}
+.router-sources .paired article.paired-device{padding:16px;display:flex;flex-direction:column;gap:12px;align-items:stretch;container-type:inline-size}
+.paired-device>div:empty{display:none}
+.paired-head,.paired-component{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.paired-head>div:first-child{overflow-wrap:anywhere}
+.router-sources .paired .paired-device p{font-size:14px;margin:3px 0 0;line-height:1.45}
+.paired-head .paired-more{align-self:flex-start;flex:none;letter-spacing:2px;cursor:pointer;background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:10px;width:42px;height:38px}
+.paired-head .paired-more:hover{color:var(--blue);border-color:currentColor}
+.paired-menu{position:fixed;inset:auto;margin:0;padding:5px;border:1px solid var(--line);border-radius:13px;background:var(--panel);box-shadow:0 8px 32px #0002}
+.router-sources .paired-menu button.btn{border:0;box-shadow:none;color:#b51f38;background:#fff1f1;min-width:140px}
+.dark .paired-menu button.btn{color:#ffbcc7;background:#432437}
+.router-sources .paired-device .btn{font-size:14px;padding:9px 14px;white-space:normal;min-height:40px}
+.paired-device>a.btn{align-self:flex-start;color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--panel));box-shadow:none}
+.paired-component{border-top:1px solid var(--line);padding-top:12px}
+@container (max-width:570px){.paired-component{align-items:stretch;flex-direction:column;gap:8px}.paired-device>a.btn{align-self:stretch}}

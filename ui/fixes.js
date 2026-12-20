@@ -46,12 +46,16 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     root.textContent=t("Распространение временно приостановлено","Distribution temporarily paused","暂时停止分发");
     return;
   }
-  let previous, busy=false, activeGroup=0;
-  const paint=(selected,personal,guide=false)=>{
-    const state=guide+":"+personal+":"+selected.map(f=>f.pkg).join(",");
+  let previous, busy=false, activeGroup="all";
+  const paint=(selected,personal,guide=false,routers=[])=>{
+    const installed=personal?fixes.filter(f=>{
+      const matching=routers.filter(r=>r.model===f.model && r.version===f.release);
+      return matching.length && matching.every(r=>r.appliedFixes?.includes(f.pkg+"@"+f.version));
+    }):[];
+    const state=installed.map(f=>f.pkg).join(",")+":"+guide+":"+personal+":"+selected.map(f=>f.pkg).join(",");
     if(previous===state || signal.aborted)return;
     previous=state;
-    const other=personal?fixes.filter(f=>!selected.includes(f)):[];
+    const other=personal?fixes.filter(f=>!selected.includes(f)&&!installed.includes(f)):[];
     const symbols={"beam-fixes":"download","kmod-ath12k":"cpu","be7000-mlo-fix":"network","be7000-addons-fix":"boxes","luci-app-beam-bdf":"wifi"};
     const sentences=text=>text.split(/(?<=[.!?])\s+|(?<=。)/u);
     function card(f){
@@ -78,27 +82,30 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
         </div>
       </details>`;
     }
-    const group=(title,rows)=>rows.length?`<h2 class="fx-group">${title} <span>${rows.length}</span></h2><div class="fix-cards">${rows.map(card).join('')}</div>`:'';
+    const groups=[
+      ["available",personal?t("Доступные обновления","Available updates","可用更新"):t("Каталог пакетов","Package catalog","软件包目录"),selected],
+      ["installed",t("Установлено","Installed","已安装"),installed],
+      ["other",t("Другие пакеты","Other packages","其他软件包"),other]
+    ].filter(([, ,rows])=>rows.length);
+    const tabs=[["all",t("Все","All","全部"),fixes],...groups];
+    if(!groups.some(([id])=>id===activeGroup)||groups.length<2)activeGroup="all";
     root.innerHTML=`<section class="fx">
       <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${allFixes[0].release}</span></div>
       ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все исправления для установки через LuCI установлены","All LuCI fixes are installed.","已安装所有可通过 LuCI 安装的修复。")}</p>`:
       `<p class="fx-path">${t('Установка в LuCI','Install in LuCI','在 LuCI 中安装')} <b>${t('Система → Beam WRT → Исправления','System → Beam WRT → Fixes','系统 → Beam WRT → 修复')}</b></p>`}
-      ${personal && selected.length && other.length ? `<div class="flow fx-filters">${[t("Все","All","全部"),t("Доступные","Available","可用"),t("Остальные","Others","其他")].map((label,index)=>`<button class="btn" type="button" aria-pressed="${index===activeGroup}">${label} · ${[selected.length+other.length,selected.length,other.length][index]}</button>`).join("")}</div>`:""}
-      ${group(personal?t("Доступные обновления","Available updates","可用更新"):t("Каталог пакетов","Package catalog","软件包目录"),selected)}
-      ${group(t("Остальные пакеты","Other packages","其他软件包"),other)}
+      ${personal&&groups.length>1?`<div class="flow fx-filters">${tabs.map(([id,label,rows])=>`<button class="btn" type="button" data-group="${id}" aria-pressed="${id===activeGroup}">${id==="available"?t("Доступно","Available","可用"):label} · ${rows.length}</button>`).join("")}</div>`:""}
+      ${groups.map(([id,label,rows])=>`<section class="fx-section" data-group="${id}"><h2 class="fx-group">${id==="installed"?icon("circle-check"):""}${label} <span>${rows.length}</span></h2><div class="fix-cards">${rows.map(card).join("")}</div></section>`).join("")}
       ${guide&&recoveryAvailable?`<details class="fx-help"><summary>${icon('circle-help')}${t('Не удалось установить r9?','Installation of r9 failed?','r9 安装失败？')}</summary>${recoveryGuide(t)}</details>`:''}
       </section>`;
-    if(!personal || !selected.length || !other.length)return;
+    if(!personal||groups.length<2)return;
     const controls=root.querySelectorAll(".fx-filters button");
-    const selectGroup=index=>{
-      activeGroup=index;
-      controls.forEach((button,i)=>button.setAttribute("aria-pressed",String(i===index)));
-      root.querySelectorAll(".fx-group").forEach((heading,i)=>{
-        heading.hidden=heading.nextElementSibling.hidden=index!==0&&index!==i+1;
-      });
-    };
-    controls.forEach((button,i)=>button.onclick=()=>selectGroup(i));
-    if(controls.length)selectGroup(activeGroup);
+    function selectGroup(id){
+      activeGroup=id;
+      for(const btn of controls)btn.setAttribute("aria-pressed",String(btn.dataset.group===id));
+      for(const section of root.querySelectorAll(".fx-section"))section.hidden=id!=="all"&&section.dataset.group!==id;
+    }
+    for(const btn of controls)btn.onclick=()=>selectGroup(btn.dataset.group);
+    selectGroup(activeGroup);
   };
   async function refresh(){
     if(signal.aborted || busy)return;
@@ -114,7 +121,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
       if(!linked.length)return paint(fixes,false,true);
       const target=linked.find(r=>r.id===pkg);
       const routers=target?[target]:linked;
-      paint(fixes.filter(f=>routers.some(r=>applicable(r).includes(f))),true,routers.some(r=>recoveryHint(r)));
+      paint(fixes.filter(f=>routers.some(r=>applicable(r).includes(f))),true,routers.some(r=>recoveryHint(r)),routers);
     }catch{
       if(!previous&&!signal.aborted)root.textContent=t("Не удалось проверить установленные исправления. Повторим запрос через минуту.","Could not check installed fixes. Retrying in a minute.","无法检查已安装的修复，一分钟后重试。");
     }finally{busy=false}

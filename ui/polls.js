@@ -87,6 +87,14 @@ export function pollView({t,esc,labels}) {
     const submit=article.querySelector('[data-act="vote"]');
     submit.dataset.option=btn.dataset.option;
     submit.disabled=!!btn.querySelector("em");
+    let selection=article.querySelector(".poll-selection");
+    if(!selection){
+      selection=document.createElement("span");
+      selection.className="poll-selection";
+      selection.setAttribute("role","status");
+      submit.after(selection);
+    }
+    selection.textContent=submit.disabled?"":t("Выбрано","Selected","已选择")+" · "+btn.querySelector("[data-translation-field]").textContent;
   }
   function compose(root,poll) {
     const locked=poll&&(poll.id===1||count(poll)>0);
