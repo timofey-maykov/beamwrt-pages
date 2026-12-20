@@ -1,3 +1,4 @@
+import {pictures} from "./pictures.js";
 import {discussionUI} from "./discussions.js";
 import {openInbox} from "./inbox.js";
 import {keyPanel} from "./profile-keys.js";
@@ -727,6 +728,14 @@ export async function community(
   root.addEventListener(
     "click",
     (e) => {
+      const photo=e.target.closest("a.bb-file[data-picture]");
+      if(photo && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+        e.preventDefault();
+        const links=Array.from(root.querySelectorAll("a.bb-file[data-picture]"));
+        pictures(links.map(a=>({url:a.href,name:a.querySelector("span").textContent,
+          size:a.querySelector("small").textContent})),links.indexOf(photo),t,signal);
+        return;
+      }
       const peer=e.target.closest("[data-dm]")?.dataset.dm;
       if(peer&&handle&&peer!==handle)return openInbox(t,peer);
       const b = e.target.closest("[data-act]");

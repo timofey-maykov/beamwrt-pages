@@ -29,7 +29,8 @@ export function media(row, rid, t, locked, esc) {
     .map((f) => {
       const url =
         "https://api.beamwrt.cc/site/file/" + encodeURIComponent(f.id);
-      return `<a class="bb-file" href="${url}" target="_blank" rel="noopener noreferrer">${f.mime.startsWith("image/") ? '<img loading="lazy" alt="" src="' + url + '">' : ""}<span>${esc(f.name)}</span><small>↓ ${sizeLabel(f.bytes,t)}</small></a>`;
+      const picture = f.mime.startsWith("image/");
+      return `<a class="bb-file" ${picture?'data-picture aria-haspopup="dialog"':""} href="${url}" target="_blank" rel="noopener noreferrer">${picture ? '<img loading="lazy" alt="" src="' + url + '">' : ""}<span>${esc(f.name)}</span><small>${picture?"":"↓ "}${sizeLabel(f.bytes,t)}</small></a>`;
     })
     .join("");
   return (

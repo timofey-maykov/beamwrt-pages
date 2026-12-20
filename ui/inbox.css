@@ -523,39 +523,6 @@ header #inbox-open[hidden] {
   color: var(--accent);
   position: relative;
 }
-.ib-picture[open] {
-  background: var(--panel);
-  color: inherit;
-  padding: 18px;
-  max-height: 94dvh;
-  width: fit-content;
-  max-width: 94vw;
-  margin: auto;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.ib-picture img {
-  max-height: 72dvh;
-  object-fit: contain;
-  display: block;
-  width: auto;
-  max-width: 100%;
-}
-.ib-picture a {
-  display: inline-block;
-  margin-top: 10px;
-}
-.ib-picture button {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  font-size: 24px;
-  background: #151c2b;
-  color: white;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-}
 @media (max-width: 480px) {
   #beam-inbox .ib-tools button {
     min-width: 26px;

@@ -1,3 +1,4 @@
+import {pictures} from "./pictures.js";
 import { format } from "./bb.js";
 
 const types = ".png,.jpg,.jpeg,.webp,.pdf,.txt,.log,.json,.zip";
@@ -294,33 +295,15 @@ export function fileButton(file, { request, problem, signal, t }) {
           URL.revokeObjectURL(url);
           return;
         }
-        const link = el("a", "", t("Скачать", "Download", "下载"));
-        link.download = file.name;
-        link.href = url;
         if (!image) {
+          const link = el("a", "", t("Скачать", "Download", "下载"));
+          link.download = file.name;
+          link.href = url;
           link.click();
           setTimeout(() => URL.revokeObjectURL(url), 30000);
           return;
         }
-        const modal = el("dialog", "ib-picture"),
-          img = el("img");
-        img.alt = file.name;
-        img.src = url;
-        modal.append(
-          img,
-          el("div", "", label),
-          link,
-          action("×", t("Закрыть", "Close", "关闭"), () => modal.close()),
-        );
-        const dismiss = () => modal.close();
-        signal.addEventListener("abort", dismiss, { once: true });
-        modal.onclose = () => {
-          signal.removeEventListener("abort", dismiss);
-          URL.revokeObjectURL(url);
-          modal.remove();
-        };
-        document.body.append(modal);
-        modal.showModal();
+        pictures([{url,name:file.name,size:sizes(file.bytes)}],0,t,signal,()=>URL.revokeObjectURL(url));
       } catch (e) {
         problem(e);
       } finally {
