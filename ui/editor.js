@@ -2,7 +2,7 @@ import { accessories } from "./media.js";
 import { format, serialize, webURL } from "./bb.js";
 export function attach(
   form,
-  { t, icon },
+  { t, icon, onBodyChange },
   draftKey,
   people = [],
   allowed = false,
@@ -25,6 +25,7 @@ export function attach(
     source: "BBCode",
     preview: t("Просмотр", "Preview", "预览"),
   };
+  if (onBodyChange) delete modes.preview;
   const tools = [
     ["b", "bold", t("Жирный", "Bold", "粗体")],
     ["i", "italic", t("Курсив", "Italic", "斜体")],
@@ -62,21 +63,29 @@ export function attach(
     url = $("input"),
     note = $("[role=alert]"),
     count = $("[data-count]");
+  const linkLabel = document.createElement("input");
+  if (onBodyChange) {
+    edit.dataset.hint = t("Введите описание…","Enter a description…","输入介绍…");
+    linkLabel.placeholder = t("Текст ссылки","Link text","链接文字");
+    linkLabel.setAttribute("aria-label", linkLabel.placeholder);
+    link.prepend(linkLabel);
+  }
   src.setAttribute("aria-label", "BBCode");
   src.required = false;
   src.removeAttribute("minlength");
   src.removeAttribute("maxlength");
   edit.after(src);
   const store = (value) => {
+    if (onBodyChange) return onBodyChange(value);
     try {
       if (value) sessionStorage.setItem(draftKey, value);
       else sessionStorage.removeItem(draftKey);
     } catch {}
   };
   try {
-    if (!src.value) src.value = sessionStorage.getItem(draftKey) || "";
+    if (!onBodyChange && !src.value) src.value = sessionStorage.getItem(draftKey) || "";
   } catch {}
-  const title = form.elements.title;
+  const title = onBodyChange ? null : form.elements.title;
   if (title) {
     try {
       title.value = sessionStorage.getItem(draftKey + "-title") || "";
@@ -200,7 +209,7 @@ export function attach(
     box.scrollIntoView({ block: "center" });
   }
   show("visual");
-  const media = accessories(box, t, allowed, (text) => {
+  const media = onBodyChange ? null : accessories(box, t, allowed, (text) => {
     if (mode === "preview") show("visual");
     if (mode === "source") {
       src.setRangeText(text, src.selectionStart, src.selectionEnd, "end");
@@ -297,7 +306,7 @@ export function attach(
       const value =
         quoted ??
         (k === "url"
-          ? val || attr
+          ? linkLabel.value.trim() || val || attr
           : k === "list"
             ? "[*]" + val.replaceAll("\n", "\n[*]")
             : val);
@@ -374,7 +383,8 @@ export function attach(
       remember();
       link.hidden = false;
       url.disabled = false;
-      url.value = "";
+      if (onBodyChange) linkLabel.value = mode === "source" ? src.value.slice(src.selectionStart, src.selectionEnd) : saved?.toString() || "";
+      url.value = webURL(linkLabel.value) || "";
       url.focus();
       return;
     }
@@ -415,7 +425,7 @@ export function attach(
       picker.firstChild.focus();
       return;
     }
-    if (e.target === url && ["Enter", "Escape"].includes(e.key)) {
+    if ((e.target === url || e.target === linkLabel) && ["Enter", "Escape"].includes(e.key)) {
       e.preventDefault();
       $(e.key === "Enter" ? "[data-add]" : "[data-dismiss]").click();
       return;
@@ -425,6 +435,20 @@ export function attach(
       form.requestSubmit();
     }
   };
+  if (onBodyChange) {
+    form.onsubmit = (event) => event.preventDefault();
+    return {
+      load(value) {
+        src.value = value;
+        mode = "";
+        note.textContent = "";
+        count.classList.toggle("over", value.length > max);
+        show("visual");
+      },
+      focus() { (mode === "source" ? src : edit).focus(); },
+      editingLink() { return !link.hidden; },
+    };
+  }
   form.addEventListener("submit", (e) => {
     if (media.busy) {
       e.preventDefault();

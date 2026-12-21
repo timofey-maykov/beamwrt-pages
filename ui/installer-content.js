@@ -1,3 +1,4 @@
+import { format, webURL } from "./bb.js";
 const defaults = {
   "ru": {
     "title": "Что такое beam-install",
@@ -36,20 +37,25 @@ export function display(root,data,lang,t) {
     return el;
   };
   add("h3",title);
-  for(const part of body.split(/\n\s*\n/)){
-    const p=document.createElement("p");
+  const copy=add("div","");
+  copy.className="bb-text ins-copy";
+  copy.innerHTML=format(body,t("Спойлер","Spoiler","剧透"));
+  // Keep plain URLs from earlier revisions clickable, including in formatted paragraphs.
+  const walker=document.createTreeWalker(copy,NodeFilter.SHOW_TEXT);
+  const nodes=[];
+  while(walker.nextNode())if(!walker.currentNode.parentElement.closest("a,pre,code"))nodes.push(walker.currentNode);
+  for(const node of nodes){
+    const part=node.data,frag=document.createDocumentFragment();
     let last=0;
-    for(const m of part.matchAll(/https?:\/\/[^\s<>"']+/g)){
-      let url=m[0], tail="";
-      while(/[.,;:!?)]$/.test(url)){ tail=url.slice(-1)+tail; url=url.slice(0,-1); }
-      if(m.index>last) p.append(part.slice(last,m.index));
+    for(const m of part.matchAll(/https?:\/\/[^\s<>"']+/gi)){
+      const url=m[0].replace(/[.,;:!?)，。]+$/u,"");
+      if(!webURL(url))continue;
       const a=document.createElement("a");
       a.href=url; a.textContent=url; a.target="_blank"; a.rel="noopener noreferrer";
-      p.append(a, tail);
-      last=m.index+m[0].length;
+      frag.append(part.slice(last,m.index),a);
+      last=m.index+url.length;
     }
-    if(last<part.length) p.append(part.slice(last));
-    root.append(p);
+    if(last)node.replaceWith(frag,part.slice(last));
   }
   for(const [index,src] of data.images.entries()){
     const img=add("img","");
