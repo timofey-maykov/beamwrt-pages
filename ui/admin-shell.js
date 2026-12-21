@@ -27,6 +27,7 @@ const glyphs = {
   polls: "list",
   reports: "triangle-alert",
   moderation: "shield-check",
+  installer: "monitor",
   docs: "book-open",
   support: "heart",
   infra: "activity",
@@ -43,6 +44,7 @@ function labels(t) {
     store: t("Магазин", "Store", "商店"),
     build: t("Конструктор", "Builder", "构建器"),
     news: t("Новости", "News", "新闻"),
+    installer: t("Установщик", "Installer", "安装程序"),
     docs: t("Документация", "Documentation", "文档"),
     infra: t("Инфраструктура", "Infrastructure", "基础设施"),
     security: t("Безопасность", "Security", "安全"),
@@ -70,6 +72,7 @@ function shell(box, ctx, pages, tab, data) {
     users: t("Люди и устройства", "People and devices", "用户与设备"),
     releases: t("Разработка", "Development", "开发"),
     news: t("Сообщество", "Community", "社区"),
+    installer: t("Контент", "Content", "内容"),
     support: t("Проект", "Project", "项目"),
   };
   const search = t("Быстрый поиск", "Quick search", "快速搜索"),
@@ -307,6 +310,10 @@ async function overviewPanel(root, ctx, pages, days, overview) {
 }
 async function section(root, ctx, pages, tab) {
   const { args, device, lang, t, signal, link } = ctx;
+  if (tab === "installer") {
+    const { editor } = await import("./installer-editor.js");
+    return editor(root, ctx);
+  }
   const empty = t("Нет записей", "No records", "暂无记录");
   const p = new URLSearchParams(args[1]),
     page = Number(p.get("page")) || 1;

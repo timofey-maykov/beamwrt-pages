@@ -1,3 +1,4 @@
+import { loadDescription } from "./installer-content.js";
 // This parser recognizes partition sizes, never a board ID or the boot loader.
 export function parseMTD(raw) {
   if (typeof raw !== "string" || raw.length > 32768) return null;
@@ -399,6 +400,9 @@ export function render(root, ctx) {
         " · " +
         backup +
         "</p>" +
+        (fw === "xiaomi" && type === "stock" && route === "install"
+          ? '<section data-installer-info hidden></section>'
+          : "") +
         check(
           "backup",
           t(
@@ -454,6 +458,8 @@ export function render(root, ctx) {
               ),
             )
           : "");
+      const info = body.querySelector("[data-installer-info]");
+      if (info) loadDescription(info, ctx);
       gates();
     } else if (step === 3) {
       const hash = upgrade ? release.sha256 : release.zipSha256,
