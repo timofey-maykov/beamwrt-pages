@@ -470,6 +470,14 @@ header #inbox-open[hidden] {
   font-size: 13px;
   user-select: text;
 }
+#beam-inbox .ib-bb pre code {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  white-space: inherit;
+}
 .ib-bb ul,
 .ib-bb ol {
   padding-left: 22px;

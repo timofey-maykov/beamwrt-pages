@@ -25,8 +25,17 @@ function recoveryGuide(t){
     <p>${t("Если r9 ставили файлом и возник конфликт версий, через «Загрузить пакет» установите","If you installed r9 from a file and see a version conflict, use Upload Package to install","如果通过文件安装 r9 后出现版本冲突，请使用「上传软件包」安装")} <a href="https://timofey-maykov.github.io/be7000-openwrt/feed/beam-1.6.0/aarch64_cortex-a73/base/${file}">${file}</a>.</p>
   </aside>`;
 }
+const manager=fixes.find(f=>f.pkg==="beam-fixes" && f.roamd);
+const personalFixes=manager?[...fixes,{
+  model:manager.model,release:manager.release,abi:manager.abi,pkg:"roamd",version:manager.roamd,
+  title:["Роуминг Wi-Fi · roamd","Wi-Fi roaming · roamd","Wi-Fi 漫游 · roamd"],
+  summary:["Исправления RRM и диагностика задержек","RRM fixes and latency diagnostics","RRM 修复和延迟诊断"],
+  text:["В LuCI откройте Система → Beam WRT → Исправления и обновите roamd.",
+    "Update roamd in LuCI under System → Beam WRT → Fixes.","在 LuCI 系统 → Beam WRT → 修复中更新 roamd。"]
+}]:fixes;
 export function applicable(router){
-  return fixes.filter(f=>!f.standalone && router.model===f.model && router.version===f.release &&
+  return personalFixes.filter(f=>(f.pkg!=="roamd" || router.appliedFixes?.some(x=>/^roamd@1[.]2[.]0_p1-r[23]$/.test(x))) &&
+    !f.standalone && router.model===f.model && router.version===f.release &&
     (router.appliedFixes || f.pkg==="beam-fixes") && !router.appliedFixes?.includes(f.pkg+"@"+f.version));
 }
 export function homeFixes(shadow,t){
@@ -65,7 +74,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     if(previous===state || signal.aborted)return;
     previous=state;
     const other=personal?fixes.filter(f=>!selected.includes(f)&&!installed.includes(f)):[];
-    const symbols={"beam-fixes":"download","kmod-ath12k":"cpu","be7000-mlo-fix":"network","be7000-addons-fix":"boxes","luci-app-beam-bdf":"wifi"};
+    const symbols={roamd:"wifi","beam-fixes":"download","kmod-ath12k":"cpu","be7000-mlo-fix":"network","be7000-addons-fix":"boxes","luci-app-beam-bdf":"wifi"};
     const sentences=text=>text.split(/(?<=[.!?])\s+|(?<=。)/u);
     function card(f){
       const name=f.pkg, open=pkg===name;
@@ -87,7 +96,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
           ${f.usage?`<p>${details.map(line).join('</p><p>')}</p><h3>${name==='luci-app-beam-bdf'?t('Как сменить профиль','Switch profiles','切换配置'):t('Как пользоваться','How to use','使用方法')}</h3>${steps(sentences(t(...f.usage)))}`:details.length?steps(details):''}
           ${f.rollback?`<section class="fx-undo"><h3>${icon('rotate-ccw')}${name==='luci-app-beam-bdf'?t("Возврат на Beam WRT","Return to Beam WRT","恢复 Beam WRT"):t("Как откатить","Rollback","回退方法")}</h3><p>${sentences(t(...f.rollback)).map(line).join('</p><p>')}</p></section>`:''}
           ${f.reboot?`<p>${t('После установки перезагрузите роутер. Связь ненадолго прервётся.','Reboot after installation. The connection will drop briefly.','安装后请重启路由器，连接将暂时中断。')}</p>`:''}
-          <details class="fx-ssh"><summary>${icon("terminal")}${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${name}</pre></details>
+          ${name==="roamd"?"":`<details class="fx-ssh"><summary>${icon("terminal")}${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${name}</pre></details>`}
         </div>
       </details>`;
     }
@@ -130,7 +139,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
       if(!linked.length)return paint(fixes,false,true);
       const target=linked.find(r=>r.id===pkg);
       const routers=target?[target]:linked;
-      paint(fixes.filter(f=>routers.some(r=>applicable(r).includes(f))),true,routers.some(r=>recoveryHint(r)),routers);
+      paint(personalFixes.filter(f=>routers.some(r=>applicable(r).includes(f))),true,routers.some(r=>recoveryHint(r)),routers);
     }catch{
       if(!previous&&!signal.aborted)root.textContent=t("Не удалось проверить установленные исправления. Повторим запрос через минуту.","Could not check installed fixes. Retrying in a minute.","无法检查已安装的修复，一分钟后重试。");
     }finally{busy=false}
@@ -166,10 +175,10 @@ export async function fixNotice(account,handle,t,signal,syncDevices){
     if(signal.aborted || !account.isConnected)return;
     if(data.handle!==handle || !Array.isArray(data.devices)){clear();syncDevices?.([]);return}
     syncDevices?.(data.devices);
-    const matches=fixes.filter(f=>data.devices.some(r=>applicable(r).includes(f)));
+    const matches=personalFixes.filter(f=>data.devices.some(r=>applicable(r).includes(f)));
     if(!matches.length){clear();return;}
     const key="beam-fixes:"+handle;
-    const revision=fixes.filter(f=>data.devices.some(r=>r.model===f.model&&r.version===f.release)).map(f=>f.pkg+"@"+f.version).join(",");
+    const revision=personalFixes.filter(f=>data.devices.some(r=>r.model===f.model&&r.version===f.release&&(f.pkg!=="roamd"||applicable(r).includes(f)))).map(f=>f.pkg+"@"+f.version).join(",");
     if(localStorage.getItem(key)===revision){clear();return;}
     if(bar?.dataset.revision===revision)return;
     clear();
