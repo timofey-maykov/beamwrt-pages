@@ -3,7 +3,7 @@ import { themes as availableThemes } from "./theme-list.js";
 import { gallery } from "./ready-images.js";
 import { siteRoot } from "./site-path.js";
 import { imageJob } from "./image-job.js";
-import { collections, plan, validate } from "./collections.js";
+import { collections, conflictText, plan, validate } from "./collections.js";
 
 const esc = (s) =>
   String(s)
@@ -134,7 +134,11 @@ export async function render(root, ctx) {
  <p>${t("Список общий с магазином, добавьте пакеты здесь или найдите их в каталоге", "Shared with the store. Choose apps here or find more in the catalog.", "与商店共用清单，可在这里选择或在目录中查找更多应用。")}</p>
  <label class="kit-find">${t("Поиск по каталогу OpenWrt", "Search the OpenWrt catalog", "搜索 OpenWrt 目录")}<input type="search" placeholder="nload, jq-full, kmod-usb…" autocomplete="off"></label>
  <div class="kit-hits kit-bundles" aria-live="polite" hidden></div>
- <div class="kit-bundles">${bundles.map(({ names, title, icon: i }) => `<section class="panel"><h3>${icon(i)}${title}</h3>${names.map(pick).join("")}</section>`).join("")}</div>
+ <div class="kit-bundles">${bundles.map(({ names, title, icon: i }) => `<section class="panel"><h3>${icon(i)}${title}</h3>${
+   names.includes("roamd") && names.includes("usteer")
+     ? `<p>${t("Выберите roamd или usteer, пакет luci-app-usteer добавит usteer автоматически", "Choose roamd or usteer. The luci-app-usteer package adds usteer automatically.", "请选择 roamd 或 usteer，luci-app-usteer 会自动安装 usteer。")}</p>`
+     : ""
+ }${names.map(pick).join("")}</section>`).join("")}</div>
  <a class="btn" href="#store">${icon("search")}${t("Весь каталог", "Full catalog", "全部目录")}</a></div>
  <div><section class="panel kit-total"><div class="kit-stats" aria-live="polite"></div>
  <details class="kit-details" open><summary>${t("Состав сборки", "Selection", "已选软件包")}</summary>
@@ -226,7 +230,7 @@ export async function render(root, ctx) {
         ? `<a href="#demo/${currentTheme().id}">${t("Демо", "Preview", "预览")} · ${theme} ${icon("play")}</a> <a class="kit-live" href="https://lab.beamwrt.cc/?lang=${lang}&amp;theme=${currentTheme().id}&amp;start=1" rel="noopener noreferrer" target="_blank">${t("Запустить Beam WRT в браузере","Run Beam WRT in browser","在浏览器中启动 Beam WRT")} ↗</a>`
         : "") +
       (r.conflicts.length
-        ? `<p>${t("Конфликт зависимостей или ABI", "Dependency or ABI conflict", "依赖或 ABI 冲突")} · ${esc(r.conflicts.join(", "))}</p>`
+        ? `<p role="alert"><strong>${t("Конфликт зависимостей или ABI", "Dependency or ABI conflict", "依赖或 ABI 冲突")}</strong><br>${esc(conflictText(r.conflicts, t))}</p>`
         : "") +
       (r.unavailable.length
         ? `<p>${t("Уберите недоступные пакеты", "Remove unavailable packages", "请移除不可用软件包")} · ${esc(r.unavailable.join(", "))}</p>`

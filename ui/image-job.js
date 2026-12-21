@@ -26,6 +26,11 @@ export function imageJob(root, { t, device, signal }) {
     stage = $("[data-build-stage]");
   const start = t("Собрать прошивку", "Build firmware", "构建固件");
   const messages = {
+    conflict: t(
+      "roamd несовместим с usteer и DAWN, проверьте выбранные сервисы и их пакеты LuCI",
+      "roamd conflicts with usteer and DAWN. Check the selected services and their LuCI packages.",
+      "roamd 与 usteer 和 DAWN 不兼容，请检查所选服务及其 LuCI 软件包。",
+    ),
     queued: t("Заявка в очереди", "Build queued", "正在排队"),
     building: t(
       "Собираем и проверяем образ",
@@ -106,6 +111,10 @@ export function imageJob(root, { t, device, signal }) {
       return;
     }
     if (!r.file) {
+      if (r.conflicts.length) {
+        result.textContent = t("Устраните конфликт в списке пакетов", "Resolve the package conflict", "请解决软件包清单中的冲突");
+        return;
+      }
       result.textContent = t(
         "Выберите доступные пакеты",
         "Select available packages",
@@ -349,7 +358,7 @@ export function imageJob(root, { t, device, signal }) {
           return;
         }
         result.textContent = messages[e.message] || messages.offline;
-        btn.disabled = false;
+        btn.disabled = e.message === "conflict";
         bar.hidden = true;
         btn.hidden = false;
         btn.textContent = id

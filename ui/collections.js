@@ -44,6 +44,8 @@ export function collections(t) {
     ],
   ].map(([icon, title, names]) => ({ icon, title, names: names.split(" ") }));
 }
+// On-demand LuCI packages may not have APK metadata yet.
+const roamingApps = new Map([["luci-app-usteer", "usteer"], ["luci-app-dawn", "dawn"]]);
 export function plan(packages, index, abi, base = new Set()) {
   const visited = new Set(),
     pending = [...packages],
@@ -57,6 +59,7 @@ export function plan(packages, index, abi, base = new Set()) {
     visited.add(name);
     const p = index.get(name),
       a = p?.ready && p.apk;
+    if (roamingApps.has(name)) pending.push(roamingApps.get(name));
     if (!a || !Array.isArray(a.depends)) unknown.add(name);
     if (!a) continue;
     if (
@@ -85,11 +88,23 @@ export function plan(packages, index, abi, base = new Set()) {
       else unknown.add(dep);
     }
   }
-  for (const name of visited)
-    for (const dep of index.get(name)?.apk?.depends || []) {
-      if (dep.startsWith("!") && visited.has(dep.slice(1)))
-        conflicts.add(name + " " + dep);
+  const present = (name) => visited.has(name) || base.has(name);
+  for (const name of [...visited, ...base]) {
+    const deps = index.get(name)?.apk?.depends || [];
+    for (const dep of deps) {
+      if (!dep.startsWith("!")) continue;
+      // APK uses >=0 for an unconditional exclusion. Other bounds need
+      // the actual version, so do not strip arbitrary comparisons.
+      const other = dep.slice(1).replace(/>=0$/, "");
+      if (present(other) && (visited.has(name) || visited.has(other)))
+        conflicts.add(name + " !" + other);
     }
+  }
+  if (present("roamd")) {
+    for (const other of roamingApps.values())
+      if (present(other) && (visited.has("roamd") || visited.has(other)))
+        conflicts.add("roamd !" + other);
+  }
   return {
     installed,
     download,
@@ -98,6 +113,18 @@ export function plan(packages, index, abi, base = new Set()) {
     unknown: [...unknown],
     conflicts: [...conflicts],
   };
+}
+export function conflictText(conflicts, t) {
+  return conflicts.map((pair) => {
+    const match = /^roamd !(usteer|dawn)$/.exec(pair);
+    if (!match) return pair;
+    const service = match[1];
+    return t(
+      `Чтобы оставить ${service}, уберите roamd. Чтобы оставить roamd, уберите ${service} и luci-app-${service}`,
+      `Choose one roaming service, roamd or ${service}. To keep roamd, remove ${service} and luci-app-${service} from the list.`,
+      `roamd 和 ${service} 只能选择一个。若要保留 roamd，请从清单中移除 ${service} 和 luci-app-${service}。`,
+    );
+  }).join(" · ");
 }
 const max = 64;
 export function validate(names, index) {
@@ -232,7 +259,7 @@ export function planner(
             "软件包或 ABI 冲突",
           ) +
           "</strong> " +
-          info.conflicts.map(esc).join(", ") +
+          esc(conflictText(info.conflicts, t)) +
           "</p>"
         : "") +
       "<p>" +
