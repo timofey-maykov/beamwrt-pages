@@ -255,6 +255,15 @@
 .ad-installs strong {
   color: var(--blue);
 }
+.ad-translation {
+  display: grid;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ad-translation h3 { margin: 0; }
+.ad-translation strong { font-size: 28px; color: var(--blue); }
+.ad-translation .ad-cache { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; }
+.ad-translation progress,
 .ad-installs progress {
   width: 100%;
   accent-color: var(--blue);

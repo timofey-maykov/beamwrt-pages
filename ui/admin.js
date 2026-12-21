@@ -9,6 +9,27 @@ const esc = (v) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
+function translationCard(data,t,num) {
+  const title=t("Автоперевод","Automatic translation","自动翻译");
+  if (!data) return `<section class="fr-card"><h3>${title}</h3>${t("Статистика недоступна","Statistics unavailable","统计暂不可用")}</section>`;
+  const {limit,used,remaining,hits,fresh}=data;
+  const total=hits+fresh;
+  const pct=(part,whole)=>num(Math.round(part/whole*1000)/10)+"%";
+  const row=(label,value)=>`<div class="fr-line ad-between"><span>${label}</span><b>${value}</b></div>`;
+  return `<section class="fr-card ad-translation">
+    <h3>${title}</h3>
+    <small>${t("Сегодня · сброс в 00:00 UTC","Today · resets at 00:00 UTC","今日 · UTC 00:00 重置")}</small>
+    <div class="fr-line ad-between"><strong>${pct(used,limit)}</strong><span>${num(used)} / ${num(limit)} Neurons</span></div>
+    <progress value="${used}" max="${limit}" aria-label="${t("Использовано за сутки","Daily usage","今日已用")}"></progress>
+    ${row(t("Осталось","Remaining","剩余"),num(remaining)+" Neurons")}
+    <div class="ad-cache">
+      ${row(t("Из кеша сервера","Server cache hits","服务器缓存命中"),num(hits)+(total?" · "+pct(hits,total):""))}
+      ${row(t("Новых переводов","New translations","新翻译"),num(fresh))}
+    </div>
+    <small>${t("Расход по оценке Beam WRT, кеш не тратит лимит","Estimated by Beam WRT. Cache hits use no quota.","用量由 Beam WRT 估算，缓存命中不消耗额度。")}</small>
+  </section>`;
+}
+
 export async function render(root, ctx) {
   const { t, args, signal, lang } = ctx;
   const extra=labels(t);
@@ -127,7 +148,7 @@ export async function render(root, ctx) {
 <div class="ad-bars">${bars}</div><div class="fr-line ad-between"><small>${dayLabel(today - days + 1)}</small><small>UTC</small><small>${dayLabel(today)}</small></div>
 <small>${t("Считаем открытые публикации участников, включая прежние гостевые сообщения, просмотры не отслеживаем", "Visible member posts and earlier guest posts, no page tracking", "统计公开帖子，包括以前的访客帖子，不跟踪浏览量。")}</small></section>
 <section class="fr-card"><h3>${t("Последние сообщения", "Recent posts", "最新发帖")}</h3>${latest.map((e) => `<a class="ad-event" href="#admin/${e.kind}/${e.topic}"><small>${e.reply ? t("Ответ", "Reply", "回复") : pages[e.kind]} · ${new Date(e.created * 1000).toLocaleString(lang, { dateStyle: "short", timeStyle: "short" })}</small><b>${esc(e.title)} ↗</b></a>`).join("") || t("За этот период сообщений нет", "No posts in this period", "这段时间没有帖子")}</section></div>
-<div><section class="fr-card ad-installs"><h3>${t("Активные установки", "Active installations", "活跃安装")}</h3><strong>${num(counts.active)}</strong><small>${t("Добровольные отчёты за 30 дней, каждую установку учитываем один раз", "Voluntary reports over 30 days, each installation counted once.", "最近 30 天自愿上报，每次安装只计一次。")}</small>${breakdown(t("Версии", "Versions", "版本"), counts.versions)}${breakdown(t("Модели", "Models", "型号"), counts.models)}</section>
+<div>${translationCard(data.translation,t,num)}<section class="fr-card ad-installs"><h3>${t("Активные установки", "Active installations", "活跃安装")}</h3><strong>${num(counts.active)}</strong><small>${t("Добровольные отчёты за 30 дней, каждую установку учитываем один раз", "Voluntary reports over 30 days, each installation counted once.", "最近 30 天自愿上报，每次安装只计一次。")}</small>${breakdown(t("Версии", "Versions", "版本"), counts.versions)}${breakdown(t("Модели", "Models", "型号"), counts.models)}</section>
 <section class="fr-card"><h3>${t("Голоса за всё время", "All-time votes", "累计投票")}</h3><a class="fr-line ad-between" href="#admin/polls">${pages.polls}<b>${num(totals.votes)}</b></a><a class="fr-line ad-between" href="#admin/idea">${pages.idea}<b>${num(totals.stars)}</b></a><a href="#admin/polls" class="btn primary">${totals.activePolls ? t("К текущему опросу", "Active poll", "当前投票") : t("Управление опросами", "Manage polls", "管理投票")} →</a></section></div></div>`;
       const extraPanel=document.createElement("div");
       work.prepend(extraPanel);
