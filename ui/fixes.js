@@ -46,6 +46,15 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     root.textContent=t("Распространение временно приостановлено","Distribution temporarily paused","暂时停止分发");
     return;
   }
+  if(pkg==="luci-app-beam-remote"){
+    const manager=fixes.find(f=>f.pkg==="beam-fixes");
+    root.textContent=manager?.remoteUi ? t(
+      "Удалённое управление · LuCI. Обновление 1.0-r2 доступно только при установленном агенте и панели 1.0-r1. В разделе «Система → Beam WRT → Исправления» нажмите «Проверить сейчас». Обновление сохраняет разрешения и не включает доступ автоматически.",
+      "Remote access · LuCI. Version 1.0-r2 updates an existing 1.0-r1 panel and requires the agent. Select System → Beam WRT → Fixes → Check now. Permissions are preserved and access is not enabled automatically.",
+      "远程管理 · LuCI。仅在已安装代理和 1.0-r1 面板时提供 1.0-r2 更新。在系统 → Beam WRT → 修复中选择立即检查。更新保留权限，不会自动开启远程访问。"
+    ):t("Обновление панели сейчас недоступно","Panel update currently unavailable","面板更新暂不可用");
+    return;
+  }
   let previous, busy=false, activeGroup="all";
   const paint=(selected,personal,guide=false,routers=[])=>{
     const installed=personal?fixes.filter(f=>{
