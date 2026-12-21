@@ -51,6 +51,19 @@ function personalHome(link,t){
   if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+(allFixes[0]?.release||"")+" ↗";
 }
 export function showFixes(root,t,pkg,signal,icon=()=>"",release){
+  if(pkg==="beam-remote"){
+    const mgr=allFixes.find(f=>f.pkg==="beam-fixes" && f.release==="1.6.8");
+    if(!mgr || mgr.paused || (release && release!==mgr.release) || Number(mgr.version.split("-r")[1])<26){
+      root.textContent=t("Обновление службы сейчас недоступно","Service update currently unavailable","服务更新暂不可用");
+      return;
+    }
+    root.textContent=t(
+      "Служба удалённого управления 1.0-r2 исправляет обрыв LuCI при выключенном SSH. В локальной LuCI откройте «Система → Beam WRT → Исправления», обновите установщик до r26 или новее и нажмите «Проверить сейчас». Установите обновление службы, если оно появилось. Сеансы прервутся, подключитесь заново. Настройки и разрешения сохранятся.",
+      "Remote access service 1.0-r2 fixes LuCI disconnects when SSH is off. In local LuCI, open System → Beam WRT → Fixes, update the manager to r26 or later and select Check now. Install the service update if offered. Reconnect after the service restarts. Settings and permissions are preserved.",
+      "远程管理服务 1.0-r2 修复了关闭 SSH 时 LuCI 断开的问题。在本地 LuCI 的系统 → Beam WRT → 修复中将修复管理器更新到 r26 或更高版本，然后点击立即检查。如果出现服务更新，请安装。服务重启后请重新连接，设置和权限会保留。"
+    );
+    return;
+  }
   if(release&&!fixes.some(f=>f.release===release && (f.pkg===pkg || pkg==="roamd"&&f.roamd || pkg==="luci-app-beam-remote"&&f.remoteUi))){
     root.textContent=t("Для этой версии исправление недоступно","Fix unavailable for this version","此版本不适用");return;
   }

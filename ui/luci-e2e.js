@@ -3,19 +3,18 @@ import {luciPinDialog,rememberPin} from "./fingerprints.js";
 const API = "https://api.beamwrt.cc/site/remote";
 const VIEW = "https://beamwrt-luci-view.pages.dev";
 
-async function apiCall(action, data) {
+async function apiCall(action, data, signal) {
   const r = await fetch(API, {
     method: "POST", credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, ...data }),
-    signal: AbortSignal.timeout(90000),
+    signal: signal || AbortSignal.timeout(90000),
   });
   let json = {}; try { json = await r.json(); } catch {}
   return { ...json, status: r.status };
 }
 const enc = (u8) => { let s = ""; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
 const dec = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let wasmReady;
 function loadWasm() {
@@ -72,7 +71,7 @@ async function prepareView(overlay) {
   }
 }
 
-function showLuciNotice(t, message, identityFailure) {
+function showLuciNotice(t, message, identityFailure, diagnostic) {
   const dialog = document.createElement("dialog");
   dialog.className = "brm-luci-notice";
   const heading = document.createElement("h2");
@@ -95,6 +94,12 @@ function showLuciNotice(t, message, identityFailure) {
       "In local LuCI, open System → Remote access. Check the LuCI certificate fingerprint. SSH has a separate fingerprint.",
       "在本地 LuCI 中打开系统 → 远程管理，核对 LuCI 证书指纹。SSH 使用不同的指纹。");
     dialog.append(hint);
+  }
+  if (diagnostic) {
+    const detail = document.createElement("p");
+    detail.className = "brm-luci-check";
+    detail.textContent = diagnostic;
+    dialog.append(detail);
   }
   const close = document.createElement("button");
   close.className = "btn";
@@ -119,27 +124,33 @@ async function connectLuci(t,d,choice){
   const overlay = document.createElement("div");
   overlay.className = "brm-console";
   overlay.style.display = "none";
-  let bc, r;
+  let bc, r, opening = false;
   try {
     bc = await prepareView(overlay);
     await loadWasm();
     if (typeof globalThis.beamLuCI !== "function") throw Error();
+    opening = true;
     r = await apiCall("open", { id: d.id, kind: "luci" });
     if (r.confirm === "required") {
       const {confirmOwner} = await import("./owner-confirm.js");
       r = await confirmOwner(t,r,apiCall);
       if (!r) return null;
     }
-    if (!r.sid || r.status !== 200) {
-      alert(t("Не удалось открыть сеанс: ", "Could not open the session: ", "无法打开会话：") + (r.error || r.status));
+    if (!r.sid || !r.ticket || r.status !== 200) {
+      const denied = r.error === "permission" || r.error === "disabled";
+      const message = denied
+        ? t("Проверьте разрешение на LuCI в разделе Удалённое управление на роутере.", "Check LuCI permissions in Remote access on your router.", "请在路由器的远程管理中检查 LuCI 权限。")
+        : t("Не удалось открыть LuCI. Проверьте, доступен ли роутер в профиле.", "Could not open LuCI. Check the router status in your profile.", "无法打开 LuCI，请检查个人资料中的路由器状态。");
+      showLuciNotice(t, message, false, "luci-open · HTTP " + r.status);
       return;
     }
   } catch {
     r = null;
-    alert(unavailable);
+    if (opening) showLuciNotice(t, t("Не удалось связаться с сервером. Проверьте подключение к интернету.", "Could not reach the server. Check your internet connection.", "无法连接服务器，请检查网络连接。"), false, "luci-open");
+    else alert(unavailable);
     return;
   } finally {
-    if (!r?.sid || r.status !== 200) {
+    if (!r?.sid || !r.ticket || r.status !== 200) {
       bc?.close();
       overlay.remove();
     }
@@ -169,27 +180,67 @@ async function connectLuci(t,d,choice){
   const pending = new Map();
   let reqId = 0, chain = Promise.resolve();
 
-  const end = (msg, identityFailure = false) => {
+  const requests = new AbortController();
+  const started = performance.now();
+  let phase = "tls", received = false;
+  const end = (msg, reason) => {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
+    requests.abort();
     overlay.remove();
     try { cfg?.stop?.(); } catch {}
-    apiCall("close", { sid }).catch(() => {});
+    apiCall("close", { sid, reason }).catch(() => {});
     jar.clear();
     for (const resolve of pending.values()) resolve(null);
     pending.clear();
     bc.close();
     frame?.remove();
-    if (msg || identityFailure) showLuciNotice(t, msg, identityFailure);
+    if (reason) {
+      const elapsed = Math.round((performance.now() - started) / 1000);
+      const stage = phase === "tls" ? t("Проверка устройства","Device verification","设备验证")
+        : phase === "load" ? t("Загрузка LuCI","Loading LuCI","加载 LuCI") : t("Работа в LuCI","LuCI session","LuCI 会话");
+      showLuciNotice(t, msg, reason === "luci-pin", stage + " · " + elapsed + t(" с"," s"," 秒") + " · " + reason);
+    }
   };
+  const noResponse = t(
+    "Роутер не ответил при проверке LuCI. В локальной LuCI откройте Система → Beam WRT → Исправления и проверьте обновления beam-remote. Включать SSH не нужно.",
+    "No reply from LuCI. In local LuCI, check System → Beam WRT → Fixes for beam-remote updates. SSH can stay disabled.",
+    "LuCI 未响应。请在本地 LuCI 的系统 → Beam WRT → 修复中检查 beam-remote 更新。无需启用 SSH。");
+  const transportError = (action, code) => {
+    if (code === 429) return end(t("Слишком много запросов. Подождите и подключитесь снова.", "Too many requests. Wait and reconnect.", "请求过多，请稍后重试。"), "luci-limit");
+    if ([401,403,404,409,410].includes(code)) return end(t("Сеанс недоступен. Проверьте доступ в профиле и на роутере.", "Session unavailable. Check access in your profile and on the router.", "会话不可用，请检查个人资料和路由器的访问设置。"), "luci-unavailable");
+    if (action === "send") return end(t("Не удалось отправить данные LuCI. Проверьте соединение и подключитесь снова.", "Could not send LuCI data. Check your connection and reconnect.", "无法发送 LuCI 数据，请检查网络并重新连接。"), "luci-send");
+    end(t("Не удалось получить данные LuCI. Проверьте соединение и подключитесь снова.", "Could not receive LuCI data. Check your connection and reconnect.", "无法接收 LuCI 数据，请检查网络并重新连接。"), "luci-poll");
+  };
+  const sessionEnded = reason => {
+    if (reason === "permission-denied" || reason === "luci-disabled")
+      return end(t("Доступ к LuCI отключён. Проверьте разрешение в разделе Удалённое управление.", "LuCI access is disabled. Check Remote access settings.", "LuCI 访问已禁用，请检查远程管理设置。"), reason);
+    if (reason === "connect-error")
+      return end(t("На роутере не отвечает служба LuCI. Проверьте её в локальной сети.", "The router's LuCI service did not respond. Check it locally.", "路由器的 LuCI 服务未响应，请在本地检查。"), reason);
+    if (reason === "relay-failed")
+      return end(t("Роутер не смог передать данные LuCI.", "The router could not relay LuCI data.", "路由器无法转发 LuCI 数据。"), reason);
+    if (["timeout","idle-timeout","max-session"].includes(reason))
+      return end(t("Время сеанса истекло. Подключитесь снова.", "Session timed out. Reconnect.", "会话已超时，请重新连接。"), reason);
+    if (reason === "revoked" || reason === "user" || reason === "server-restart")
+      return end(t("Сеанс завершён.", "Session ended.", "会话已结束。"), reason);
+    // r1 reports only "closed" when no TLS bytes reached uhttpd.
+    if (reason === "luci-no-response" || phase === "tls" && !received)
+      return end(noResponse, "luci-no-response");
+    end(t("Соединение с LuCI прервано. Подключитесь снова.", "LuCI connection lost. Reconnect.", "LuCI 连接已断开，请重新连接。"), "luci-link");
+  };
+  const stream = (action, data) => apiCall(action, {sid, ticket, ...data},
+    AbortSignal.any([requests.signal, AbortSignal.timeout(action === "send" ? 30000 : 90000)]));
+  const tlsError = () => end(t("Не удалось установить защищённое соединение с LuCI.", "Could not establish a secure LuCI connection.", "无法建立安全的 LuCI 连接。"), "luci-tls");
+  timer = setTimeout(() => received ? tlsError() : end(noResponse, "luci-no-response"), 40000);
   close.onclick = () => end();
 
   bc.onmessage = async (ev) => {
     const m = ev.data;
     if (!m || closed) return;
-    if (m.type === "failed") return end(failed);
-    if (m.type === "loaded") {
+    if (m.type === "failed") return end(failed, "luci-load");
+    if (m.type === "loaded" && phase === "load") {
+      phase = "active";
       clearTimeout(timer);
       frame.style.visibility = "visible";
       status.textContent = t("Защищённое соединение", "Protected connection", "受保护的连接");
@@ -237,36 +288,47 @@ async function connectLuci(t,d,choice){
     state(s) {
       if (closed) return;
       if (s === "ready") {
+        clearTimeout(timer);
+        phase = "load";
         if(choice.remember&&!rememberPin(d.id,pin2)){
           alert(t("Не удалось запомнить отпечаток на устройстве.","Could not remember this fingerprint on the device.","无法在设备上保存指纹。"));
         }
         status.textContent = t("Загрузка LuCI…", "Loading LuCI…", "正在加载 LuCI…");
-        timer = setTimeout(() => end(failed), 65000);
+        timer = setTimeout(() => end(failed, "luci-load"), 65000);
         bc.postMessage({type:"start"});
       } else if (s === "pin") {
-        end(null, true);
+        end(null, "luci-pin");
       } else {
-        end(t("Связь прервана.", "Connection lost.", "连接已中断。"));
+        if (phase === "tls") tlsError();
+        else sessionEnded();
       }
     },
     response(id, st, headers, body) { onResponse(id, st, headers, body); },
     packet(u8) {
       const data = enc(u8 instanceof Uint8Array ? u8 : new Uint8Array(u8));
-      chain = chain.then(async () => { if (!closed) await apiCall("send", { sid, ticket, data }); }).catch(() => {});
+      // TLS frames are ordered. Never replay a frame after ambiguous delivery.
+      chain = chain.then(async () => {
+        if (closed) return;
+        const sent = await stream("send", {data});
+        if (sent.status !== 200 || sent.ok !== true) transportError("send", sent.status);
+      }).catch(() => transportError("send"));
     },
   };
-  try { globalThis.beamLuCI(cfg); } catch { end(unavailable); return; }
+  try { globalThis.beamLuCI(cfg); } catch { end(unavailable, "luci-unavailable"); return; }
 
   (async () => {
     while (!closed) {
-      const p = await apiCall("poll", { sid, ticket }).catch(() => null);
+      const p = await stream("poll");
       if (closed) break;
-      if (!p) { await wait(1500); continue; }
-      if (p.status === 403 || p.status === 404 || p.status === 410) { end(t("Сеанс закрыт или недоступен.", "Session closed or unavailable.", "会话已关闭或不可用。")); break; }
-      if (p.closed) { end(t("Сеанс завершён.", "Session ended.", "会话已结束。")); break; }
-      for (const f of p.frames || []) if (cfg.feed) cfg.feed(dec(f));
+      if (p.status !== 200 || !Array.isArray(p.frames)) return transportError("poll", p.status);
+      if (p.closed) return sessionEnded(p.reason);
+      for (const frame of p.frames) {
+        if (closed) break;
+        received = true;
+        cfg.feed(dec(frame));
+      }
     }
-  })();
+  })().catch(() => transportError("poll"));
 }
 
 export async function manageLuciPin(t,d){
