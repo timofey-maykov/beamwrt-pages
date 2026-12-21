@@ -56,6 +56,11 @@ function ranked(rows, q) {
   }
   return [...scores.keys()].sort((a, b) => scores.get(b) - scores.get(a));
 }
+export async function releaseDocs(device,lang,version){
+  const current=await load(device,lang);
+  const versions=current[0].versions;
+  return {versions,rows:versions.includes(version)?await load(device,lang,version):[]};
+}
 export async function searchDocs(device, lang, q) {
   return ranked(await load(device, lang), q);
 }

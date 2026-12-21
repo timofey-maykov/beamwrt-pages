@@ -108,7 +108,8 @@ export function trackInbox(signal, t) {
   check();
   document.addEventListener("visibilitychange", check, { signal });
 }
-export function openInbox(t, peer = "", initialThread = "") {
+export const helpTickets=signal=>api("list",{ticketsOnly:true},signal);
+export function openInbox(t, peer = "", initialThread = "", help=null) {
   dismissNotice();
   if (document.querySelector("#beam-inbox")) return;
   const dialog = element("dialog", ""),
@@ -628,6 +629,7 @@ export function openInbox(t, peer = "", initialThread = "") {
         if (form.isConnected) {
           await done(result.id);
           await refresh();
+          window.dispatchEvent(new Event("beam-ticket-change"));
         }
       } catch (e) {
         problem(e);
@@ -672,11 +674,20 @@ export function openInbox(t, peer = "", initialThread = "") {
           ),
         ),
       );
+    const context=ticket&&help?.newTicket?help:null;
+    const share=document.createElement("input");
+    share.type="checkbox";
+    if(context?.router&&!guest){
+      const label=element("label","ib-row");
+      label.append(share,document.createTextNode(t("Связать с роутером","Link router","关联路由器")+" · "+context.name));
+      pane.append(label);
+    }
+    if(context?.body)drafts.set(kind+who,context.body);
     const form = composer(
       pane,
       kind + who,
       () =>
-        ticket ? { kind, subject: field.value } : { kind, peer: field.value },
+        ticket ? { kind, subject: field.value, ...(share.checked?{router:context.router}:{}) } : { kind, peer: field.value },
       (id) => read(id),
     );
     form.prepend(field);
@@ -719,7 +730,7 @@ export function openInbox(t, peer = "", initialThread = "") {
       });
       if (turn !== generation || version !== seq || signal.aborted) return;
       let log = pane.querySelector(".ib-log");
-      const lock = String(!!r.closed || r.blocked) + "/" + r.checked;
+      const lock = String(!!r.closed || r.blocked) + "/" + r.checked+JSON.stringify([r.target,r.router]);
       let redraw = !log || log.dataset.lock !== lock;
       if (redraw) {
         const top = element("div", "ib-row");
@@ -754,6 +765,12 @@ export function openInbox(t, peer = "", initialThread = "") {
           summary = element("summary", "", "•••");
         summary.setAttribute("aria-label", t("Действия", "Actions", "操作"));
         options.append(summary, action);
+        if(ticket&&r.router)identity.append(element("small","",r.router.model+" · "+r.router.version));
+        if(ticket&&admin)options.append(button(t("Исправление и GitHub","Fix & GitHub","修复和 GitHub"),async()=>{
+          options.open=false;
+          const {manageTicket}=await import("./help-owner.js");
+          manageTicket({t,r,request,update:()=>read(id)});
+        }));
         options.addEventListener("focusout", (e) => {
           if (!options.contains(e.relatedTarget)) options.open = false;
         });
@@ -1101,7 +1118,8 @@ export function openInbox(t, peer = "", initialThread = "") {
       ]) {
         const b = button(name, () => {
           selector.value = value;
-          selector.onchange();
+          if(help)selector.value="ticket";
+      selector.onchange();
         });
         b.value = value;
         filters.append(b);
@@ -1113,12 +1131,14 @@ export function openInbox(t, peer = "", initialThread = "") {
         selector.title = selector.selectedOptions[0].textContent;
         sync();
       };
+      if(help)selector.value="ticket";
       selector.onchange();
       const tools = element("div", "ib-row ib-filter-row");
       tools.append(search, selector);
       side.append(actions, tools, filters, element("div", "ib-list"));
       back();
-      if (initialThread) await read(initialThread);
+      if (help?.newTicket && !admin) {compose("ticket",help.title);help=null}
+      else if (initialThread) await read(initialThread);
       else if (peer && !guest && peer !== me) {
         const conversation = rows.find(
           (r) => r.kind === "dm" && r.peer === peer,

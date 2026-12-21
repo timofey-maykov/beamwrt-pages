@@ -832,6 +832,7 @@ export async function community(
           else {
             compose.innerHTML = editor();
             mount(compose.querySelector("form"));
+            if(talk)import("./help-topics.js").then(m=>{const form=compose.querySelector("form");if(form)m.duplicates(form,t,signal)});
             talk?.devices(compose.querySelector("form"),handle,admin,filter?.elements.category.value);
           }
         }
@@ -1328,6 +1329,23 @@ export async function community(
   }
   if (!profile && !manage && !key && !poll && !offset) restoreRecent();
   if (!profile) await execute();
+  if(talk && args[1]==="ask" && !signal.aborted){
+    const question={wifi:"Wi-Fi / MLO",store:"APK",boot:"LuCI",usb:"USB / extroot",space:"RAM",crash:"Reboot"};
+    if(handle&&!$('[data-act="new"]').hidden){
+      $('[data-act="new"]').click();
+      const form=compose.querySelector('form');
+      if(form){
+        form.elements.category.value=args[2]==="wifi"?"wifi":"help";
+        if(Object.hasOwn(question,args[2]))form.elements.title.value=question[args[2]]+" · ";
+        form.prepend(Object.assign(document.createElement("p"),{textContent:t("Публичный вопрос. Личная диагностика и журналы не добавлены.","Public topic. Private diagnostics and logs are not attached.","公开话题。未附加私人诊断或日志。")}));
+        form.scrollIntoView({block:"center"});
+      }
+    }else if(!handle){
+      const note=document.createElement("p");
+      note.innerHTML=t("Для публичного вопроса войдите в профиль.","Sign in to post publicly.","请登录后发帖。")+' <a class="btn" href="#help">'+t("Помощь без входа","Guest help","访客帮助")+'</a>';
+      root.prepend(note);
+    }
+  }
   if(!profile&&!manage&&!poll&&!signal.aborted){
     liveUpdates(signal,async()=>{
       const idle=()=>!busy&&!compose.firstChild&&!signal.aborted&&!list.querySelector('[aria-busy=true]')&&!root.querySelector('[data-act=watch]:disabled')&&!document.querySelector("dialog[open]");

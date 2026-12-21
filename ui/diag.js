@@ -82,7 +82,8 @@ export function report(id, answer, finding) {
     "Actual behavior:",
   ].join("\n");
 }
-export function render(root, { t, link, icon, args, device }) {
+export async function render(root, ctx) {
+  const {t}=ctx;
   const topics = {
     boot: [
       "router",
@@ -283,137 +284,6 @@ export function render(root, { t, link, icon, args, device }) {
       "临时错误。检查网络和软件源状态。",
     ),
   };
-  const id = args[0],
-    base = document.createElement("div");
-  base.className = "diag";
-  root.replaceChildren(base);
-  if (!Object.hasOwn(topics, id)) {
-    base.innerHTML =
-      '<div class="cards">' +
-      Object.entries(topics)
-        .map(
-          ([key, [ico, title, , q]]) =>
-            '<a class="tile" href="' +
-            link("help/" + key) +
-            '"><span class="ico">' +
-            icon(ico) +
-            "</span><h3>" +
-            title +
-            "</h3><p>" +
-            q +
-            "</p></a>",
-        )
-        .join("") +
-      "</div>";
-    return;
-  }
-  const [, title, doc, q, yes, no] = topics[id];
-  base.innerHTML =
-    '<a href="' +
-    link("help") +
-    '">← ' +
-    t("Все проблемы", "All topics", "所有问题") +
-    '</a><h2 class="subhead">' +
-    title +
-    '</h2><div class="panel"><h3>' +
-    q +
-    '</h3><div class="flow">' +
-    [
-      t("Да", "Yes", "是"),
-      t("Нет", "No", "否"),
-      t("Не знаю", "Not sure", "不确定"),
-    ]
-      .map(
-        (v, i) =>
-          '<button class="btn" data-answer="' +
-          i +
-          '" aria-pressed="false">' +
-          v +
-          "</button>",
-      )
-      .join("") +
-    '</div><div class="advice" role="status"></div><div class="detail" hidden><p>' +
-    t(
-      "Выполните команду по SSH, сайт к роутеру не подключается",
-      "Run this command yourself over SSH. The site does not connect to your router.",
-      "请自行通过 SSH 执行此命令，网站不会连接路由器。",
-    ) +
-    "</p><pre></pre><label>" +
-    t(
-      "Результат команды, необязательно",
-      "Command output, optional",
-      "命令结果，可选",
-    ) +
-    '<textarea rows="3" autocomplete="off" spellcheck="false"></textarea></label><small>' +
-    t(
-      "До 4096 символов, текст остаётся в браузере и в отчёт не попадает",
-      "Up to 4096 characters. Input stays in your browser and is excluded from the report.",
-      "最多 4096 字符。内容仅在浏览器中处理，不写入报告。",
-    ) +
-    '</small><p role="status" class="verdict"></p></div><a href="' +
-    link("docs/" + doc) +
-    '">' +
-    t("Открыть инструкцию", "Read the guide", "阅读说明") +
-    '</a><div class="detail" hidden><details><summary>' +
-    t(
-      "Подготовить обращение на GitHub",
-      "Prepare a GitHub issue",
-      "准备 GitHub 问题模板",
-    ) +
-    "</summary><p>" +
-    t(
-      "Проверьте текст, добавьте модель и версию, без вас ничего не отправится",
-      "Review the template and add your model and version manually. Nothing is sent automatically.",
-      "检查模板并手动填写型号和版本。不会自动提交。",
-    ) +
-    '</p><pre></pre><div class="flow"><button class="btn">' +
-    t("Копировать шаблон", "Copy template", "复制模板") +
-    '</button><a href="https://github.com/' +
-    device.repo +
-    '/issues/new" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></details></div></div>';
-  const $ = (s) => base.querySelector(s);
-  $("pre").textContent = commands[id];
-  let answer;
-  function refresh() {
-    const finding = classify(id, $("textarea").value);
-    $(".verdict").textContent = results[finding];
-    $("details pre").textContent = report(id, answer, finding);
-  }
-  $("textarea").oninput = refresh;
-  const buttons = base.querySelectorAll("[data-answer]");
-  buttons.forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        answer = ["yes", "no", "unsure"][i];
-        buttons.forEach((el) =>
-          el.setAttribute("aria-pressed", String(el === b)),
-        );
-        $(".advice").textContent =
-          i === 0
-            ? yes
-            : i === 1
-              ? no
-              : t(
-                  "Сначала сверьтесь с инструкцией.",
-                  "Start with the guide.",
-                  "请先查阅说明。",
-                ) +
-                " " +
-                no;
-        base.querySelectorAll(".detail").forEach((el) => (el.hidden = false));
-        refresh();
-      }),
-  );
-  $("details button").onclick = async (e) => {
-    const b = e.currentTarget,
-      txt = b.textContent;
-    try {
-      await navigator.clipboard.writeText($("details pre").textContent);
-      b.textContent = t("Скопировано", "Copied", "已复制");
-    } catch {
-      getSelection().selectAllChildren($("details pre"));
-      b.textContent = t("Выделено", "Selected", "已选中");
-    }
-    setTimeout(() => (b.textContent = txt), 1600);
-  };
+  const {center}=await import("./help-center.js");
+  if(!ctx.signal.aborted)return center(root,ctx,{topics,results,commands,classify});
 }

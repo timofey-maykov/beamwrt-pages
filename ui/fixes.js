@@ -42,15 +42,32 @@ export function homeFixes(shadow,t){
   const a=document.createElement("a");
   a.href="#fixes";
   a.className="home-fixes";
-  a.textContent=t("Каталог исправлений","Fix catalog","修复目录")+" · "+allFixes[0].release+" ↗";
+  a.textContent=t("Каталог исправлений","Fix catalog","修复目录")+" · "+(allFixes[0]?.release||"")+" ↗";
   shadow.querySelector(".pitch").append(a);
   const account=document.querySelector("#account");
   if(account?.dataset.fixCheck)personalHome(a,t);
 }
 function personalHome(link,t){
-  if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+allFixes[0].release+" ↗";
+  if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+(allFixes[0]?.release||"")+" ↗";
 }
-export function showFixes(root,t,pkg,signal,icon=()=>""){
+export function showFixes(root,t,pkg,signal,icon=()=>"",release){
+  if(release&&!fixes.some(f=>f.release===release && (f.pkg===pkg || pkg==="roamd"&&f.roamd || pkg==="luci-app-beam-remote"&&f.remoteUi))){
+    root.textContent=t("Для этой версии исправление недоступно","Fix unavailable for this version","此版本不适用");return;
+  }
+  if(!allFixes.length){root.textContent=t("Не удалось загрузить каталог. Обновите страницу.","Catalog unavailable. Reload this page.","目录暂不可用，请刷新页面。");return;}
+  if(pkg?.startsWith("@")){
+    const requested=pkg.slice(1);
+    const selected=fixes.filter(f=>f.release===requested);
+    if(!selected.length){root.textContent=t("Для этой версии исправлений нет","No fixes for this version","此版本暂无修复");return}
+    const heading=document.createElement("h2");
+    heading.textContent="Beam WRT "+requested;
+    root.replaceChildren(heading);
+    for(const f of selected){
+      const a=document.createElement("a");a.className="hc-row";a.href="#fixes/"+f.pkg+"/"+requested;
+      a.textContent=t(...f.title)+" · "+f.version;root.append(a)
+    }
+    return;
+  }
   if(!fixes.length||allFixes.some(f=>f.pkg===pkg&&f.paused)){
     root.textContent=t("Распространение временно приостановлено","Distribution temporarily paused","暂时停止分发");
     return;
@@ -73,7 +90,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     const state=installed.map(f=>f.pkg).join(",")+":"+guide+":"+personal+":"+selected.map(f=>f.pkg).join(",");
     if(previous===state || signal.aborted)return;
     previous=state;
-    const other=personal?fixes.filter(f=>!selected.includes(f)&&!installed.includes(f)):[];
+    const other=personal?fixes.filter(f=>routers.some(r=>f.release===r.version&&r.model===f.model)&&!selected.includes(f)&&!installed.includes(f)):[];
     const symbols={roamd:"wifi","beam-fixes":"download","kmod-ath12k":"cpu","be7000-mlo-fix":"network","be7000-addons-fix":"boxes","luci-app-beam-bdf":"wifi"};
     const sentences=text=>text.split(/(?<=[.!?])\s+|(?<=。)/u);
     function card(f){
@@ -108,7 +125,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
     const tabs=[["all",t("Все","All","全部"),fixes],...groups];
     if(!groups.some(([id])=>id===activeGroup)||groups.length<2)activeGroup="all";
     root.innerHTML=`<section class="fx">
-      <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${allFixes[0].release}</span></div>
+      <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${(allFixes[0]?.release||"")}</span></div>
       ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все исправления для установки через LuCI установлены","All LuCI fixes are installed.","已安装所有可通过 LuCI 安装的修复。")}</p>`:
       `<p class="fx-path">${t('Установка в LuCI','Install in LuCI','在 LuCI 中安装')} <b>${t('Система → Beam WRT → Исправления','System → Beam WRT → Fixes','系统 → Beam WRT → 修复')}</b></p>`}
       ${personal&&groups.length>1?`<div class="flow fx-filters">${tabs.map(([id,label,rows])=>`<button class="btn" type="button" data-group="${id}" aria-pressed="${id===activeGroup}">${id==="available"?t("Доступно","Available","可用"):label} · ${rows.length}</button>`).join("")}</div>`:""}
@@ -135,17 +152,20 @@ export function showFixes(root,t,pkg,signal,icon=()=>""){
       if(res.status===401)return paint(fixes,false,true);
       if(!res.ok)throw Error();
       const {devices}=await res.json();
-      const linked=devices.filter(r=>fixes.some(f=>r.model===f.model&&r.version===f.release));
+      const linked=devices.filter(r=>fixes.some(f=>r.model===f.model));
       if(!linked.length)return paint(fixes,false,true);
       const target=linked.find(r=>r.id===pkg);
       const routers=target?[target]:linked;
+      if(!routers.some(r=>fixes.some(f=>f.release===r.version&&r.model===f.model))){
+        previous=undefined;root.textContent=t("Для этих версий нет подтверждённых исправлений","No verified fixes for these versions","这些版本没有已验证的修复")+" · "+[...new Set(routers.map(r=>r.version))].join(", ");return;
+      }
       paint(personalFixes.filter(f=>routers.some(r=>applicable(r).includes(f))),true,routers.some(r=>recoveryHint(r)),routers);
     }catch{
       if(!previous&&!signal.aborted)root.textContent=t("Не удалось проверить установленные исправления. Повторим запрос через минуту.","Could not check installed fixes. Retrying in a minute.","无法检查已安装的修复，一分钟后重试。");
     }finally{busy=false}
   }
   if(fixes.some(f=>f.pkg===pkg)){
-    paint(fixes.filter(f=>f.pkg===pkg),false,["beam-fixes","be7000-addons-fix"].includes(pkg));
+    paint(fixes.filter(f=>f.pkg===pkg&&(!release||f.release===release)),false,["beam-fixes","be7000-addons-fix"].includes(pkg));
     return;
   }
   const timer=setInterval(()=>{if(!document.hidden)refresh()},60000);
