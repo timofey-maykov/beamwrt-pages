@@ -159,6 +159,7 @@
 .installer-description {overflow-wrap:anywhere; min-width:0}
 .installer-description p {white-space:pre-line}
 .installer-description img {display:block;width:100%;height:auto;border-radius:12px;margin:1rem 0}
+.installer-description a {display:inline;color:var(--blue);text-decoration:underline;text-underline-offset:3px;font-weight:600;overflow-wrap:anywhere}
 .ins-editor {display:grid;gap:1rem;min-width:0;grid-template-columns:minmax(0,1fr)}
 .ins-editor .fr-card {display:grid;gap:1rem;min-width:0;grid-template-columns:minmax(0,1fr)}
 .ins-editor :is(input,textarea) {max-width:100%;box-sizing:border-box}

@@ -36,7 +36,21 @@ export function display(root,data,lang,t) {
     return el;
   };
   add("h3",title);
-  for(const part of body.split(/\n\s*\n/)) add("p",part);
+  for(const part of body.split(/\n\s*\n/)){
+    const p=document.createElement("p");
+    let last=0;
+    for(const m of part.matchAll(/https?:\/\/[^\s<>"']+/g)){
+      let url=m[0], tail="";
+      while(/[.,;:!?)]$/.test(url)){ tail=url.slice(-1)+tail; url=url.slice(0,-1); }
+      if(m.index>last) p.append(part.slice(last,m.index));
+      const a=document.createElement("a");
+      a.href=url; a.textContent=url; a.target="_blank"; a.rel="noopener noreferrer";
+      p.append(a, tail);
+      last=m.index+m[0].length;
+    }
+    if(last<part.length) p.append(part.slice(last));
+    root.append(p);
+  }
   for(const [index,src] of data.images.entries()){
     const img=add("img","");
     img.alt=t("Скриншот","Screenshot","截图")+" "+(index+1);
