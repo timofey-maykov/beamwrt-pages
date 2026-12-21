@@ -1710,3 +1710,11 @@ main.wrap:has(.desk), main:has(.desk) .wrap-inner,.console:has(.desk){width:100%
 .bb-history .activity-row:has([data-original-toggle]:not([hidden])) .ad-event{padding-bottom:4px}
 .bb-history .activity-row .translation-controls{flex-wrap:wrap;margin:0 0 8px;gap:4px 10px;font-size:13px}
 .bb-history .activity-row .translation-controls button{min-height:36px;padding-inline:6px}
+
+.guide-editor :is(select,textarea,input,form,label,.ins-fields) {min-width:0;max-width:100%;box-sizing:border-box}
+.guide-editor .fr-line {display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.guide-editor .fr-form label {display:grid;gap:.4rem;grid-template-columns:minmax(0,1fr)}
+.guide-editor .fr-form {display:grid;gap:.95rem;grid-template-columns:minmax(0,1fr)}
+.guide-editor textarea {resize:vertical;line-height:1.55}
+.guide-editor [hidden] {display:none}
+.guide-editor .rd-body img {max-width:100%;height:auto}

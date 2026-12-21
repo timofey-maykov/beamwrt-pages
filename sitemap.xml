@@ -9,6 +9,7 @@
   <url><loc>https://beamwrt.cc/docs/rc06/features/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/1-install/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/2-update/</loc></url>
+  <url><loc>https://beamwrt.cc/docs/rc06/fixes/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/qwrt-install/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/3-rollback-and-problems/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/mtd-backup/</loc></url>
@@ -39,6 +40,7 @@
   <url><loc>https://beamwrt.cc/en/docs/rc06/features/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/1-install/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/2-update/</loc></url>
+  <url><loc>https://beamwrt.cc/en/docs/rc06/fixes/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/3-rollback-and-problems/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/bootloader/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/store/</loc></url>
@@ -64,6 +66,7 @@
   <url><loc>https://beamwrt.cc/zh/docs/rc06/features/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/1-install/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/2-update/</loc></url>
+  <url><loc>https://beamwrt.cc/zh/docs/rc06/fixes/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/3-rollback-and-problems/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/bootloader/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/store/</loc></url>

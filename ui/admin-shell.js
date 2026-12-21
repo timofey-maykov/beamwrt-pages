@@ -310,6 +310,10 @@ async function overviewPanel(root, ctx, pages, days, overview) {
 }
 async function section(root, ctx, pages, tab) {
   const { args, device, lang, t, signal, link } = ctx;
+  if (tab === "docs" && args[1]==="editor") {
+    const {editGuides}=await import("./guide-editor.js");
+    return editGuides(root,ctx);
+  }
   if (tab === "installer") {
     const { editor } = await import("./installer-editor.js");
     return editor(root, ctx);
@@ -505,14 +509,14 @@ async function section(root, ctx, pages, tab) {
             x.summary,
             link("docs/" + x.slug),
             x.lang,
-            x.source,
+            x.slug,
           ]);
     const tools =
       tab === "docs"
         ? row(
-            t("Новая инструкция", "New guide", "新建指南"),
-            "GitHub",
-            repo + "/new/main/docs",
+            t("Редактировать инструкции", "Edit guides", "编辑文档"),
+            t("Добавить, изменить или удалить без пересборки сайта","Publish without rebuilding the site","无需重新部署即可发布"),
+            "#admin/docs/editor",
           )
         : row(
             t("Сборки пакетов", "Package builds", "软件包构建"),
@@ -527,11 +531,8 @@ async function section(root, ctx, pages, tab) {
           (rows
             .slice((page - 1) * 30, page * 30)
             .map((x) => {
-              const path = x[4]?.split("/docs/")[1];
-              const edit =
-                path && /^[a-z0-9_.-]+\.md$/i.test(path)
-                  ? `<a class="btn" href="${repo}/edit/main/docs/${path}">${t("Править в GitHub", "Edit on GitHub", "在 GitHub 编辑")} ↗</a>`
-                  : "";
+              const edit = tab==="docs" && x[4]
+                ? `<a class="btn" href="#admin/docs/editor/${encodeURIComponent(x[4])}">${t("Изменить","Edit","编辑")}</a>` : "";
               return edit
                 ? `<div class="desk-doc">${row(...x)}${edit}</div>`
                 : row(...x);

@@ -17,9 +17,10 @@ function load(device, lang, version = device.version) {
   if (!cache.has(key))
     cache.set(
       key,
-      fetch(new URL(key, import.meta.url))
+      fetch(new URL(key, import.meta.url),{cache:"no-store"})
         .then((r) => {
           if (!r.ok) throw Error(r.status);
+          setTimeout(()=>cache.delete(key),5000);
           return r.json();
         })
         .catch((e) => {
@@ -102,7 +103,7 @@ export async function render(root, { device, args, lang, t, link, icon }) {
  <article>${
    page
      ? `<h1>${esc(page.title)}</h1>
- <a class="rd-source" href="${page.source}">GitHub ↗ · ${page.lang.toUpperCase()}</a>
+ ${page.source ? `<a class="rd-source" href="${esc(page.source)}">GitHub ↗ · ${page.lang.toUpperCase()}</a>` : ""}
  ${page.lang===lang ? "" : '<p class="rd-note">'+esc(page.summary||"")+" "+t("Язык оригинала","Original language","原文语言")+" · "+page.lang.toUpperCase()+"</p>"}
  <div class="rd-body" lang="${page.lang}">${page.body}</div>`
      : slug
