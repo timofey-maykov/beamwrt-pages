@@ -1,7 +1,8 @@
 import {luciPinDialog,rememberPin} from "./fingerprints.js";
 // TLS and the cookie jar stay in the profile. LuCI renders on a dedicated origin.
 const API = "https://api.beamwrt.cc/site/remote";
-const VIEW = "https://beamwrt-luci-view.pages.dev";
+// Both origins must serve only luci-view/, never the profile or the API.
+const VIEW_ORIGINS = ["https://beamwrt-luci-view.pages.dev", "https://luci-view.beamwrt.cc"];
 
 async function apiCall(action, data, signal) {
   const r = await fetch(API, {
@@ -39,7 +40,19 @@ function flatten(h) {
 }
 
 async function prepareView(overlay) {
-  if (VIEW === location.origin || !navigator.serviceWorker) throw Error();
+  if (!navigator.serviceWorker) throw Error("luci-worker");
+  for (const origin of VIEW_ORIGINS) {
+    if (origin === location.origin) continue;
+    try {
+      return await mountView(overlay, origin, origin === VIEW_ORIGINS[0] ? 5000 : 15000);
+    } catch (err) {
+      if (origin === VIEW_ORIGINS.at(-1)) throw err;
+    }
+  }
+  throw Error("luci-view");
+}
+
+async function mountView(overlay, origin, timeout) {
   const frame = document.createElement("iframe");
   frame.title = "LuCI";
   frame.referrerPolicy = "no-referrer";
@@ -47,27 +60,32 @@ async function prepareView(overlay) {
   frame.sandbox = "allow-scripts allow-forms allow-same-origin";
   frame.style.cssText = "width:100%;height:100%;border:0;background:#101319";
   const {port1,port2} = new MessageChannel();
+  let timer;
   try {
     await new Promise((resolve,reject) => {
-      const timer = setTimeout(reject,15000);
+      timer = setTimeout(() => reject(Error("luci-view-timeout")), timeout);
       port1.onmessage = e => {
-        clearTimeout(timer);
         if (e.data?.type === "ready") resolve();
-        else reject();
+        else reject(Error("luci-view-worker"));
       };
       frame.onload = () => {
         frame.onload = null;
-        frame.contentWindow.postMessage("view-v1",VIEW,[port2]);
+        frame.contentWindow.postMessage("view-v1",origin,[port2]);
       };
-      frame.src = VIEW + "/";
+      frame.src = origin + "/";
       overlay.append(frame);
       document.body.append(overlay);
     });
     return port1;
-  } catch {
+  } catch (err) {
     port1.close();
+    port2.close();
+    frame.remove();
     overlay.remove();
-    throw Error();
+    throw err;
+  } finally {
+    frame.onload = null;
+    clearTimeout(timer);
   }
 }
 
@@ -144,10 +162,21 @@ async function connectLuci(t,d,choice){
       showLuciNotice(t, message, false, "luci-open · HTTP " + r.status);
       return;
     }
-  } catch {
+  } catch (err) {
     r = null;
     if (opening) showLuciNotice(t, t("Не удалось связаться с сервером. Проверьте подключение к интернету.", "Could not reach the server. Check your internet connection.", "无法连接服务器，请检查网络连接。"), false, "luci-open");
-    else alert(unavailable);
+    else if (bc) showLuciNotice(t, t("Не загрузился модуль защищённого соединения. Обновите страницу и попробуйте снова.",
+      "The secure connection module failed to load. Reload the page and retry.", "安全连接模块加载失败，请刷新页面后重试。"), false, "luci-wasm");
+    else {
+      const code = ["luci-worker","luci-view-worker","luci-view-timeout"].includes(err?.message) ? err.message : "luci-view";
+      const message = code.endsWith("worker")
+        ? t("Браузер не запустил Service Worker для LuCI. Проверьте разрешения сайта и настройки приватности.",
+            "The LuCI service worker did not start. Check site permissions and privacy settings.", "LuCI 的 Service Worker 无法启动，请检查网站权限和隐私设置。")
+        : t("Не удалось загрузить изолированное окно LuCI. Проверьте доступность адресов ниже. Сеанс на роутере не открывался.",
+            "The isolated LuCI window could not load. Check connectivity to the addresses below. No router session was opened.",
+            "无法加载隔离的 LuCI 窗口，请检查下列地址的连接。尚未创建路由器会话。");
+      showLuciNotice(t, message, false, code === "luci-worker" ? code : [code,...VIEW_ORIGINS.map(v=>new URL(v).hostname)].join(" · "));
+    }
     return;
   } finally {
     if (!r?.sid || !r.ticket || r.status !== 200) {
