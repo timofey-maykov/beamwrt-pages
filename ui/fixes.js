@@ -32,9 +32,20 @@ const personalFixes=manager?[...fixes,{
   summary:["Исправления RRM и диагностика задержек","RRM fixes and latency diagnostics","RRM 修复和延迟诊断"],
   text:["В LuCI откройте Система → Beam WRT → Исправления и обновите roamd.",
     "Update roamd in LuCI under System → Beam WRT → Fixes.","在 LuCI 系统 → Beam WRT → 修复中更新 roamd。"]
-}]:fixes;
+}]:[...fixes];
+const zmManager=fixes.find(f=>f.model==="xiaomi,be7000" && f.release==="1.6.8" &&
+  f.pkg==="beam-fixes" && /^1[.]6[.]8-r(2[89]|[3-9][0-9]|[1-9][0-9]{2,})$/.test(f.version));
+if(zmManager) personalFixes.push({
+  model:zmManager.model,release:zmManager.release,abi:zmManager.abi,
+  pkg:"zapret-manager-beam",version:"9.90.3.97-r11",title:Array(3).fill("Zapret Manager"),
+  summary:["Настройки Zapret2 и 21 стратегия Flowseal","Zapret2 settings and 21 Flowseal strategies","Zapret2 设置和 21 个 Flowseal 策略"],
+  text:["В LuCI откройте Система → Beam WRT → Исправления и обновите Zapret Manager. В веб-панели Zapret2 можно выбрать стратегию и вернуть предыдущие настройки.",
+    "Update Zapret Manager in System → Beam WRT → Fixes. The Zapret2 web panel lets you select a strategy and restore previous settings.",
+    "请在系统 → Beam WRT → 修复中更新 Zapret Manager。可在 Zapret2 网页中选择策略或恢复上一次设置。"]
+});
 export function applicable(router){
   return personalFixes.filter(f=>(f.pkg!=="roamd" || router.appliedFixes?.some(x=>/^roamd@1[.]2[.]0_p1-r[23]$/.test(x))) &&
+    (f.pkg!=="zapret-manager-beam" || router.appliedFixes?.some(x=>/^zapret-manager-beam@9[.]90[.]3[.]97-r([1-9]|10)$/.test(x))) &&
     !f.standalone && router.model===f.model && router.version===f.release &&
     (router.appliedFixes || f.pkg==="beam-fixes") && !router.appliedFixes?.includes(f.pkg+"@"+f.version));
 }
@@ -51,6 +62,12 @@ function personalHome(link,t){
   if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+(allFixes[0]?.release||"")+" ↗";
 }
 export function showFixes(root,t,pkg,signal,icon=()=>"",release){
+  if(pkg==="zapret-manager-beam"){
+    const item=personalFixes.find(f=>f.pkg===pkg && (!release || release===f.release));
+    root.textContent=item?"Zapret Manager · "+item.version+" · "+t(...item.summary)+". "+t(...item.text):
+      t("Обновление сейчас недоступно","Update currently unavailable","更新暂不可用");
+    return;
+  }
   if(pkg==="beam-remote"){
     const mgr=allFixes.find(f=>f.pkg==="beam-fixes" && f.release==="1.6.8");
     if(!mgr || mgr.paused || (release && release!==mgr.release) || Number(mgr.version.split("-r")[1])<26){
@@ -126,7 +143,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>"",release){
           ${f.usage?`<p>${details.map(line).join('</p><p>')}</p><h3>${name==='luci-app-beam-bdf'?t('Как сменить профиль','Switch profiles','切换配置'):t('Как пользоваться','How to use','使用方法')}</h3>${steps(sentences(t(...f.usage)))}`:details.length?steps(details):''}
           ${f.rollback?`<section class="fx-undo"><h3>${icon('rotate-ccw')}${name==='luci-app-beam-bdf'?t("Возврат на Beam WRT","Return to Beam WRT","恢复 Beam WRT"):t("Как откатить","Rollback","回退方法")}</h3><p>${sentences(t(...f.rollback)).map(line).join('</p><p>')}</p></section>`:''}
           ${f.reboot?`<p>${t('После установки перезагрузите роутер. Связь ненадолго прервётся.','Reboot after installation. The connection will drop briefly.','安装后请重启路由器，连接将暂时中断。')}</p>`:''}
-          ${name==="roamd"?"":`<details class="fx-ssh"><summary>${icon("terminal")}${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${name}</pre></details>`}
+          ${(name==="roamd"||name==="zapret-manager-beam")?"":`<details class="fx-ssh"><summary>${icon("terminal")}${t("Установка по SSH","Install via SSH","通过 SSH 安装")}</summary><pre>apk update &amp;&amp; apk add --upgrade ${name}</pre></details>`}
         </div>
       </details>`;
     }
@@ -211,7 +228,7 @@ export async function fixNotice(account,handle,t,signal,syncDevices){
     const matches=personalFixes.filter(f=>data.devices.some(r=>applicable(r).includes(f)));
     if(!matches.length){clear();return;}
     const key="beam-fixes:"+handle;
-    const revision=personalFixes.filter(f=>data.devices.some(r=>r.model===f.model&&r.version===f.release&&(f.pkg!=="roamd"||applicable(r).includes(f)))).map(f=>f.pkg+"@"+f.version).join(",");
+    const revision=personalFixes.filter(f=>data.devices.some(r=>r.model===f.model&&r.version===f.release&&(fixes.includes(f)||applicable(r).includes(f)))).map(f=>f.pkg+"@"+f.version).join(",");
     if(localStorage.getItem(key)===revision){clear();return;}
     if(bar?.dataset.revision===revision)return;
     clear();
