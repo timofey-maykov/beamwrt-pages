@@ -1,0 +1,36 @@
+name: Provision isolated LuCI viewer DNS
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: beam-dns
+jobs:
+  provision:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: production-dns
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Create only the dedicated viewer alias if absent
+        working-directory: .github
+        env:
+          KEY: ${{ secrets.CF_DNS_TOKEN }}
+          ZONE: ${{ vars.CF_ZONE }}
+        run: |
+          python3 - <<'PY'
+          from watch import api, vps
+          name = "luci-view.beamwrt.cc"
+          target = api("?type=A&name=" + vps)
+          if len(target) != 1 or target[0]["proxied"] or target[0]["content"] != "89.127.197.49":
+              raise RuntimeError("Unexpected VPS target")
+          desired = dict(name=name, type="CNAME", content=vps, proxied=False)
+          if not api("?name=" + name):
+              api("", dict(desired, ttl=60))
+          records = api("?name=" + name)
+          if len(records) != 1 or any(records[0].get(k) != v for k,v in desired.items()):
+              raise RuntimeError("Unexpected existing record, no overwrite")
+          print("Verified", name, "CNAME", vps)
+          PY
