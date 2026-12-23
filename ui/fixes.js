@@ -47,7 +47,7 @@ if(zmManager&&!optional.some(f=>f.pkg==="zapret-manager-beam"&&f.release===zmMan
 });
 export function applicable(router){
   return personalFixes.filter(f=>f.installedOnly ?
-    router.model===f.model && router.version===f.release && router.appliedFixes?.includes("pending-"+f.pkg+"@"+f.version) :(f.pkg!=="roamd" || router.appliedFixes?.some(x=>/^roamd@1[.]2[.]0_p1-r[23]$/.test(x))) &&
+    router.model===f.model && router.version===f.release && router.appliedFixes?.includes("pending-"+f.pkg+"@"+f.version) :(f.pkg!=="roamd" || router.appliedFixes?.some(x=>x==="pending-roamd@1.2.0_p1-r4" || /^roamd@1[.]2[.]0_p1-r[23]$/.test(x))) &&
     (f.pkg!=="zapret-manager-beam" || router.appliedFixes?.some(x=>/^zapret-manager-beam@9[.]90[.]3[.]97-r([1-9]|10)$/.test(x))) &&
     !f.standalone && router.model===f.model && router.version===f.release &&
     (router.appliedFixes || f.pkg==="beam-fixes") && !router.appliedFixes?.includes(f.pkg+"@"+f.version));
