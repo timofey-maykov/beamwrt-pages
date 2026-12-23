@@ -118,3 +118,13 @@
   border-radius: .65rem;
 }
 .rd-body :is(td, th) { text-align: start; padding: .4em .65em; }
+
+.rd-body a[href*="assets/home-169/"] { display: block; width: min(100%, 390px); cursor: zoom-in; }
+.rd-body a[href*="assets/home-169/"] img { display: block; width: 100%; border-radius: 14px; }
+.rd-body .home-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 24px 18px;
+}
+.rd-body .home-shots figure { margin: 0; min-width: 0; }
+.rd-body .home-shots figcaption { margin-top: 8px; font-size: .95em; line-height: 1.4; }
