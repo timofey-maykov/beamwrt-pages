@@ -191,6 +191,14 @@ html[data-skin]:not([data-skin="bootstrap"]) #topmenu ul:not([hidden]) {
   html[data-skin] :is(header, #menubar, #mainmenu, .fs-sidebar) {
     display: none !important;
   }
+  /* The expanded menu participates in page flow, including long submenus. */
+  html[data-skin="maofan"] body.demo-open header #topmenu.nav {
+    max-height: none;
+  }
+  html[data-skin="maofan"] body.demo-open header #topmenu > li > a[aria-expanded="true"] {
+    color: #fff;
+    background: #185ab4;
+  }
   html[data-skin] body.demo-open #topmenu {
     display: block !important;
   }
