@@ -396,6 +396,8 @@ export function remotePanel(slots, t) {
     const actions = document.createElement("div");
     actions.className = "brm-actions";
     if (ready && d.permissions?.luci && d.luci_available)
+      button(actions, "Beam Home", () => import("./luci-e2e.js").then((m) => m.openLuciE2E(t, d, "home")));
+    if (ready && d.permissions?.luci && d.luci_available)
       button(actions, t("Открыть LuCI (защищённо)", "Open LuCI (protected)", "打开 LuCI（受保护）"), () => import("./luci-e2e.js").then((m) => m.openLuciE2E(t, d)));
     if (d.permissions?.luci && d.luci_available)
       button(actions,t("Отпечаток LuCI","LuCI fingerprint","LuCI 指纹"),()=>import("./luci-e2e.js").then(m=>m.manageLuciPin(t,d)));

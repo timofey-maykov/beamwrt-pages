@@ -9,7 +9,7 @@ async function verify(path, payload) {
   if(r.status===202 && dataOut.otpRequired)return (await import("./otp.js")).loginOtp();
   return dataOut;
 }
-export async function confirmOwner(t, challenge, request) {
+export async function confirmOwner(t, challenge, request, watchLocal) {
   const dialog = document.createElement("dialog");
   dialog.className = "brm-pair";
   const heading = document.createElement("h3");
@@ -46,7 +46,9 @@ export async function confirmOwner(t, challenge, request) {
   return new Promise(resolve=>{
     let result=null;
     const timer=setTimeout(()=>dialog.close(),120000);
+    let stopLocal;
     dialog.onclose=()=>{
+      stopLocal?.();
       clearTimeout(timer);
       dialog.remove();
       if(!result) request("close",{sid:challenge.sid}).catch(()=>{});
@@ -60,7 +62,7 @@ export async function confirmOwner(t, challenge, request) {
     };
     const finish=async(response)=>{
       busy(true);
-      const check=code=>request("confirm",{nonce:challenge.nonce,code,...(challenge.memberKey?{response}:{})});
+      const check=code=>request("confirm",{nonce:challenge.nonce,...(code===undefined?{}:{code}),...(challenge.memberKey?{response}:{})});
       let r;
       try{
         r=challenge.otp?await (await import("./otp.js")).connectionOtp(t,check):await check();
@@ -114,5 +116,12 @@ export async function confirmOwner(t, challenge, request) {
       } catch { tab.close(); if(dialog.open)failed(); }
     };
     dialog.showModal();
+    // Never interrupt an active passkey, OTP or Yandex flow.
+    stopLocal=watchLocal?.(take=>{
+      if(!dialog.open||result||key.disabled||submit.isConnected)return false;
+      take();
+      dialog.close();
+      return true;
+    });
   });
 }

@@ -1,3 +1,4 @@
+import {menuCompat} from './menu-compat.js';
 import {applicable,recoveryHint} from "./fixes.js";
 const slot = "beam-pending-link";
 export function capturePair() {
@@ -164,9 +165,22 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
         rows.before(guide);
       }
       const slots = new Map();
+      let target;
+      try{
+        target=sessionStorage.getItem("beam-home-target");
+        sessionStorage.removeItem("beam-home-target");
+      }catch{}
       for (const r of data.devices) {
         const line = document.createElement("article");
         line.className = "panel paired-device";
+        if(target && r.id===target){
+          requestAnimationFrame(()=>{
+            if(!line.isConnected)return;
+            line.tabIndex=-1;
+            line.focus({preventScroll:true});
+            line.scrollIntoView({block:"center"});
+          });
+        }
         const h = document.createElement("strong");
         h.textContent =
           (r.model === "xiaomi,be7000" ? "Xiaomi BE7000" : r.model) +
@@ -274,8 +288,9 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
         footer.className="paired-menu";
         menu.popoverTargetElement=footer;
         head.append(menu,footer);
+        menuCompat(menu,footer);
         footer.addEventListener("toggle",()=>{
-          if(!footer.matches(":popover-open"))return;
+          if(footer.showPopover ? !footer.matches(":popover-open") : footer.hidden)return;
           const rect=menu.getBoundingClientRect();
           footer.style.left=Math.max(8,rect.right-footer.offsetWidth)+"px";
           footer.style.top=(rect.bottom+footer.offsetHeight+12<innerHeight?rect.bottom+5:rect.top-footer.offsetHeight-5)+"px";

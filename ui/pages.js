@@ -133,6 +133,28 @@ function renderExtra(view, names, title, info, list) {
     mode = tr("Режим", "Mode", "模式");
   const record = tr("Запись", "Entry", "记录");
   const available = state.wan ? "PPPoE · 198.51.100.10" : "Offline";
+  // Keep these demos local, with no router RPC or changes to real radios.
+  const homeDemo = (scene,label) => E("a", {
+    class:"cbi-button", href:"../../home/?lang="+lang+"&demo="+scene,
+  },label);
+  switch(route) {
+    case "status/beam-home":
+      box("Beam Home", homeDemo("app",tr("Открыть демо","Open demo","打开演示")),
+        homeDemo("new",tr("Первая настройка","First setup","首次设置")));
+      return true;
+    case "status/beam-devices":
+      add(list, jump("status/clients"));
+      return true;
+    case "system/beam-quick":
+      box(title, jump("network/network"), jump("network/wireless"), jump("network/dhcp"),
+        homeDemo("import",tr("Перенос с Xiaomi","Import from Xiaomi","从小米迁移")));
+      return true;
+    case "network/beam-bdf":
+      box(title, E("p",{},tr("Переключение профилей 2,4 и 5 ГГц доступно на роутере.",
+        "Switch 2.4 and 5 GHz profiles on the router.","请在路由器上切换 2.4 和 5 GHz 配置。")),
+        jump("network/wireless"));
+      return true;
+  }
   if (group === "status") {
     switch (part) {
       case "routesj":
