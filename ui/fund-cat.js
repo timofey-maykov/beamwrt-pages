@@ -66,7 +66,8 @@ function canvasCat(track) {
   const cat=track.querySelector(".murka"), fed=track.classList.contains("fed");
   const frame=document.createElement("canvas");
   frame.width=240;frame.height=160;
-  frame.style.cssText="display:block;width:120px;height:80px";
+  // Reset the landing page wave canvas offsets, animation, mask and theme filter.
+  frame.style.cssText="all:initial;display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
   const ctx=frame.getContext("2d");
   if(!ctx)return;
   const layers=[...cat.children];
