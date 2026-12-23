@@ -10,6 +10,7 @@ function method(name, params) {
 	return rpc.declare({object:'beam-store',method:name,params:params || ['name']});
 }
 var historyList=method('history',[]), forget=method('forget');
+var runningKernel = "";
 var diagnostics=method('diagnostics',[]);
 var search = method('search',['q','feed','page']);
 var actions = {status:method('status'), request:method('request'), prepare:method('prepare'),
@@ -225,7 +226,7 @@ function entry(row, auto, remove) {
 				hide]),check,detail]);
 	}
 	var version = /[<>]/.test(row.version) ? '' : row.version;
-	if (row.name.startsWith('kmod-') && version.includes('~')) version=_('Ядро')+' '+version.split('~')[0];
+	if (row.name.startsWith('kmod-')) version=runningKernel ? _('Ядро')+' '+runningKernel : '';
 	return E('div',{'class':'bs-row'},[
 		E('div',{'class':'bs-label'},[
 			E('strong',{},text(row.name)), E('small',{},text(row.title || row.category)),
@@ -289,7 +290,12 @@ function siteTools() {
 }
 
 return view.extend({
-	render:function() {
+	load:function() {
+		return diagnostics().catch(function(){return {};});
+	},
+	render:function(profile) {
+		// The search catalog is shared across releases. Its ABI is not the running kernel.
+		runningKernel = /^\d+\.\d+\.\d+([.-][a-zA-Z0-9_-]+)*$/.test(profile?.running || '') ? profile.running : '';
 		var page=0, serial=0, timer, mine=false, cataloguePage=0;
 		var catalogue=button(_('Каталог'),function(){switchTab(false);});
 		var builds=button(_('Мои сборки'),function(){switchTab(true);});
