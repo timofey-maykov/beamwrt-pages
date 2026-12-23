@@ -1,3 +1,4 @@
+import {menuCompat} from './menu-compat.js';
 import {applicable,recoveryHint} from "./fixes.js";
 const slot = "beam-pending-link";
 export function capturePair() {
@@ -274,8 +275,9 @@ export function devicePanel(root, t, route, renderRemote, syncDevices) {
         footer.className="paired-menu";
         menu.popoverTargetElement=footer;
         head.append(menu,footer);
+        menuCompat(menu,footer);
         footer.addEventListener("toggle",()=>{
-          if(!footer.matches(":popover-open"))return;
+          if(footer.showPopover ? !footer.matches(":popover-open") : footer.hidden)return;
           const rect=menu.getBoundingClientRect();
           footer.style.left=Math.max(8,rect.right-footer.offsetWidth)+"px";
           footer.style.top=(rect.bottom+footer.offsetHeight+12<innerHeight?rect.bottom+5:rect.top-footer.offsetHeight-5)+"px";
