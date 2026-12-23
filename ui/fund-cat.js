@@ -60,12 +60,91 @@ function play(track) {
       {delay:duration+550,duration:3600,iterations:Infinity});
   }
 }
+// iOS WebKit can repaint the clipped body and the three moving tail layers
+// in different frames. Composite the entire pose before painting it.
+function canvasCat(track) {
+  const cat=track.querySelector(".murka"), fed=track.classList.contains("fed");
+  const frame=document.createElement("canvas");
+  frame.width=240;frame.height=160;
+  frame.style.cssText="display:block;width:120px;height:80px";
+  const ctx=frame.getContext("2d");
+  if(!ctx)return;
+  const layers=[...cat.children];
+  const sheets=layers.map(layer=>{
+    const image=new Image();
+    image.src=siteRoot+"assets/"+(layer.classList.contains("resting-frames")&&!fed?"murka-reach.webp":"murka.webp");
+    return image;
+  });
+  const reach=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,14,13,12,10,8,7,6,5,4,3,2,1,0];
+  const distance=track.querySelector(".cat-path").clientWidth*track.querySelector("progress").position+(fed?42:0);
+  const duration=distance<4?0:790*Math.max(1,Math.round(distance/67));
+  let ready=false,visible=true,stopped=false,start=0,last=-Infinity,paused=0,raf;
+  function paint(now){
+    if(!visible||stopped||!track.isConnected)return;
+    raf=requestAnimationFrame(paint);
+    if(now-last<32)return;
+    last=now;
+    const elapsed=now-start,walk=elapsed<duration,t=walk?elapsed:elapsed-duration;
+    const index=walk?Math.floor(t%790*12/790):fed?Math.min(14,12+Math.floor(t*3/560)):
+      reach[Math.floor(Math.max(0,t-550)%3600/90)]||0;
+    const image=sheets[walk?0:1];
+    const x=(index%4)*240,y=Math.floor(index/4)*160;
+    const draw=()=>ctx.drawImage(image,x,y,240,160,0,0,120,80);
+    const phase=t*2*Math.PI/(walk?1580:fed?3700:2600);
+    ctx.setTransform(2,0,0,2,0,0);
+    ctx.clearRect(0,0,120,80);
+    ctx.save();
+    ctx.beginPath();ctx.rect(29,0,91,44);ctx.rect(0,44,120,36);ctx.clip();draw();ctx.restore();
+    ctx.save();
+    for(const [i,px,py,left,width] of [[0,29,38,20,11],[1,21,38,13,9],[2,14,35,0,15]]){
+      const wave=Math.sin(phase-i*.65)+.26*Math.sin(phase*2-i*.9);
+      ctx.translate(px,py);ctx.rotate(wave*(walk?5:fed?7:11)*(1+i*.26)*Math.PI/180);ctx.translate(-px,-py);
+      ctx.save();ctx.beginPath();ctx.rect(left,0,width,44);ctx.clip();draw();ctx.restore();
+    }
+    ctx.restore();
+    frame.style.transform="translateY("+(walk?3:fed&&t>560 ? 0.6*(1-Math.cos((t-560)*Math.PI/460)):0)+"px)";
+    cat.style.left=walk?(distance*elapsed/duration)+"px":"";
+    cat.style.marginLeft=walk?"0px":"";
+  }
+  Promise.all(sheets.map(image=>image.decode())).then(()=>{
+    if(stopped||!track.isConnected)return;
+    ready=true;
+    start=performance.now();paused=start;
+    if(visible)paint(start);
+    cat.style.filter="none";
+    cat.append(frame);
+    layers.forEach(s=>s.hidden=true);
+  }).catch(()=>{}); // Keep the static pose if the resource is unavailable.
+  return {
+    show(value){
+      if(visible===value)return;
+      visible=value;
+      if(!ready)return;
+      if(!value){paused=performance.now();cancelAnimationFrame(raf);}
+      else{start+=performance.now()-paused;raf=requestAnimationFrame(paint);}
+    },
+    stop(){
+      stopped=true;cancelAnimationFrame(raf);frame.remove();
+      layers.forEach(s=>s.hidden=false);
+      cat.style.filter=cat.style.left=cat.style.marginLeft="";
+    }
+  };
+}
+
 export function walkOnView(section,signal){
   if(!window.IntersectionObserver||signal?.aborted)return;
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas=CSS.supports("-webkit-touch-callout","none");
+  const players=new Map();
+  const clear=()=>{for(const player of players.values())player.stop();players.clear();};
   const observer=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
-      if(!target.isConnected){observer.unobserve(target);continue;}
+      if(!target.isConnected){observer.unobserve(target);players.get(target)?.stop();players.delete(target);continue;}
+      if(canvas){
+        if(isIntersecting&&!reduced.matches&&!players.has(target))players.set(target,canvasCat(target));
+        players.get(target)?.show(isIntersecting);
+        continue;
+      }
       const cat=target.querySelector(".murka");
       const animations=cat.getAnimations({subtree:true});
       if(!isIntersecting){animations.forEach(a=>a.pause());continue;}
@@ -76,6 +155,7 @@ export function walkOnView(section,signal){
   });
   for(const track of section.querySelectorAll(".cat-run"))observer.observe(track);
   reduced.addEventListener("change",()=>{
+    clear();
     for(const track of section.querySelectorAll(".cat-run")){
       track.getAnimations({subtree:true}).forEach(a=>a.cancel());
       observer.unobserve(track);
@@ -83,7 +163,7 @@ export function walkOnView(section,signal){
     }
   },{signal});
   signal?.addEventListener("abort",()=>{
-    observer.disconnect();
+    observer.disconnect();clear();
     section.getAnimations({subtree:true}).forEach(a=>a.cancel());
   },{once:true});
 }
