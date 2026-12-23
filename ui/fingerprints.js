@@ -75,7 +75,7 @@ export function luciPinDialog(t,id,manage=false){
       "Check the fingerprint in local LuCI under System → Remote access. SSH uses a different fingerprint.",
       "请在本地 LuCI 的系统 → 远程管理中核对指纹。SSH 使用不同的指纹。"));
     const input=add("input","");
-    input.autocapitalize="off";input.setAttribute("autocorrect","off");input.placeholder="SHA256:…";input.autocomplete="off";input.spellcheck=false;
+    input.placeholder="SHA256:…";input.autocomplete="off";input.spellcheck=false;
     input.setAttribute("aria-label",title.textContent);input.value=saved;
     dialog.append(fileControls(t,"LuCI",input));
     const label=add("label",t("Запомнить в этом браузере после проверки","Remember in this browser after verification","验证后在此浏览器记住"),"brm-remember");
@@ -85,9 +85,7 @@ export function luciPinDialog(t,id,manage=false){
     if(saved){
       const forget=add("button",t("Забыть отпечаток LuCI","Forget LuCI fingerprint","忘记 LuCI 指纹"),"btn brm-forget");
       forget.onclick=()=>{
-        try{localStorage.removeItem(slot(id));
-          if("caches" in window)void forgetHomePin(id);
-          dialog.close();}
+        try{localStorage.removeItem(slot(id));dialog.close();}
         catch{alert(t("Хранилище недоступно","Storage unavailable","存储不可用"));}
       };
       label.remove();next.remove();input.readOnly=true;
@@ -97,7 +95,6 @@ export function luciPinDialog(t,id,manage=false){
     let choice=null;
     input.oninput=()=>input.setCustomValidity("");
     next.onclick=()=>{
-      input.value=input.value.trim().replace(/^sha256:/i,"SHA256:");
       if(!validPin(input.value.trim())){
         input.setCustomValidity(t("Нужен отпечаток SHA256","SHA256 fingerprint required","需要 SHA256 指纹"));
         input.reportValidity();return;
@@ -108,16 +105,4 @@ export function luciPinDialog(t,id,manage=false){
     dialog.onclose=()=>{dialog.remove();resolve(choice);};
     document.body.append(dialog);dialog.showModal();
   });
-}
-
-async function forgetHomePin(id){
-  try {
-    const cache=await caches.open("bh-verified-v1");
-    const key="/home/.verified-v1";
-    const hit=await cache.match(key);
-    if(!hit)return;
-    const keep=(await hit.json()).filter(row=>row.id!==id);
-    if(keep.length)await cache.put(key,new Response(JSON.stringify(keep)));
-    else await cache.delete(key);
-  } catch {}
 }
