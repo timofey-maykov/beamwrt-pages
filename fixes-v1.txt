@@ -12,9 +12,10 @@ xiaomi,be7000 1.6.8 633d07812d0a02b6c9911f82074f5e29 addon-bundle-ath12k 1.0-r9 
 xiaomi,be7000 1.6.9 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-dashboard 1.0-r3 0
 xiaomi,be7000 1.6.9 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-dashboard-upgrade 1.0-r3 0
 xiaomi,be7000 1.6.9 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-store 1.0-r1 0
-xiaomi,be7000 1.6.10 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-maintenance 1.0-r3 0
-xiaomi,be7000 1.6.10 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-maintenance-up 1.0-r3 0
-xiaomi,be7000 1.6.10 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-maintenance-r1 1.0-r3 0
+xiaomi,be7000 1.6.10 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-maintenance 1.0-r4 0
+xiaomi,be7000 1.6.10 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-maintenance-up 1.0-r4 0
+xiaomi,be7000 1.6.10 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-maintenance-r1 1.0-r4 0
+xiaomi,be7000 1.6.10 57e9df598282deb3ba311cb1ec2638b1 addon-bundle-maintenance-r3 1.0-r4 0
 xiaomi,be7000 1.6.8 633d07812d0a02b6c9911f82074f5e29 luci-app-beam-remote 1.0-r2 0
 xiaomi,be7000 1.6.8 633d07812d0a02b6c9911f82074f5e29 roamd 1.2.0_p1-r4 0
 end
