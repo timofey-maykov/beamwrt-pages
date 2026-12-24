@@ -52,17 +52,24 @@ export function applicable(router){
     !f.standalone && router.model===f.model && router.version===f.release &&
     (router.appliedFixes || f.pkg==="beam-fixes") && !router.appliedFixes?.includes(f.pkg+"@"+f.version));
 }
+function pendingFor(routers){
+  const pending=new Set(routers.flatMap(applicable));
+  return personalFixes.filter(f=>pending.has(f));
+}
+function releasesOf(items,key="release"){
+  return [...new Set(items.map(item=>item[key]))].join(", ");
+}
 export function homeFixes(shadow,t){
   const a=document.createElement("a");
   a.href="#fixes";
   a.className="home-fixes";
-  a.textContent=t("Каталог исправлений","Fix catalog","修复目录")+" · "+(allFixes[0]?.release||"")+" ↗";
+  a.textContent=t("Каталог исправлений","Fix catalog","修复目录")+" ↗";
   shadow.querySelector(".pitch").append(a);
   const account=document.querySelector("#account");
   if(account?.dataset.fixCheck)personalHome(a,t);
 }
 function personalHome(link,t){
-  if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" · "+(allFixes[0]?.release||"")+" ↗";
+  if(link)link.textContent=t("Мои исправления","My fixes","我的修复")+" ↗";
 }
 export function showFixes(root,t,pkg,signal,icon=()=>"",release){
   if(pkg==="zapret-manager-beam" || optional.some(f=>f.pkg===pkg)){
@@ -101,7 +108,7 @@ export function showFixes(root,t,pkg,signal,icon=()=>"",release){
     }
     return;
   }
-  if(!fixes.length||allFixes.some(f=>f.pkg===pkg&&f.paused)){
+  if(!personalFixes.length||allFixes.some(f=>f.pkg===pkg&&f.paused)){
     root.textContent=t("Распространение временно приостановлено","Distribution temporarily paused","暂时停止分发");
     return;
   }
@@ -120,7 +127,9 @@ export function showFixes(root,t,pkg,signal,icon=()=>"",release){
       const matching=routers.filter(r=>r.model===f.model && r.version===f.release);
       return matching.length && matching.every(r=>r.appliedFixes?.includes(f.pkg+"@"+f.version));
     }):[];
-    const state=installed.map(f=>f.pkg).join(",")+":"+guide+":"+personal+":"+selected.map(f=>f.pkg).join(",");
+    const versions=personal?releasesOf(routers,"version"):releasesOf(selected);
+    const keys=rows=>rows.map(f=>[f.release,f.pkg,f.version]);
+    const state=JSON.stringify([versions,guide,personal,keys(installed),keys(selected)]);
     if(previous===state || signal.aborted)return;
     previous=state;
     const other=personal?fixes.filter(f=>routers.some(r=>f.release===r.version&&r.model===f.model)&&!selected.includes(f)&&!installed.includes(f)):[];
@@ -155,11 +164,11 @@ export function showFixes(root,t,pkg,signal,icon=()=>"",release){
       ["installed",t("Установлено","Installed","已安装"),installed],
       ["other",t("Другие пакеты","Other packages","其他软件包"),other]
     ].filter(([, ,rows])=>rows.length);
-    const tabs=[["all",t("Все","All","全部"),fixes],...groups];
+    const tabs=[["all",t("Все","All","全部"),groups.flatMap(([, ,rows])=>rows)],...groups];
     if(!groups.some(([id])=>id===activeGroup)||groups.length<2)activeGroup="all";
     root.innerHTML=`<section class="fx">
-      <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${(allFixes[0]?.release||"")}</span></div>
-      ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("Все исправления для установки через LuCI установлены","All LuCI fixes are installed.","已安装所有可通过 LuCI 安装的修复。")}</p>`:
+      <div class="fx-top"><strong>${icon('router')} Xiaomi BE7000</strong><span>Beam WRT ${versions.replaceAll("&","&amp;").replaceAll("<","&lt;")}</span></div>
+      ${personal&&!selected.length?`<p class="fx-ok">${icon('circle-check')}${t("По последнему отчёту доступных исправлений нет","No fixes available according to the latest report.","根据最新报告，暂无可用修复。")}</p>`:
       `<p class="fx-path">${t('Установка в LuCI','Install in LuCI','在 LuCI 中安装')} <b>${t('Система → Beam WRT → Исправления','System → Beam WRT → Fixes','系统 → Beam WRT → 修复')}</b></p>`}
       ${personal&&groups.length>1?`<div class="flow fx-filters">${tabs.map(([id,label,rows])=>`<button class="btn" type="button" data-group="${id}" aria-pressed="${id===activeGroup}">${id==="available"?t("Доступно","Available","可用"):label} · ${rows.length}</button>`).join("")}</div>`:""}
       ${groups.map(([id,label,rows])=>`<section class="fx-section" data-group="${id}"><h2 class="fx-group">${id==="installed"?icon("circle-check"):""}${label} <span>${rows.length}</span></h2><div class="fix-cards">${rows.map(card).join("")}</div></section>`).join("")}
@@ -185,14 +194,14 @@ export function showFixes(root,t,pkg,signal,icon=()=>"",release){
       if(res.status===401)return paint(fixes,false,true);
       if(!res.ok)throw Error();
       const {devices}=await res.json();
-      const linked=devices.filter(r=>fixes.some(f=>r.model===f.model));
-      if(!linked.length)return paint(fixes,false,true);
-      const target=linked.find(r=>r.id===pkg);
+      const target=devices.find(r=>r.id===pkg);
+      const linked=devices.filter(r=>allFixes.some(f=>r.model===f.model));
+      if(!linked.length&&!target)return paint(fixes,false,true);
       const routers=target?[target]:linked;
-      if(!routers.some(r=>fixes.some(f=>f.release===r.version&&r.model===f.model))){
+      if(!routers.some(r=>personalFixes.some(f=>f.release===r.version&&r.model===f.model))){
         previous=undefined;root.textContent=t("Для этих версий нет подтверждённых исправлений","No verified fixes for these versions","这些版本没有已验证的修复")+" · "+[...new Set(routers.map(r=>r.version))].join(", ");return;
       }
-      paint(personalFixes.filter(f=>routers.some(r=>applicable(r).includes(f))),true,routers.some(r=>recoveryHint(r)),routers);
+      paint(pendingFor(routers),true,routers.some(r=>recoveryHint(r)),routers);
     }catch{
       if(!previous&&!signal.aborted)root.textContent=t("Не удалось проверить установленные исправления. Повторим запрос через минуту.","Could not check installed fixes. Retrying in a minute.","无法检查已安装的修复，一分钟后重试。");
     }finally{busy=false}
@@ -228,10 +237,12 @@ export async function fixNotice(account,handle,t,signal,syncDevices){
     if(signal.aborted || !account.isConnected)return;
     if(data.handle!==handle || !Array.isArray(data.devices)){clear();syncDevices?.([]);return}
     syncDevices?.(data.devices);
-    const matches=personalFixes.filter(f=>data.devices.some(r=>applicable(r).includes(f)));
+    const matches=pendingFor(data.devices);
     if(!matches.length){clear();return;}
     const key="beam-fixes:"+handle;
-    const revision=personalFixes.filter(f=>data.devices.some(r=>r.model===f.model&&r.version===f.release&&(fixes.includes(f)||applicable(r).includes(f)))).map(f=>f.pkg+"@"+f.version).join(",");
+    const revision=personalFixes.filter(f=>matches.includes(f)||
+      (fixes.includes(f)&&data.devices.some(r=>r.model===f.model&&r.version===f.release))
+    ).map(f=>f.release+":"+f.pkg+"@"+f.version).join(",");
     if(localStorage.getItem(key)===revision){clear();return;}
     if(bar?.dataset.revision===revision)return;
     clear();
@@ -240,7 +251,7 @@ export async function fixNotice(account,handle,t,signal,syncDevices){
     bar.className="fix-notice";
     const link=document.createElement("a");
     link.href="#fixes";
-    link.textContent=t("Опубликованы исправления для вашего","Fixes published for your","已发布修复")+" Xiaomi BE7000 · "+matches[0].release+" ↗";
+    link.textContent=t("Опубликованы исправления для вашего","Fixes published for your","已发布修复")+" Xiaomi BE7000 · "+releasesOf(matches)+" ↗";
     const close=document.createElement("button");
     close.textContent="×";
     close.setAttribute("aria-label",t("Скрыть до следующего выпуска","Dismiss until the next release","关闭至下次发布"));

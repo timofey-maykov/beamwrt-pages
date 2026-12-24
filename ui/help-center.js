@@ -120,7 +120,7 @@ export function center(root,{device,t,icon,args,signal,lang,link},{topics,result
   $('.hc-results').innerHTML=(q?ranked.map(([d])=>guide(d)).join('')+relevant.slice(0,3).map(f=>line('#fixes/'+f.pkg+'/'+f.release,'APK · '+(f.title[language]||f.pkg))).join(''):'');
   if(!cards.children.length&&!$('.hc-results').children.length)cards.textContent=t('Нет готовой проверки. Можно задать вопрос.','No checks found. Ask for help.','没有匹配的检查。');
   $('.hc-talks').innerHTML=related(rows,q,t)||'<p>'+(!loaded?'…':failed?t('Обсуждения временно недоступны','Discussions temporarily unavailable','讨论暂不可用'):t('Похожих тем пока нет','No similar topics yet','暂无类似话题'))+'</p>';
-  $('[data-release]').innerHTML=pool.length?line('#fixes/@'+release(),t('Исправления','Fixes','修复')+' · '+esc(release())+' ('+pool.length+')'):'<p>'+t('Нет подтверждённых исправлений для выбранной версии.','No verified fixes for this selection.','所选版本没有已确认的修复。')+'</p>';
+  $('[data-release]').innerHTML=pool.length?line(r?'#fixes/'+encodeURIComponent(r.id):'#fixes/@'+release(),t('Исправления','Fixes','修复')+' · '+esc(release())+' ('+pool.length+')'):'<p>'+t('Нет подтверждённых исправлений для выбранной версии.','No verified fixes for this selection.','所选版本没有已确认的修复。')+'</p>';
   const docLink=$('[data-doc]');
   if(docLink){const d=docs.find(d=>d.slug===docLink.dataset.doc);docLink.hidden=!d;if(d)docLink.href=archive(d.slug)}
   $('.hc-docs').innerHTML=['fixes','2-update','3-rollback-and-problems'].map(k=>docs.find(d=>d.slug===k)).filter(Boolean).map(guide).join('');
