@@ -359,6 +359,10 @@ return view.extend({
      if(next.fixJob==='busy')continue;
      latest=next;
      renderFixes(next);
+     if(next.fixJob==='guard_pending'){
+      current=next;
+      return;
+     }
      if(next.fixJob!=='ok'||next.fixError||!Array.isArray(next.fixes)||
         next.fixes.some(row=>batch
          ? f.version.split(',').includes(row.pkg+'@'+row.version)
@@ -439,6 +443,16 @@ return view.extend({
    ]);
   }
   function renderFixes(data){
+   // The manual refresh preload mounts only on cards accepting new work.
+   fixCard.classList.toggle('bw-fixes',data?.fixJob!=='guard_pending');
+   if(data?.fixJob==='guard_pending'){
+    fixCard.replaceChildren(E('h3',{},t('Исправления','Fixes','修复')),
+     E('p',{role:'status'},t('Исправление подготовлено. Сохраните изменения и перезагрузите роутер для установки.',
+      'Fix staged. Save your changes and reboot to install.','修复已准备。请保存更改并重启路由器以安装。')),
+     E('a',{href:L.url('admin','system','beam-guard'),'class':'bw-act'},'Beam Guard'),
+     E('a',{href:L.url('admin','system','reboot'),'class':'bw-act'},t('Перезагрузка','Reboot','重启')));
+    return;
+   }
    if(!renderRepairNotice(data) && !installing)notice.textContent=data?.fixJob==='failed'?failed:'';
    const fixes=data?.fixes||[];
    fixCard.replaceChildren(

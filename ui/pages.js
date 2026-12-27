@@ -145,6 +145,31 @@ function renderExtra(view, names, title, info, list) {
     case "status/beam-devices":
       add(list, jump("status/clients"));
       return true;
+    case "system/beam-guard": {
+      const confirmed = tr("Загрузка подтверждена", "Boot confirmed", "启动已确认");
+      const rollback = tr("Откат при следующей перезагрузке", "Rollback on next reboot", "下次重启时回滚");
+      const restore = tr("Вернуться к копии", "Restore snapshot", "恢复快照");
+      const pending = opts.guardRollback === true;
+      box(pending ? rollback : confirmed,
+        E("p", {}, tr("Это демо, настройки вашего роутера не изменятся.",
+          "This demo leaves your router unchanged.", "这是演示，不会更改您的路由器。")),
+        field(tr("Сейчас", "Active", "当前"), "demo-02"),
+        field(tr("Резервная копия", "Snapshot", "快照"), "demo-01"),
+        pending ? E("p", {role: "status"}, tr("По запросу пользователя", "Requested by user", "用户请求"))
+          : action(restore, () => {
+            if (!confirm(tr(
+              "Запланировать откат в демо? На роутере при перезагрузке восстановится весь раздел из копии. Изменения файлов, пакетов и настроек после её создания пропадут.",
+              "Schedule a demo rollback? On a router, rebooting restores the entire overlay and discards changes to files, packages and settings made since the snapshot.",
+              "要在演示中安排回滚吗？在真实路由器上，重启会恢复整个 overlay 分区，快照之后对文件、软件包和设置的更改将丢失。",
+            ))) return;
+            opts.guardRollback = true;
+            persist(title + " · " + rollback);
+          }),
+      );
+      box(tr("История изменений", "Change history", "变更记录"),
+        pending && field(rollback, "demo-01"), field(confirmed, "demo-02"));
+      return true;
+    }
     case "system/beam-quick":
       box(title, jump("network/network"), jump("network/wireless"), jump("network/dhcp"),
         homeDemo("import",tr("Перенос с Xiaomi","Import from Xiaomi","从小米迁移")));

@@ -25,6 +25,7 @@
   <url><loc>https://beamwrt.cc/docs/rc06/building/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/patches/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/support/</loc></url>
+  <url><loc>https://beamwrt.cc/docs/rc06/beam-guard/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/beam-home/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/dropbear/</loc></url>
   <url><loc>https://beamwrt.cc/docs/rc06/remote-management/</loc></url>
@@ -54,6 +55,7 @@
   <url><loc>https://beamwrt.cc/en/docs/rc06/building/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/patches/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/support/</loc></url>
+  <url><loc>https://beamwrt.cc/en/docs/rc06/beam-guard/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/beam-home/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/reclaim-overlay-space/</loc></url>
   <url><loc>https://beamwrt.cc/en/docs/rc06/remote-management/</loc></url>
@@ -84,6 +86,7 @@
   <url><loc>https://beamwrt.cc/zh/docs/rc06/building/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/patches/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/support/</loc></url>
+  <url><loc>https://beamwrt.cc/zh/docs/rc06/beam-guard/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/beam-home/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/remote-management/</loc></url>
   <url><loc>https://beamwrt.cc/zh/docs/rc06/4-features/</loc></url>
