@@ -207,16 +207,26 @@ export function showFixes(root,t,pkg,signal,icon=()=>"",release,stable){
     const overview=document.createElement("section");
     overview.className="fx-overview";
     if(bundles.length){
-      const intro=document.createElement("p");
-      intro.textContent=t("Это обзор исправлений для Xiaomi BE7000. Чтобы узнать, что подходит вашему роутеру, откройте LuCI → Система → Beam WRT → Исправления и нажмите «Проверить сейчас».","Overview for Xiaomi BE7000. To see which fixes apply, open LuCI → System → Beam WRT → Fixes and select Check now.","此处列出小米 BE7000 的修复内容。请在 LuCI → 系统 → Beam WRT → 修复中点击立即检查，查看适用于本机的修复。");
-      overview.append(intro);
+      const list=document.createElement("section"),heading=document.createElement("h2");
+      heading.textContent=t("Для версии ","For version ","适用版本 ")+version;
+      list.append(heading);
       for(const f of bundles){
-        const item=document.createElement("article"),title=document.createElement("h3"),summary=document.createElement("p");
-        title.textContent=t(...f.title)+" · "+f.version.split("-").at(-1);
+        const item=document.createElement("article"),row=document.createElement("details");
+        const title=document.createElement("summary"),rev=document.createElement("span"),summary=document.createElement("p");
+        rev.textContent=f.version.split("-").at(-1);
+        title.append(rev,t(...f.title));
         summary.textContent=t(...f.summary);
-        item.append(title,summary);
-        overview.append(item);
+        row.open=list.childElementCount===1;
+        row.append(title,summary);
+        item.append(row);
+        list.append(item);
       }
+      const guide=document.createElement("aside");
+      guide.innerHTML=`<h2>${t("Как установить","How to install","如何安装")}</h2>
+        <p>${t("Откройте LuCI на Xiaomi BE7000","Open LuCI on your Xiaomi BE7000","在小米 BE7000 上打开 LuCI")}</p>
+        <strong>${t("Система → Beam WRT → Исправления","System → Beam WRT → Fixes","系统 → Beam WRT → 修复")}</strong>
+        <p>${t('Нажмите "Проверить сейчас". Роутер покажет подходящие пакеты.','Select "Check now" to see compatible packages.','点击“立即检查”查看适用的软件包。')}</p>`;
+      overview.append(list,guide);
     }else if(!general.length)overview.textContent=t("Для этой версии опубликованных исправлений нет","No published fixes for this version","此版本暂无已发布的修复");
     root.prepend(nav,overview);
   }

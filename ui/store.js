@@ -55,7 +55,7 @@ export async function render(root, ctx) {
   );
   const intro = `<div class="shop-intro"><div><h1>${label}</h1><small>${model}</small></div>
  <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a><a href="#status">${t("Сборки магазина", "Store runs", "商店构建")} ↗</a></div></div>
- <p>${t("Найдите пакет OpenWrt и скопируйте его название в магазин Beam WRT в LuCI. Роутер проверит совместимость и предложит установить готовый APK или запросить сборку, если она доступна.", "Find an OpenWrt package and copy its name into the Beam WRT store in LuCI. Your router checks compatibility and offers a ready APK or a custom build where available.", "查找 OpenWrt 软件包，将名称复制到 LuCI 中的 Beam WRT 商店。路由器会检查兼容性，并在支持时提供 APK 安装或按需构建。")} ${help}</p>`;
+ <p class="shop-hint">${t("Скопируйте название пакета в магазин LuCI. Роутер проверит совместимость и предложит установку или сборку, если она доступна.", "Copy a package name into the LuCI store. Your router checks compatibility and offers installation or a build when available.", "将软件包名称复制到 LuCI 商店。路由器会检查兼容性，并在支持时提供安装或构建选项。")} ${help}</p>`;
   if (!args.length) root.innerHTML='<div class="shop">'+intro+'</div>';
   const list = await ctx.catalog();
   if (ctx.signal?.aborted) return;

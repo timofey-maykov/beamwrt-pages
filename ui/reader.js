@@ -100,7 +100,7 @@ export async function render(root, { device, args, lang, t, link, icon }) {
     (d.lang !== lang ? " · " + d.lang.toUpperCase() : "") +
     "</a>";
   root.innerHTML = `<div class="reader">
- <div class="rd-head"><a href="${path()}">${icon("book-open")}${heading}</a><label>${label} <select>${versions.map((n) => "<option " + (n === v ? "selected" : "") + ">" + n + "</option>").join("")}</select></label></div>
+ <div class="rd-head">${slug?`<a href="${path()}">${icon("book-open")}${heading}</a>`:`<h1>${heading}</h1>`}<label>${label} <select>${versions.map((n) => "<option " + (n === v ? "selected" : "") + ">" + n + "</option>").join("")}</select></label></div>
  ${v === device.version ? "" : '<p class="rd-note">' + t("Архивная инструкция", "Archived instructions", "旧版说明") + ' · <a href="' + path("", device.version) + '">' + device.version + "</a></p>"}
  <div class="rd-grid">
  <aside><label>${icon("search")}<input type="search" placeholder="${search}…" aria-label="${search}"></label>
@@ -113,7 +113,7 @@ export async function render(root, { device, args, lang, t, link, icon }) {
  <div class="rd-body" lang="${page.lang}">${page.body}</div>`
      : slug
        ? "<h1>" + missing + "</h1>"
-       : "<h1>" + heading + "</h1>"
+       : ""
  }</article>
  <div class="rd-toc"></div></div></div>`;
   const el = (s) => root.querySelector(s),
@@ -150,11 +150,17 @@ export async function render(root, { device, args, lang, t, link, icon }) {
             .toLowerCase()
             .indexOf(q.toLowerCase().split(/\s+/)[0]);
           const start = Math.max(at - 45, 0);
+          const body = !q && d.text.startsWith(d.title) ? d.text.slice(d.title.length).trim() : d.text;
+          const truncated = body.length > start + 165;
+          let excerpt = body.slice(start, start + 165);
+          if (truncated && lang !== "zh") excerpt = excerpt.replace(/\s+\S*$/, "");
+          if (start) excerpt = "…" + excerpt;
+          if (truncated) excerpt += "…";
           return (
             "<section>" +
             row(d) +
             "<p>" +
-            (d.summary ? esc(d.summary) : (start ? "…" : "") + esc(d.text.slice(start, start + 165)) + "…") +
+            esc(d.summary || excerpt) +
             "</p></section>"
           );
         })

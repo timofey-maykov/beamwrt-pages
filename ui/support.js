@@ -85,29 +85,25 @@ export async function summary(shadow, ctx) {
   featured.className="home-funds wrap";
   featured.append(box);
   shadow.querySelector(".project-info").after(featured);
+  const slot=shadow.querySelector(".release-funds");
   const url = publicPath(lang, "support");
   const label = t("Развитие проекта", "Project development", "项目开发");
   function draw(d) {
     const funds=d?.modelFunds?.filter(f=>!f.closed)||[];
     featured.replaceChildren();
-    featured.classList.toggle("with-goals",!!funds.length);
-    const suggest=shadow.querySelector(".model-choice .suggest");
-    if(suggest){
-      suggest.parentElement.querySelectorAll(".planned").forEach(el=>el.remove());
-      for(const f of funds.slice(0,2)){
-        if(ctx.models.some(m=>m.name===f.title))continue;
-        suggest.insertAdjacentHTML("beforebegin",`<a class="planned" href="${url}#support/model/${encodeURIComponent(f.topic)}">${fundImage(f,ctx.models,true)}<div><small>${t("Идёт сбор","Fundraising","筹款中")}</small><strong>${esc(f.title)}</strong>${t("В планах","Planned","计划中")}</div>${icon("chevron-right")}</a>`);
-      }
-    }
-    if(funds.length)featured.innerHTML=`<h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2><div class="home-fund-list">
+    const target=slot||featured;
+    slot?.replaceChildren();
+    featured.classList.toggle("with-goals",!slot&&!!funds.length);
+    if(funds.length)target.innerHTML=`${slot?"":`<h2>${t("Сборы на роутеры","Router funds","路由器筹款")}</h2>`}<div class="home-fund-list">
       ${funds.map(f=>{
         const details=publicPath(lang,"support")+"#support/model/"+f.topic;
-        return `<article>${fundImage(f,ctx.models,true)}${homeProgress(f,t,lang)}
+        return `<article>${slot?"":fundImage(f,ctx.models,true)}${homeProgress(f,t,lang)}
           <a class="home-fund-detail" href="${details}">${t("О сборе","About this fund","筹款详情")}</a>
-          <a class="btn primary" href="${f.link?esc(f.link):details}" ${f.link?'target="_blank" rel="noopener noreferrer"':""}>${t("Помочь с покупкой","Help buy this router","支持购买")}</a></article>`;
+          <a class="btn primary" href="${f.link?esc(f.link):details}" ${f.link?'target="_blank" rel="noopener noreferrer"':""}>${slot?icon("heart")+t("Поддержать","Support","支持"):t("Помочь с покупкой","Help buy this router","支持购买")}</a></article>`;
       }).join("")}</div>`;
     featured.append(box);
-    if(funds.length)walkOnView(featured,ctx.signal);
+    if(funds.length)walkOnView(target,ctx.signal);
+    else if(slot)slot.innerHTML=`<strong>${label}</strong><p>${t("Помочь с разработкой Beam WRT и оплатой сайта","Help fund development and hosting","支持开发和网站运营")}</p><a class="btn" href="${url}#support/general">${icon("heart")}${t("Поддержать","Support","支持")}</a>`;
     box.innerHTML = `<div><b>${icon("heart")} ${label}</b><span>${t("На разработку Beam WRT и работу сайта","For Beam WRT development and hosting","用于 Beam WRT 开发和网站运营")}</span><div>${d?.totals?.length ? t("В этом месяце", "This month", "本月") + " · " + total(d, lang) : t("Любая сумма","Any amount","金额不限")}</div></div>${goal(d?.goal, ctx, true)}<a class="btn give" href="${url}#support/general">${t("Поддержать", "Contribute", "支持项目")}</a>`;
   }
   draw();
