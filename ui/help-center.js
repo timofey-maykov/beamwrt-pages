@@ -2,7 +2,7 @@ import {siteRoot} from './site-path.js';
 import {esc,related,score,titles} from './help-topics.js';
 import {openInbox,helpTickets} from './inbox.js';
 import {releaseDocs} from './reader.js';
-import {fixes,applicable} from './fixes.js';
+import {fixes,applicable,publicBundles} from './fixes.js';
 
 const releasePattern=/^\d{1,4}\.\d{1,4}\.\d{1,5}(?:-[a-zA-Z0-9.-]{1,25})?$/;
 export function handoff(raw){
@@ -114,13 +114,28 @@ export function center(root,{device,t,icon,args,signal,lang,link},{topics,result
   const matches=ids.map((key,i)=>score([key,labels[i],notes[i],topics[key][1],topics[key][3],key==='store'?'Resource busy обновление исправления fix APK':''].join(' '),q));
   cards.innerHTML=ids.map((key,i)=>matches[i]?'<button class="hc-tile" data-index="'+i+'"><i>'+icon(['wifi','package','router','usb','rotate-ccw','cpu'][i])+'</i><span>'+labels[i]+'<small>'+notes[i]+'</small></span>'+icon('chevron-right')+'</button>':'').join('');
   cards.querySelectorAll('button').forEach(b=>b.onclick=()=>choose(ids[b.dataset.index],true));
+  if (/не удалось подтвердить установку|установка не подтверждена|failed repair|installation (?:not confirmed|could not be confirmed)|无法确认安装/i.test(q)){
+    const hint=document.createElement("article");
+    hint.className="hc-card repair-advice";
+    const heading=document.createElement("strong");
+    heading.textContent=t("LuCI не подтвердила установку","LuCI could not confirm installation","LuCI 无法确认安装");
+    const advice=document.createElement("p");
+    advice.textContent=t("Обновите страницу и нажмите «Проверить сейчас». Если пакет остался в списке, сохраните системный журнал и результат «Починить». При обращении в поддержку укажите версию прошивки и название пакета. Уберите из журнала пароли и ключи.","Reload and select Check now. If the package is still listed, save the system log and the Repair report. Send support the firmware version and package name. Remove passwords and keys from logs.","刷新页面并点击立即检查。若软件包仍在列表中，请保存系统日志和修复报告，联系支持时提供固件版本和软件包名称，删除日志中的密码和密钥。");
+    const ask=document.createElement("button");
+    ask.className="btn";
+    ask.textContent=contact;
+    ask.onclick=()=>support(false);
+    hint.append(heading,advice,ask);
+    cards.prepend(hint);
+  }
   const ranked=docs.map(d=>[d,score(d.title,q)*3+score(d.text,q)]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]).slice(0,3);
   const pool=(r?applicable(r):fixes.filter(f=>f.release===release()&&f.model==='xiaomi,be7000'&&device.id==='rc06'));
   const relevant=pool.filter(f=>score(f.pkg+' '+f.title.join(' ')+' '+f.text.join(' '),q));
   $('.hc-results').innerHTML=(q?ranked.map(([d])=>guide(d)).join('')+relevant.slice(0,3).map(f=>line('#fixes/'+f.pkg+'/'+f.release,'APK · '+(f.title[language]||f.pkg))).join(''):'');
   if(!cards.children.length&&!$('.hc-results').children.length)cards.textContent=t('Нет готовой проверки. Можно задать вопрос.','No checks found. Ask for help.','没有匹配的检查。');
   $('.hc-talks').innerHTML=related(rows,q,t)||'<p>'+(!loaded?'…':failed?t('Обсуждения временно недоступны','Discussions temporarily unavailable','讨论暂不可用'):t('Похожих тем пока нет','No similar topics yet','暂无类似话题'))+'</p>';
-  $('[data-release]').innerHTML=pool.length?line(r?'#fixes/'+encodeURIComponent(r.id):'#fixes/@'+release(),t('Исправления','Fixes','修复')+' · '+esc(release())+' ('+pool.length+')'):'<p>'+t('Нет подтверждённых исправлений для выбранной версии.','No verified fixes for this selection.','所选版本没有已确认的修复。')+'</p>';
+  const count=pool.length+(!r&&device.id==='rc06'?publicBundles(release()).length:0);
+  $('[data-release]').innerHTML=count?line(r?'#fixes/'+encodeURIComponent(r.id):'#fixes/@'+release(),t('Исправления','Fixes','修复')+' · '+esc(release())+' ('+count+')'):'<p>'+t('Нет подтверждённых исправлений для выбранной версии.','No verified fixes for this selection.','所选版本没有已确认的修复。')+'</p>';
   const docLink=$('[data-doc]');
   if(docLink){const d=docs.find(d=>d.slug===docLink.dataset.doc);docLink.hidden=!d;if(d)docLink.href=archive(d.slug)}
   $('.hc-docs').innerHTML=['fixes','2-update','3-rollback-and-problems'].map(k=>docs.find(d=>d.slug===k)).filter(Boolean).map(guide).join('');

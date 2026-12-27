@@ -189,7 +189,7 @@ export function planner(
       b.setAttribute("aria-pressed", String(has));
       b.title = has ? del : add;
       b.setAttribute("aria-label", b.title + " " + name);
-      b.textContent = b.classList.contains("pack-pick")
+      b.textContent = b.classList.contains("pack-pick") && !b.closest(".packageRows")
         ? has
           ? "✓"
           : "+"

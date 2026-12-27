@@ -62,6 +62,14 @@ export async function render(root, ctx) {
   const apk = t("Есть APK", "APK available", "已有 APK");
   const build = t("Проверить сборку", "Check build", "检查构建");
   const recipe = t("Только рецепт", "Recipe only", "仅配方");
+  function compatibility(p) {
+    const kernel=p.apk?.depends?.find?.(d=>d.startsWith("kernel="))?.slice(7);
+    if(!kernel)return "";
+    const abi=device.status?.kernel;
+    const status=!abi?.includes("~")?t("Проверит LuCI","LuCI will check","由 LuCI 检查")
+      :abi===kernel?t("ABI совпадает","ABI matches","ABI 匹配"):t("ABI не совпадает","ABI mismatch","ABI 不匹配");
+    return "<small>Linux "+esc(kernel.split("~")[0])+" · "+status+"</small>";
+  }
   const availability = (p) => (p.ready ? apk : p.allowed ? build : recipe);
   const url = (name) => link("store/" + name);
   const panel = '<div class="shop">';
@@ -208,6 +216,7 @@ export async function render(root, ctx) {
   function update() {
     const q = state.q.trim().toLowerCase(),
       group = groups.find((g) => g[0] === state.group);
+    find(".filters").closest(".shop").classList.toggle("shop-searching", Boolean(q));
     const items = list.filter(
       (p) =>
         (!state.category || p.category === state.category) &&
@@ -250,7 +259,7 @@ export async function render(root, ctx) {
           .slice(from, state.limit)
           .map(
             (p) =>
-              `<div class="pack-row"><a class="rowlink" href="${url(p.name)}"><div><strong>${esc(p.name)}</strong><small>${esc(packageText(p,lang))}</small></div><span class="shop-pill ${p.ready ? "good" : ""}">${availability(p)}</span></a><button class="pack-pick" data-select-pkg="${esc(p.name)}"></button></div>`,
+              `<div class="pack-row"><a class="rowlink" href="${url(p.name)}"><div><strong>${esc(p.name)}</strong><small>${esc(packageText(p,lang))}</small>${compatibility(p)}</div><span class="shop-pill ${p.ready ? "good" : ""}">${availability(p)}</span></a><button class="pack-pick" data-select-pkg="${esc(p.name)}"></button></div>`,
           )
           .join(""),
       );

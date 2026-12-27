@@ -199,3 +199,12 @@
   .ins-preview{position:sticky;top:80px;max-height:calc(100dvh - 170px);overflow:auto}
 }
 .ins-editor .bb-box button[aria-pressed="true"]{background:#2055d8;color:#fff;text-decoration:none}
+
+.wizard .step-label{display:none}
+@media(max-width:740px){
+ .wizard .step-label{display:block;font-size:15px;font-weight:700}
+ .wizard > ol{margin:10px 0 18px}
+ .wizard > ol > li,.wizard > ol > li[aria-current]{height:5px;font-size:0;padding:0;border:none;border-radius:5px;background:var(--line)}
+ .wizard > ol > li:is(.done,[aria-current]){background:var(--blue)}
+ .wizard > ol > li b{display:none}
+}

@@ -15,6 +15,7 @@ import { passwordPanel } from "./password.js";
 import { post } from "./member.js";
 import { socialPanel, methods } from "./social.js";
 import { memberPanel } from "./member.js";
+import {publicBundles} from "./fixes.js";
 import { attach } from "./editor.js";
 import { format, activityPreview } from "./bb.js";
 import { panel } from "./owner.js";
@@ -24,9 +25,10 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+
 export async function community(
   root,
-  { t, lang, signal, args, icon, manage = false },
+  { t, lang, signal, args, icon, device, manage = false },
 ) {
   const tabs = {
     talk: t("Обсуждения", "Discussions", "讨论"),
@@ -142,6 +144,30 @@ export async function community(
     filter = $("[data-filter]"),
     compose = $("[data-compose]");
   const owner = $("[data-owner]");
+  const bulletin=document.createElement("aside");
+  const stable=device?.history?.find(item=>item.version===device.version);
+  if(talk && !manage && !key && !offset && stable){
+    bulletin.className="release-brief";
+    const title=document.createElement("a"),notes=document.createElement("p"),fixes=document.createElement("a");
+    title.href="#releases";
+    title.textContent=t("Вышла Beam WRT","Beam WRT release","Beam WRT 发布")+" "+stable.version+" ↗";
+    notes.textContent=stable.notes[lang];
+    fixes.href="#fixes/@"+stable.version;
+    fixes.textContent=t("Исправления для","Fixes for","修复目录")+" "+stable.version+" →";
+    bulletin.append(title,notes);
+    const bundles=publicBundles(stable.version);
+    if(bundles.length){
+      const list=document.createElement("ul");
+      for(const f of bundles){
+        const li=document.createElement("li");
+        li.textContent=t(...f.title)+" · "+f.version.split("-").at(-1);
+        list.append(li);
+      }
+      bulletin.append(list);
+    }
+    bulletin.append(fixes);
+    list.before(bulletin);
+  }
 
   if(talk&&filter)talk.filters(filter,new URLSearchParams(args[3]).get("category"));
   if (filter && args[1] === "page") {
@@ -418,6 +444,8 @@ export async function community(
         }
       }
       const f = filter ? Object.fromEntries(new FormData(filter)) : {};
+      bulletin.hidden=Boolean(f.search||f.status||f.model||f.view||f.visibility||f.sort||
+        f.category&&f.category!=="news");
       const data =
         recovered ||
         (await api({

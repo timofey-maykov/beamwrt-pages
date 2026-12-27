@@ -60,3 +60,4 @@
 .hc-download{margin-top:16px}
 .hc-download summary{cursor:pointer;font-weight:700;color:var(--blue)}
 .hc-details [data-doc]:not([hidden]){display:flex}
+.repair-advice button{margin-top:14px}

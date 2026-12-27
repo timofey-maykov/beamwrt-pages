@@ -37,9 +37,10 @@ export function mountHome(shadow,{t,icon,names,models}) {
   main.innerHTML=`<div class="personal" hidden></div>
     <div class="intro">
       <div class="pitch">
+        <a class="current-release" href="#releases"><i></i>Beam WRT ${models[0].version} · ${t("Что нового","What's new","更新内容")} ${icon("arrow-right")}</a>
         <h1 translate="no">Beam <span>WRT</span></h1>
         <p>${t("Прошивка для роутеров на базе OpenWrt. Управляйте Wi-Fi, VPN и домашними сервисами в одном интерфейсе.","OpenWrt firmware for routers. Manage Wi-Fi, VPN and home services in one place.","基于 OpenWrt 的路由器固件，在一个界面中管理 Wi-Fi、VPN 和家庭服务。")}</p>
-        <div class="entry-actions">${action("devices",t("Выбрать роутер","Choose router","选择路由器"),"router",true)}${action("demo",names.demo,"play")}</div>
+        <div class="entry-actions">${action("install",t("Скачать и установить","Download & install","下载并安装"),"download",true)}${action("update",t("Обновить","Upgrade","升级"),"refresh-cw")}</div>
       </div>
       <div class="model-choice">
       ${models.slice(0,3).map(d=>`<a href="#devices/${d.id}"><img alt="" src="${siteRoot}assets/${d.art}"><div><small>${t("Поддерживается","Supported","已支持")}</small><strong>${d.name}</strong>${d.model} · Beam WRT ${d.version}</div>${icon("chevron-right")}</a>`).join("")}
@@ -50,11 +51,31 @@ export function mountHome(shadow,{t,icon,names,models}) {
     <div class="task-links"></div>`;
   const visual=hero.querySelector(".visual");
   main.querySelector(".intro").prepend(visual);
+  const latest=models[0].history?.find(item=>item.version===models[0].version);
+  if(latest){
+    const note=document.createElement("p");
+    note.className="release-note";
+    note.textContent=t(latest.notes.ru,latest.notes.en,latest.notes.zh);
+    main.querySelector(".pitch").append(note);
+  }
+  const tools=document.createElement("div");
+  tools.className="release-tools";
+  links.querySelector("a").remove();
+  const demo=document.createElement("a");
+  demo.href="#demo";
+  demo.textContent=names.demo;
+  tools.append(demo);
+  main.querySelector(".entry-actions").after(tools);
   hero.replaceWith(main);
   draw(visual.querySelector("canvas"));
   const more=document.createElement("section");
   more.className="project-info";
   links.append(lab,release);
+  const shortcuts=document.createElement("a");
+  shortcuts.href="#devices";
+  shortcuts.textContent=names.devices;
+  shortcuts.className="btn";
+  links.append(shortcuts);
   more.append(links);
   if(news)more.append(news);
   body.prepend(more);
@@ -67,14 +88,14 @@ export function updateHome(shadow,devices,{t,icon,names,models,lang,esc}){
   const personal=entry.querySelector(".personal");
   personal.hidden=!linked;
   entry.querySelector(".intro").hidden=linked;
-  entry.querySelector(".entry-title").textContent=linked?t("Быстрый доступ","Quick access","快捷操作"):t("С чего начать","Get started","快速入门");
+  entry.querySelector(".entry-title").textContent=t("Быстрый доступ","Quick access","快捷操作");
   const tasks=linked?[
     ["fixes",names.fixes,t("Проверить версии пакетов","Check package versions","检查软件包版本")],
     ["store",names.store,t("Найти пакет для роутера","Find a router package","查找软件包")],
     ["help",names.help,t("Проверить подключение","Check connectivity","检查连接")]
   ]:[
-    ["install",t("Устанавливаю впервые","First installation","首次安装"),t("Проверить модель и исходную систему","Check model and current firmware","检查型号与当前系统")],
-    ["update",t("Уже пользуюсь Beam WRT","Already using Beam WRT","已使用 Beam WRT"),t("Сравнить версии и обновить прошивку","Compare releases and upgrade","比较版本并升级")],
+    ["docs",names.docs,t("Установка, настройка и восстановление","Installation, setup and recovery","安装、设置和恢复")],
+    ["store",names.store,t("Найти пакет для роутера","Find a router package","查找软件包")],
     ["help",t("Возникла проблема","Something went wrong","遇到问题"),t("Найти решение по симптомам","Find a solution by symptom","按症状查找解决方案")]
   ];
   entry.querySelector(".task-links").innerHTML=tasks.map(([key,title,text])=>

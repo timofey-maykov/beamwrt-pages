@@ -1389,3 +1389,34 @@ footer svg {
  .entry .router-report .btn{padding:7px 4px;min-height:44px;gap:5px}
  .entry .router-report .pending-names{font-size:13px}
 }
+
+.entry .current-release,.entry .release-tools{display:flex;align-items:center;flex-wrap:wrap;font-weight:700;font-size:14px;line-height:1.5}
+.entry .current-release{color:var(--accent);gap:9px;width:fit-content;margin:0 0 14px}
+.entry .current-release i{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 0 4px color-mix(in srgb,var(--success) 12%,transparent)}
+.entry .current-release svg{width:16px;height:16px}
+.entry .release-tools{gap:8px 19px;margin:12px 0 0}
+.home .entry .release-tools a{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:36px;padding:0;color:var(--accent);font:inherit;background:none;box-shadow:none;border:0;border-radius:0}
+.entry .release-tools svg{width:16px;height:16px}
+.entry :is(.current-release,.release-tools a):hover{text-decoration:underline;text-underline-offset:4px}
+.home .pitch .home-fixes{margin-top:3px}
+@container landing (max-width:560px){
+ .home .entry .pitch .btn{padding:9px 10px;font-size:14px}
+ .entry .entry-actions{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+ .entry .release-tools{margin-top:7px}
+ .entry .current-release{font-size:13px;margin:0 0 8px}
+}
+.home .entry{margin-top:18px}
+.home .pitch .release-tools a{flex:0 1 auto;justify-content:start;margin:0}
+.entry .pitch p.release-note{font-size:14px;max-width:52ch;margin:14px 0 0;border-left:2px solid var(--accent);padding-left:14px;color:var(--ink);text-wrap:pretty}
+@container landing (max-width:560px){
+ .home .entry{margin-top:10px}
+ .home .pitch .release-tools{column-gap:14px;row-gap:0}
+}
+@container landing (max-width:430px){
+ .home .entry .pitch .entry-actions{align-items:stretch}
+ .home .entry .pitch .entry-actions .btn svg{display:none}
+ .home .entry .pitch .entry-actions .btn{min-height:44px;padding:10px 6px;text-align:center}
+}
+@container landing (max-width:365px){
+ .entry .pitch .entry-actions{grid-template-columns:1fr}
+}

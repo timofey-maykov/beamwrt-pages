@@ -84,7 +84,7 @@ export async function summary(shadow, ctx) {
   const featured=document.createElement("section");
   featured.className="home-funds wrap";
   featured.append(box);
-  shadow.querySelector(".home").prepend(featured);
+  shadow.querySelector(".project-info").after(featured);
   const url = publicPath(lang, "support");
   const label = t("Развитие проекта", "Project development", "项目开发");
   function draw(d) {

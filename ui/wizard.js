@@ -183,7 +183,7 @@ export function render(root, ctx) {
     );
     const summary = [titles[fw], layouts[type]].filter(Boolean).join(" · ");
     host.innerHTML =
-      "<ol>" +
+      '<div class="step-label">'+t("Шаг","Step","步骤")+" "+(step+1)+" / "+stepNames.length+" · "+stepNames[step]+"</div><ol>" +
       stepNames
         .map(
           (s, i) =>
@@ -323,9 +323,9 @@ export function render(root, ctx) {
         t("Проверка разметки", "Check the layout", "检查分区") +
         "</h2><p>" +
         t(
-          "Выполните команду по SSH и вставьте только таблицу разделов, её проверит браузер",
-          "Run over SSH and paste only the partition table. Parsing stays in your browser.",
-          "通过 SSH 执行命令，仅粘贴分区表。解析仅在浏览器中进行。",
+          "Откройте терминал и введите ssh root@192.168.1.1, заменив адрес на IP роутера. После входа выполните команду ниже и вставьте только таблицу разделов. Браузер проверит её на этом устройстве",
+          "In a terminal, run ssh root@192.168.1.1 using your router’s IP. Once connected, run the command below and paste only the partition table. Parsing stays in your browser.",
+          "在终端中输入 ssh root@192.168.1.1，将地址替换为路由器 IP。登录后执行下方命令，仅粘贴分区表。解析仅在浏览器中进行。",
         ) +
         '</p><code>cat /proc/mtd</code><textarea aria-label="/proc/mtd" autocomplete="off" spellcheck="false" rows="5" placeholder="dev:    size   erasesize  name"></textarea><div class="wmanual"><p>' +
         t(

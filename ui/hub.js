@@ -441,7 +441,7 @@ export async function render(root, { route, t, device, signal, lang, args, icon 
     return;
   }
   return (await import("./community.js")).community(root, {
-    icon, t,
+    icon, t, device,
     lang,
     args,
     signal,

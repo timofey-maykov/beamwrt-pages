@@ -209,3 +209,18 @@
 .shop .pack-row .rowlink{border:0}
 .shop .pack-row .rowlink small{line-height:1.6}
 @media(max-width:560px){.shop .pack-row{padding:10px}}
+
+@media(max-width:1024px){
+ .shop-searching{display:flex;flex-direction:column}
+ .shop-searching > :is(.tags,.collection-picker,.pack-plan){order:1;margin-top:12px}
+}
+@media(max-width:620px){
+ .shop-searching .filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .shop-searching .filters input{grid-column:1/-1}
+ .shop-searching .filters select{width:100%;min-width:0}
+}
+.packageRows .pack-pick{width:auto;min-height:44px;height:auto;font-size:14px;font-weight:700;padding:9px 12px}
+@media(max-width:720px){
+ .shop .packageRows .pack-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ .packageRows .pack-pick{justify-self:start}
+}
