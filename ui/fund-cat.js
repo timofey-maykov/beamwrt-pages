@@ -38,13 +38,13 @@ function play(track) {
   const cat=track.querySelector(".murka");
   const fed=track.classList.contains("fed");
   const rest=cat.querySelector(".resting-frames");
-  const distance=track.querySelector(".cat-path").clientWidth*track.querySelector("progress").position+(fed?42:0);
+  const distance=cat.offsetLeft;
   const strides=distance<4?0:Math.max(1,Math.round(distance/67));
   const duration=strides*790;
   if(strides){
     const walk=cat.querySelector(".walking-frames");
     swish(walk,0,1580,strides/2,5);
-    cat.animate([{left:"0%",marginLeft:"0px"},{left:track.style.getPropertyValue("--position"),marginLeft:fed?"42px":"0px"}],duration);
+    cat.animate([{left:"0%",offset:0}],duration);
     walk.animate([{opacity:1},{opacity:1}],duration);
     rest.animate([{opacity:0},{opacity:0}],duration);
     walk.animate(exposures([0,1,2,3,4,5,6,7,8,9,10,11]),{duration:790,iterations:strides});
@@ -77,7 +77,7 @@ function canvasCat(track) {
     return image;
   });
   const reach=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,14,13,12,10,8,7,6,5,4,3,2,1,0];
-  const distance=track.querySelector(".cat-path").clientWidth*track.querySelector("progress").position+(fed?42:0);
+  const distance=cat.offsetLeft;
   const duration=distance<4?0:790*Math.max(1,Math.round(distance/67));
   let ready=false,visible=true,stopped=false,start=0,last=-Infinity,paused=0,raf;
   function paint(now){
@@ -105,7 +105,6 @@ function canvasCat(track) {
     ctx.restore();
     frame.style.transform="translateY("+(walk?3:fed&&t>560 ? 0.6*(1-Math.cos((t-560)*Math.PI/460)):0)+"px)";
     cat.style.left=walk?(distance*elapsed/duration)+"px":"";
-    cat.style.marginLeft=walk?"0px":"";
   }
   Promise.all(sheets.map(image=>image.decode())).then(()=>{
     if(stopped||!track.isConnected)return;
@@ -127,7 +126,7 @@ function canvasCat(track) {
     stop(){
       stopped=true;cancelAnimationFrame(raf);frame.remove();
       layers.forEach(s=>s.hidden=false);
-      cat.style.filter=cat.style.left=cat.style.marginLeft="";
+      cat.style.filter=cat.style.left="";
     }
   };
 }

@@ -1193,9 +1193,10 @@ footer svg {
 .home-fund-list progress::-webkit-progress-value {background:linear-gradient(90deg,#2872ff,#25c7c2);border-radius:8px}
 .home-fund-list progress::-moz-progress-bar {background:linear-gradient(90deg,#2872ff,#25c7c2);border-radius:8px}
 .home-fund-list article:has(.cat-run) > div {flex-basis:300px}
-.cat-run {display:block;position:relative;padding:0 100px 0 60px}
+/* One continuous track. Reserve space for the bowl only when positioning Murka. */
+.cat-run {display:block;position:relative;padding:0 14px 0 60px}
 .cat-path {display:block;position:relative;padding-top:72px}
-.cat-path .murka {position:absolute;bottom:0;left:var(--position);width:120px;height:80px;transform:translateX(-50%);filter:drop-shadow(0 1px 1px #0004) drop-shadow(0 0 2px #ffda9640)}
+.cat-path .murka {position:absolute;bottom:0;left:clamp(0px,var(--position),100% - 104px);width:120px;height:80px;transform:translateX(-50%);filter:drop-shadow(0 1px 1px #0004) drop-shadow(0 0 2px #ffda9640)}
 .murka > span {position:absolute;inset:0;background-position:0 0}
 .murka .tail-base,.murka .tail-mid,.murka .tail-tip {position:absolute;inset:0;background-position:inherit}
 .murka span::before {content:"";position:absolute;inset:0;background:var(--sheet) no-repeat;background-size:400% 400%;background-position:inherit}
@@ -1210,12 +1211,11 @@ footer svg {
 .murka .walking-frames {opacity:0;bottom:-3px;top:3px}
 .cat-run .cat-food {position:absolute;bottom:4px;right:0;width:33px;height:22px;background:var(--bowl) center/contain no-repeat}
 .cat-run .cat-path progress {margin:0}
-.cat-run.fed .murka {margin-left:42px}
+.cat-run.fed .murka {left:max(0px,100% - 44px)}
 .cat-run.fed .resting-frames {background-position:66.666667% 100%}
 .cat-run .murka {z-index:1}
 .cat-food::after {content:"";position:absolute;inset:0;z-index:2;background:inherit;
   clip-path:polygon(0 35%,8% 40%,20% 44%,36% 47%,50% 47.5%,64% 47%,80% 44%,92% 40%,100% 35%,100% 100%,0 100%)}
-.cat-run.fed::after {content:"";position:absolute;bottom:0;right:2px;width:105px;height:8px;border-radius:0 6px 6px 0;background:#25c7c2}
 .home-funds.wrap {margin-block:14px 0}
 .home-funds h2 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .home-fund-list article:has(.cat-run) > div {flex:0 1 245px}
@@ -1339,7 +1339,6 @@ footer svg {
  .home .home-fund-list .btn{min-height:40px}
  .home .home-fund-list .home-fund-detail{min-height:40px;display:flex;align-items:center}
 }
-.home .home-fund-list .cat-run:not(.fed){padding-right:118px}
 .entry :is(.intro,.router-report){position:relative;isolation:isolate;overflow:hidden}
 .entry :is(.intro,.router-report) .visual{
   inset:0;height:auto;mask-image:linear-gradient(90deg,transparent 27%,#000 63%);
@@ -1360,7 +1359,6 @@ footer svg {
   .entry .router-report .visual{mask-image:linear-gradient(90deg,transparent 42%,black 87%);height:155px}
   .entry .router-report .visual canvas{left:32%;width:90%;height:120%;top:36%;mask-image:linear-gradient(0deg,transparent,black 40%)}
 }
-.home .home-fund-list .cat-run:not(.fed)::after{content:"";position:absolute;right:14px;bottom:0;width:104px;height:8px;color:var(--blue,#3776ff);background:color-mix(in srgb,currentColor 22%,transparent);border-radius:0 6px 6px 0}
 .home .cat-run .cat-food{width:46px;height:30px;bottom:1px;z-index:2}
 .home .cat-run.fed .cat-food{width:34px;height:23px;bottom:4px;z-index:auto}
 .home .home-fund-list article,.home .gs-summary{padding:15px 20px;gap:5px 14px}
