@@ -14,6 +14,11 @@ export function create(env){const {baseclass,uci,cbi_update_table,view, rpc, ui,
 'require poll';
 
 var callHealth = rpc.declare({ object: 'be7000-storage', method: 'health' });
+var callResume = rpc.declare({ object: 'be7000-storage', method: 'resume', params: ['uuid'] });
+function resumeText(ru, en, zh) {
+    var lang = (document.documentElement.lang || 'ru').toLowerCase();
+    return lang.startsWith('zh') ? zh : lang.startsWith('en') ? en : ru;
+}
 var callRepair = rpc.declare({ object: 'be7000-storage', method: 'repair', params: ['uuid'] });
 var callStatus = rpc.declare({ object: 'be7000-storage', method: 'status' });
 var callList = rpc.declare({ object: 'be7000-storage', method: 'list' });
@@ -175,20 +180,21 @@ return view.extend({
 		return E('div', { 'class': 'alert-message ' + (ready ? 'success' : 'warning'), 'role': 'status' }, nodes);
 	},
 
-	handleUse: function(dev, label) {
+	handleUse: function(dev, label, uuid) {
+        var reconnect = resumeText('Подключить без форматирования', 'Reconnect without formatting', '重新连接，不格式化');
 		var self = this;
-		ui.showModal(_('Перенести /overlay на %s').format(dev), [
-			E('p', {}, _('Диск будет отформатирован, всё его содержимое пропадёт.')),
-			E('p', {}, _('Текущие настройки и установленные пакеты переедут на него. Изменение вступит в силу после перезагрузки.')),
-			E('p', { 'class': 'alert-message warning' }, label || dev),
+		ui.showModal(uuid ? reconnect : _('Перенести /overlay на %s').format(dev), [
+			E('p', {}, uuid ? resumeText('После перезагрузки вернутся пакеты и настройки с этого диска.', 'After reboot the router will use the packages and settings on this drive.', '重启后将使用此磁盘中的软件包和设置。') : _('Диск будет отформатирован, всё его содержимое пропадёт.')),
+			E('p', {}, uuid ? resumeText('Пароль администратора останется текущим. Если проверка диска не пройдёт, подключение остановится.', 'The current administrator password stays in effect. If the drive fails verification, reconnection stops.', '保留当前管理员密码。磁盘检查失败时将停止连接。') : _('Текущие настройки и установленные пакеты переедут на него. Изменение вступит в силу после перезагрузки.')),
+			E('p', { 'class': 'alert-message warning', 'style': 'overflow-wrap:anywhere' }, uuid ? [dev, label, uuid].filter(Boolean).join(' · ') : label || dev),
 			E('div', { 'class': 'right' }, [
 				E('button', { 'class': 'btn', 'click': ui.hideModal }, _('Отмена')),
 				' ',
 				E('button', {
-					'class': 'btn cbi-button-negative',
-					'click': function() {
-						ui.showModal(_('Переношу'), [E('p', { 'class': 'spinning' }, _('Форматирование и копирование, это может занять минуту'))]);
-						callUse(dev).then(function(res) {
+					'class': uuid ? 'btn cbi-button-action' : 'btn cbi-button-negative',
+                    'click': function() {
+                        ui.showModal(uuid ? reconnect : _('Переношу'), [E('p', { 'class': 'spinning' }, uuid ? resumeText('Проверяю диск…', 'Checking drive…', '正在检查磁盘…') : _('Форматирование и копирование, это может занять минуту'))]);
+						(uuid ? callResume(uuid) : callUse(dev)).then(function(res) {
 							return (res && res.started) ? waitJob() : res;
 						}).then(function(res) {
 							ui.hideModal();
@@ -204,7 +210,7 @@ return view.extend({
 							ui.addNotification(null, E('p', {}, String(err)), 'error');
 						});
 					}
-				}, _('Форматировать и перенести'))
+				}, uuid ? reconnect : _('Форматировать и перенести'))
 			])
 		]);
 	},
@@ -282,9 +288,10 @@ return view.extend({
 				else {
 					action = E('button', {
 						'class': 'btn cbi-button-action',
-						'disabled': (blocked || !!health.reason) || null,
-						'click': function() { self.handleUse(d.device, d.model); }
-					}, _('Перенести сюда'));
+                        'style': 'white-space:normal;height:auto;max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.35;padding:8px',
+                        'disabled': (blocked || (health.reason && !(health.reason === 'missing' && d.resume_uuid && d.resume_uuid === health.uuid))) || null,
+						'click': function() { self.handleUse(d.device, d.model, d.resume_uuid); }
+					}, d.resume_uuid ? resumeText('Подключить без форматирования', 'Reconnect without formatting', '重新连接，不格式化') : _('Перенести сюда'));
 				}
 				table.appendChild(E('tr', { 'class': 'tr' }, [
 					E('td', { 'class': 'td' }, d.device),
@@ -296,7 +303,7 @@ return view.extend({
 			rows.push(table);
 		}
 
-		var onExternal = status.extroot_enabled === '1';
+		var onExternal = /^\/dev\/(sd|mmcblk)/.test(status.device || '');
 
 		return E('div', { 'id': 'hf-storage' }, [
 			E('h2', {}, _('Накопитель')),

@@ -59,7 +59,7 @@ export async function render(root, ctx) {
   const themeKey = "beam-theme-plan-" + device.id;
   const selectable = pkg => bundled(device).includes(pkg)||index.get(pkg)?.ready||index.get(pkg)?.allowed;
   const themes = availableThemes.filter(x=>selectable(x.pkg)||x.id==="volna");
-  const defaultTheme = themes[0]?.name ?? "";
+  const defaultTheme = themes.find(x => bundled(device).includes(x.pkg))?.name ?? themes[0]?.name ?? "";
   const autoKey = themeKey + "-added";
   let autoTheme = "", theme = defaultTheme,
     selected = [],

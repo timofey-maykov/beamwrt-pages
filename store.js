@@ -45,7 +45,7 @@ function row(item) {
 async function load() {
   const res = await fetch(root.dataset.file);
   if (!res.ok) throw Error("Catalog unavailable");
-  const items = await res.json();
+  const items = (await res.json()).map(p => p.routerReady ? { ...p, ready: true } : p);
   for (const c of [...new Set(items.map((i) => i.category))].sort())
     select.add(new Option(c, c));
   if (!items.some((i) => i.ready)) {

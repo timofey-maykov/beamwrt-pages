@@ -57,7 +57,7 @@ export async function render(root, ctx) {
  <div class="quickjump"><a href="#build">${t("Конструктор прошивки","Firmware builder","固件构建")} ↗</a><a href="#status">${t("Сборки магазина", "Store runs", "商店构建")} ↗</a></div></div>
  <p class="shop-hint">${t("Скопируйте название пакета в магазин LuCI. Роутер проверит совместимость и предложит установку или сборку, если она доступна.", "Copy a package name into the LuCI store. Your router checks compatibility and offers installation or a build when available.", "将软件包名称复制到 LuCI 商店。路由器会检查兼容性，并在支持时提供安装或构建选项。")} ${help}</p>`;
   if (!args.length) root.innerHTML='<div class="shop">'+intro+'</div>';
-  const list = await ctx.catalog();
+  const list = (await ctx.catalog()).map(p => p.routerReady ? { ...p, ready: true } : p);
   if (ctx.signal?.aborted) return;
   const apk = t("Есть APK", "APK available", "已有 APK");
   const build = t("Проверить сборку", "Check build", "检查构建");

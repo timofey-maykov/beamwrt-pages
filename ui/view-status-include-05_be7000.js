@@ -131,7 +131,7 @@ return baseclass.extend({
 		// ours is in the description: "Beam WRT 1.5.0 r20260929-d958caf"
 		var ver = (L.isObject(board.release) ? board.release.description : '') || '';
 
-		ver = ver.replace(/^(BE7000|Beam WRT|OpenWrt)\s+/, '').split(' ')[0];
+		ver = ver.match(/\bBeam WRT v?([\d.]+)/)?.[1] || ver.replace(/^(BE7000|Beam WRT|OpenWrt)\s+/, '').split(' ')[0];
 
 		if (!document.getElementById('be7k-css'))
 			document.head.appendChild(E('style', { 'id': 'be7k-css' }, CSS));
